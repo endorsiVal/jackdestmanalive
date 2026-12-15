@@ -1,0 +1,74 @@
+# Lives in endorsiVal/jackdestmanalive as .github/workflows/sync-baseball.yml
+# Pulls the latest Diamond Math source, tests + builds it, and publishes the
+# result to /baseball on jackdestmanalive.com. No secrets required: the source
+# repo is public and this workflow only writes to its own repository.
+name: Autopilot · publish /baseball
+
+on:
+  schedule:
+    - cron: '23 */6 * * *' # every 6 hours: picks up any change pushed to diamond-math
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: sync-baseball
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout site repo
+        uses: actions/checkout@v4
+
+      - name: Checkout Diamond Math source
+        uses: actions/checkout@v4
+        with:
+          repository: endorsiVal/diamond-math
+          path: .diamond-math-src
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test, build, QA gate
+        working-directory: .diamond-math-src
+        run: |
+          export SOURCE_DATE="$(git log -1 --format=%cI)"
+          npm test
+          npm run build
+          npm run check
+
+      - name: Sync into /baseball
+        id: sync
+        run: |
+          rm -rf baseball
+          mkdir -p baseball
+          cp -R .diamond-math-src/dist/. baseball/
+          rm -rf .diamond-math-src/node_modules
+          git add -A baseball
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"; echo "No changes to publish."
+          else
+            git -c user.name="diamond-math-autopilot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "autopilot: publish Diamond Math to /baseball"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Request Pages build
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || true
+
+      - name: Ping IndexNow
+        if: steps.sync.outputs.changed == 'true'
+        working-directory: .diamond-math-src
+        run: |
+          sleep 90
+          node scripts/indexnow.mjs || true

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OPS+ Calculator (Adjusted OPS) | Diamond Math</title>
+<meta name="description" content="Estimate OPS+ by comparing a hitter's OBP and SLG to league averages, with optional park factor. 100 is league average.">
+<link rel="canonical" href="https://jackdestmanalive.com/baseball/calculators/ops-plus/">
+<meta name="theme-color" content="#f9f5ee">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Diamond Math">
+<meta property="og:title" content="OPS+ Calculator (Adjusted OPS) | Diamond Math">
+<meta property="og:description" content="Estimate OPS+ by comparing a hitter's OBP and SLG to league averages, with optional park factor. 100 is league average.">
+<meta property="og:url" content="https://jackdestmanalive.com/baseball/calculators/ops-plus/">
+<meta property="og:image" content="https://jackdestmanalive.com/baseball/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+
+
+<link rel="icon" href="/baseball/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500..600&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@500..700&display=swap">
+<link rel="stylesheet" href="/baseball/assets/style.css?v=2026-12-15">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"OPS+ Calculator (Adjusted OPS)","url":"https://jackdestmanalive.com/baseball/calculators/ops-plus/","applicationCategory":"SportsApplication","operatingSystem":"Any","description":"Estimate OPS+ by comparing a hitter's OBP and SLG to league averages, with optional park factor. 100 is league average.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Diamond Math","item":"https://jackdestmanalive.com/baseball/"},{"@type":"ListItem","position":2,"name":"Calculators","item":"https://jackdestmanalive.com/baseball/calculators/"},{"@type":"ListItem","position":3,"name":"OPS+","item":"https://jackdestmanalive.com/baseball/calculators/ops-plus/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is OPS+ the same as wRC+?","acceptedAnswer":{"@type":"Answer","text":"They answer the same question on the same scale, but wRC+ is built on wOBA, which weights each event by its true run value. They usually agree within 5–10 points."}},{"@type":"Question","name":"Where do I find league OBP and SLG?","acceptedAnswer":{"@type":"Answer","text":"Any season stats page lists league totals. Recent MLB seasons sit near .315 OBP and .400–.410 SLG."}}]}</script>
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+  <a class="brand" href="/baseball/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="4" transform="rotate(45 16 16)" fill="hsl(222 50% 15%)"/><rect x="11" y="11" width="10" height="10" rx="1.5" transform="rotate(45 16 16)" fill="none" stroke="hsl(44 60% 92%)" stroke-width="1.6"/><circle cx="16" cy="16" r="2.2" fill="hsl(17 84% 50%)"/></svg><span>Diamond Math</span></a>
+  <nav class="nav" aria-label="Primary">
+    <a href="/baseball/calculators/" aria-current="page">Calculators</a>
+    <a href="/baseball/formulas/">Formula sheet</a>
+    <a href="/baseball/fantasy-baseball-auction-calculator/" class="keep">Auction values</a>
+    <a class="nav-cta" href="/baseball/draft-kit/">Draft Kit</a>
+  </nav>
+</div></header>
+<main id="main" class="wrap" data-calc="ops-plus">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/baseball/">Home</a><span aria-hidden="true">/</span><a href="/baseball/calculators/">Calculators</a><span aria-hidden="true">/</span><a href="/baseball/calculators/#hitting">Hitting</a></nav>
+  <div class="calc-layout">
+    <div>
+      <h1>OPS+ Calculator (Adjusted OPS)</h1>
+      <p class="lede">Estimate OPS+ by comparing a hitter's OBP and SLG to league averages, with optional park factor. 100 is league average.</p>
+      <form class="calc-card" id="calc-form" autocomplete="off" onsubmit="return false">
+        <div class="calc-inputs">
+          <div class="field">
+      <label for="in-obp">Player OBP</label>
+      <input id="in-obp" name="obp" type="number" inputmode="decimal" value="0.36" step="0.001" min="0" data-default="0.36">
+      
+    </div><div class="field">
+      <label for="in-slg">Player SLG</label>
+      <input id="in-slg" name="slg" type="number" inputmode="decimal" value="0.5" step="0.001" min="0" data-default="0.5">
+      
+    </div><div class="field">
+      <label for="in-lgobp">League OBP</label>
+      <input id="in-lgobp" name="lgobp" type="number" inputmode="decimal" value="0.315" step="0.001" min="0" data-default="0.315">
+      
+    </div><div class="field">
+      <label for="in-lgslg">League SLG</label>
+      <input id="in-lgslg" name="lgslg" type="number" inputmode="decimal" value="0.405" step="0.001" min="0" data-default="0.405">
+      
+    </div><div class="field">
+      <label for="in-pf">Park factor (100 = neutral)</label>
+      <input id="in-pf" name="pf" type="number" inputmode="decimal" value="100" step="1" min="0" data-default="100">
+      
+    </div>
+          <div class="calc-actions no-print">
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-reset">Reset example</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-share">Copy link</button>
+          </div>
+        </div>
+        <output class="board" id="board" for="in-obp in-slg in-lgobp in-lgslg in-pf" aria-live="polite">
+          <div class="board-primary">
+            <div class="board-label" id="primary-label">OPS+</div>
+            <div class="value" id="primary-value">138</div>
+            <div class="rating" id="rating">Great</div>
+          </div>
+          <div class="board-secondary" id="secondary"></div>
+          <div class="board-formula">OPS+ = 100 × (OBP ÷ lgOBP* + SLG ÷ lgSLG* − 1), where lg* is park-adjusted</div>
+        </output>
+      </form>
+      
+      <article class="prose">
+        <h2>How OPS+ works</h2>
+        <p>OPS+ puts OPS on a scale where 100 is league average, adjusting for the run environment and the player's home park. A 130 OPS+ means the hitter was about 30% better than an average hitter. Use the park factor if the player's home park inflates (above 100) or suppresses (below 100) offense.</p>
+        <h3>Formula</h3>
+        <div class="formula-box">OPS+ = 100 × (OBP ÷ lgOBP* + SLG ÷ lgSLG* − 1), where lg* is park-adjusted</div>
+        <h3>Worked example</h3>
+        <p>With Player OBP = 0.36, Player SLG = 0.5, League OBP = 0.315, League SLG = 0.405, Park factor = 100: OPS+ = <strong class="num">138</strong>.</p>
+        <h2>What is a good OPS+?</h2>
+    <table class="scale" id="scale"><thead><tr><th>Rating</th><th>OPS+</th></tr></thead><tbody>
+    <tr><td>Elite</td><td>160+</td></tr><tr class="on"><td>Great</td><td>135</td></tr><tr><td>Above average</td><td>115</td></tr><tr><td>Average</td><td>100</td></tr><tr><td>Below average</td><td>85</td></tr><tr><td>Poor</td><td>70 or less</td></tr>
+    </tbody></table>
+    <p class="muted" style="margin-top:10px;font-size:.88rem">Benchmarks reflect the modern MLB run environment (roughly 2015–present) for qualified players.</p>
+        <h2>FAQ</h2><div class="faq"><details><summary>Is OPS+ the same as wRC+?</summary><p>They answer the same question on the same scale, but wRC+ is built on wOBA, which weights each event by its true run value. They usually agree within 5–10 points.</p></details><details><summary>Where do I find league OBP and SLG?</summary><p>Any season stats page lists league totals. Recent MLB seasons sit near .315 OBP and .400–.410 SLG.</p></details></div>
+      </article>
+    </div>
+    <aside class="aside no-print">
+      <div class="panel"><h3>Related calculators</h3><ul><li><a href="/baseball/calculators/ops/">OPS<span>→</span></a></li><li><a href="/baseball/calculators/woba/">wOBA<span>→</span></a></li><li><a href="/baseball/calculators/era-plus/">ERA+<span>→</span></a></li><li><a href="/baseball/calculators/on-base-percentage/">On-Base Percentage<span>→</span></a></li></ul></div>
+      <div class="panel promo">
+        <p class="eyebrow" style="color:var(--chalk)">Fantasy baseball</p>
+        <h3>Draft smarter in 2027</h3>
+        <p>Custom auction values + a live draft tracker for your exact league settings.</p>
+        <a class="btn btn-clay" href="/baseball/draft-kit/">See the Draft Kit</a>
+      </div>
+      <div class="panel"><h3>All hitting tools</h3><ul><li><a href="/baseball/calculators/batting-average/">Batting Average<span>→</span></a></li><li><a href="/baseball/calculators/on-base-percentage/">On-Base Percentage<span>→</span></a></li><li><a href="/baseball/calculators/slugging-percentage/">Slugging Percentage<span>→</span></a></li><li><a href="/baseball/calculators/ops/">OPS<span>→</span></a></li><li><a href="/baseball/calculators/woba/">wOBA<span>→</span></a></li><li><a href="/baseball/calculators/isolated-power/">Isolated Power (ISO)<span>→</span></a></li><li><a href="/baseball/calculators/babip/">BABIP<span>→</span></a></li><li><a href="/baseball/calculators/runs-created/">Runs Created<span>→</span></a></li><li><a href="/baseball/calculators/total-bases/">Total Bases<span>→</span></a></li><li><a href="/baseball/calculators/walk-and-strikeout-rate/">BB% and K%<span>→</span></a></li><li><a href="/baseball/calculators/at-bats-per-home-run/">AB per Home Run<span>→</span></a></li><li><a href="/baseball/calculators/stat-pace/">Stat Pace<span>→</span></a></li><li><a href="/baseball/calculators/hits-needed-for-average/">Hits Needed for Average<span>→</span></a></li><li><a href="/baseball/calculators/secondary-average/">Secondary Average<span>→</span></a></li><li><a href="/baseball/calculators/power-speed-number/">Power-Speed Number<span>→</span></a></li></ul></div>
+    </aside>
+  </div>
+</main>
+<footer class="site-footer"><div class="wrap">
+  <div>
+    <a class="brand" href="/baseball/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="4" transform="rotate(45 16 16)" fill="hsl(222 50% 15%)"/><rect x="11" y="11" width="10" height="10" rx="1.5" transform="rotate(45 16 16)" fill="none" stroke="hsl(44 60% 92%)" stroke-width="1.6"/><circle cx="16" cy="16" r="2.2" fill="hsl(17 84% 50%)"/></svg><span>Diamond Math</span></a>
+    <p style="margin-top:12px;max-width:34ch">Free baseball stat calculators &amp; fantasy draft tools. Fast, free, no sign-up — built by baseball nerds for baseball nerds.</p>
+    <ul>
+      <li><a href="/baseball/draft-kit/">Fantasy Draft Kit</a></li>
+      <li><a href="/baseball/about/">About</a> · <a href="/baseball/privacy/">Privacy</a></li>
+      
+    </ul>
+  </div>
+  <div><h4>Hitting</h4><ul><li><a href="/baseball/calculators/batting-average/">Batting Average</a></li><li><a href="/baseball/calculators/on-base-percentage/">On-Base Percentage</a></li><li><a href="/baseball/calculators/slugging-percentage/">Slugging Percentage</a></li><li><a href="/baseball/calculators/ops/">OPS</a></li><li><a href="/baseball/calculators/ops-plus/">OPS+</a></li><li><a href="/baseball/calculators/woba/">wOBA</a></li></ul></div><div><h4>Pitching</h4><ul><li><a href="/baseball/calculators/era/">ERA</a></li><li><a href="/baseball/calculators/whip/">WHIP</a></li><li><a href="/baseball/calculators/fip/">FIP</a></li><li><a href="/baseball/calculators/era-plus/">ERA+</a></li><li><a href="/baseball/calculators/pitcher-rate-stats/">K/9, BB/9, HR/9</a></li><li><a href="/baseball/calculators/lob-percentage/">LOB%</a></li></ul></div><div><h4>Team &amp; Standings</h4><ul><li><a href="/baseball/calculators/pythagorean-expectation/">Pythagorean Record</a></li><li><a href="/baseball/calculators/magic-number/">Magic Number</a></li><li><a href="/baseball/calculators/games-behind/">Games Behind</a></li><li><a href="/baseball/calculators/winning-percentage/">Winning Percentage</a></li></ul></div>
+</div>
+<div class="wrap" style="display:block;margin-top:28px;font-size:.8rem">© 2026 Diamond Math. Not affiliated with MLB or any team. Formulas are standard public sabermetric definitions.</div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/baseball/assets/app.js?v=2026-12-15"></script>
+
+
+</body></html>

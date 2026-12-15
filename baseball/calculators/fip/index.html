@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIP Calculator — Fielding Independent Pitching | Diamond Math</title>
+<meta name="description" content="Calculate FIP from home runs, walks, hit batters, strikeouts and innings. Scaled to ERA so you can compare directly.">
+<link rel="canonical" href="https://jackdestmanalive.com/baseball/calculators/fip/">
+<meta name="theme-color" content="#f9f5ee">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Diamond Math">
+<meta property="og:title" content="FIP Calculator — Fielding Independent Pitching | Diamond Math">
+<meta property="og:description" content="Calculate FIP from home runs, walks, hit batters, strikeouts and innings. Scaled to ERA so you can compare directly.">
+<meta property="og:url" content="https://jackdestmanalive.com/baseball/calculators/fip/">
+<meta property="og:image" content="https://jackdestmanalive.com/baseball/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+
+
+<link rel="icon" href="/baseball/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500..600&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@500..700&display=swap">
+<link rel="stylesheet" href="/baseball/assets/style.css?v=2026-12-15">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"FIP Calculator — Fielding Independent Pitching","url":"https://jackdestmanalive.com/baseball/calculators/fip/","applicationCategory":"SportsApplication","operatingSystem":"Any","description":"Calculate FIP from home runs, walks, hit batters, strikeouts and innings. Scaled to ERA so you can compare directly.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Diamond Math","item":"https://jackdestmanalive.com/baseball/"},{"@type":"ListItem","position":2,"name":"Calculators","item":"https://jackdestmanalive.com/baseball/calculators/"},{"@type":"ListItem","position":3,"name":"FIP","item":"https://jackdestmanalive.com/baseball/calculators/fip/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What FIP constant should I use?","acceptedAnswer":{"@type":"Answer","text":"It is set each season so league FIP equals league ERA; it has been between about 3.0 and 3.2 in recent years. 3.10 is a safe default."}},{"@type":"Question","name":"ERA much higher than FIP — what does it mean?","acceptedAnswer":{"@type":"Answer","text":"Often bad luck or poor defense. Pitchers with a big ERA−FIP gap tend to see their ERA move toward their FIP."}}]}</script>
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+  <a class="brand" href="/baseball/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="4" transform="rotate(45 16 16)" fill="hsl(222 50% 15%)"/><rect x="11" y="11" width="10" height="10" rx="1.5" transform="rotate(45 16 16)" fill="none" stroke="hsl(44 60% 92%)" stroke-width="1.6"/><circle cx="16" cy="16" r="2.2" fill="hsl(17 84% 50%)"/></svg><span>Diamond Math</span></a>
+  <nav class="nav" aria-label="Primary">
+    <a href="/baseball/calculators/" aria-current="page">Calculators</a>
+    <a href="/baseball/formulas/">Formula sheet</a>
+    <a href="/baseball/fantasy-baseball-auction-calculator/" class="keep">Auction values</a>
+    <a class="nav-cta" href="/baseball/draft-kit/">Draft Kit</a>
+  </nav>
+</div></header>
+<main id="main" class="wrap" data-calc="fip">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/baseball/">Home</a><span aria-hidden="true">/</span><a href="/baseball/calculators/">Calculators</a><span aria-hidden="true">/</span><a href="/baseball/calculators/#pitching">Pitching</a></nav>
+  <div class="calc-layout">
+    <div>
+      <h1>FIP Calculator — Fielding Independent Pitching</h1>
+      <p class="lede">Calculate FIP from home runs, walks, hit batters, strikeouts and innings. Scaled to ERA so you can compare directly.</p>
+      <form class="calc-card" id="calc-form" autocomplete="off" onsubmit="return false">
+        <div class="calc-inputs">
+          <div class="field">
+      <label for="in-hr">Home runs allowed (HR)</label>
+      <input id="in-hr" name="hr" type="number" inputmode="decimal" value="20" step="1" min="0" data-default="20">
+      
+    </div><div class="field">
+      <label for="in-bb">Walks (BB)</label>
+      <input id="in-bb" name="bb" type="number" inputmode="decimal" value="50" step="1" min="0" data-default="50">
+      
+    </div><div class="field">
+      <label for="in-hbp">Hit batters (HBP)</label>
+      <input id="in-hbp" name="hbp" type="number" inputmode="decimal" value="6" step="1" min="0" data-default="6">
+      
+    </div><div class="field">
+      <label for="in-k">Strikeouts (K)</label>
+      <input id="in-k" name="k" type="number" inputmode="decimal" value="190" step="1" min="0" data-default="190">
+      
+    </div><div class="field">
+      <label for="in-ip">Innings pitched (IP)</label>
+      <input id="in-ip" name="ip" type="number" inputmode="decimal" value="180" step="0.1" min="0" data-default="180">
+      <div class="hint">Use box-score notation: .1 = ⅓, .2 = ⅔</div>
+    </div><div class="field">
+      <label for="in-c">FIP constant</label>
+      <input id="in-c" name="c" type="number" inputmode="decimal" value="3.1" step="0.01" min="0" data-default="3.1">
+      
+    </div>
+          <div class="calc-actions no-print">
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-reset">Reset example</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-share">Copy link</button>
+          </div>
+        </div>
+        <output class="board" id="board" for="in-hr in-bb in-hbp in-k in-ip in-c" aria-live="polite">
+          <div class="board-primary">
+            <div class="board-label" id="primary-label">FIP</div>
+            <div class="value" id="primary-value">3.37</div>
+            <div class="rating" id="rating">Above average</div>
+          </div>
+          <div class="board-secondary" id="secondary"></div>
+          <div class="board-formula">FIP = (13×HR + 3×(BB + HBP) − 2×K) ÷ IP + constant</div>
+        </output>
+      </form>
+      
+      <article class="prose">
+        <h2>How FIP works</h2>
+        <p>FIP estimates what a pitcher's ERA should have been based only on outcomes he controls — strikeouts, walks, hit batters and home runs — removing the influence of defense and luck on balls in play. The constant (usually 3.0–3.2) scales FIP to league ERA for the season.</p>
+        <h3>Formula</h3>
+        <div class="formula-box">FIP = (13×HR + 3×(BB + HBP) − 2×K) ÷ IP + constant</div>
+        <h3>Worked example</h3>
+        <p>With Home runs allowed = 20, Walks = 50, Hit batters = 6, Strikeouts = 190, Innings pitched = 180, FIP constant = 3.1: FIP = <strong class="num">3.37</strong>.</p>
+        <h2>What is a good FIP?</h2>
+    <table class="scale" id="scale"><thead><tr><th>Rating</th><th>FIP</th></tr></thead><tbody>
+    <tr><td>Elite</td><td>under 2.90</td></tr><tr><td>Great</td><td>3.30</td></tr><tr class="on"><td>Above average</td><td>3.75</td></tr><tr><td>Average</td><td>4.10</td></tr><tr><td>Below average</td><td>4.50</td></tr><tr><td>Poor</td><td>5.00+</td></tr>
+    </tbody></table>
+    <p class="muted" style="margin-top:10px;font-size:.88rem">Benchmarks reflect the modern MLB run environment (roughly 2015–present) for qualified players.</p>
+        <h2>FAQ</h2><div class="faq"><details><summary>What FIP constant should I use?</summary><p>It is set each season so league FIP equals league ERA; it has been between about 3.0 and 3.2 in recent years. 3.10 is a safe default.</p></details><details><summary>ERA much higher than FIP — what does it mean?</summary><p>Often bad luck or poor defense. Pitchers with a big ERA−FIP gap tend to see their ERA move toward their FIP.</p></details></div>
+      </article>
+    </div>
+    <aside class="aside no-print">
+      <div class="panel"><h3>Related calculators</h3><ul><li><a href="/baseball/calculators/era/">ERA<span>→</span></a></li><li><a href="/baseball/calculators/babip/">BABIP<span>→</span></a></li><li><a href="/baseball/calculators/lob-percentage/">LOB%<span>→</span></a></li><li><a href="/baseball/calculators/walk-and-strikeout-rate/">BB% and K%<span>→</span></a></li></ul></div>
+      <div class="panel promo">
+        <p class="eyebrow" style="color:var(--chalk)">Fantasy baseball</p>
+        <h3>Draft smarter in 2027</h3>
+        <p>Custom auction values + a live draft tracker for your exact league settings.</p>
+        <a class="btn btn-clay" href="/baseball/draft-kit/">See the Draft Kit</a>
+      </div>
+      <div class="panel"><h3>All pitching tools</h3><ul><li><a href="/baseball/calculators/era/">ERA<span>→</span></a></li><li><a href="/baseball/calculators/whip/">WHIP<span>→</span></a></li><li><a href="/baseball/calculators/era-plus/">ERA+<span>→</span></a></li><li><a href="/baseball/calculators/pitcher-rate-stats/">K/9, BB/9, HR/9<span>→</span></a></li><li><a href="/baseball/calculators/lob-percentage/">LOB%<span>→</span></a></li><li><a href="/baseball/calculators/game-score/">Game Score<span>→</span></a></li><li><a href="/baseball/calculators/innings-pitched/">Innings Pitched Converter<span>→</span></a></li><li><a href="/baseball/calculators/pitches-per-inning/">Pitches per Inning<span>→</span></a></li><li><a href="/baseball/calculators/era-needed/">ERA Needed<span>→</span></a></li></ul></div>
+    </aside>
+  </div>
+</main>
+<footer class="site-footer"><div class="wrap">
+  <div>
+    <a class="brand" href="/baseball/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="4" transform="rotate(45 16 16)" fill="hsl(222 50% 15%)"/><rect x="11" y="11" width="10" height="10" rx="1.5" transform="rotate(45 16 16)" fill="none" stroke="hsl(44 60% 92%)" stroke-width="1.6"/><circle cx="16" cy="16" r="2.2" fill="hsl(17 84% 50%)"/></svg><span>Diamond Math</span></a>
+    <p style="margin-top:12px;max-width:34ch">Free baseball stat calculators &amp; fantasy draft tools. Fast, free, no sign-up — built by baseball nerds for baseball nerds.</p>
+    <ul>
+      <li><a href="/baseball/draft-kit/">Fantasy Draft Kit</a></li>
+      <li><a href="/baseball/about/">About</a> · <a href="/baseball/privacy/">Privacy</a></li>
+      
+    </ul>
+  </div>
+  <div><h4>Hitting</h4><ul><li><a href="/baseball/calculators/batting-average/">Batting Average</a></li><li><a href="/baseball/calculators/on-base-percentage/">On-Base Percentage</a></li><li><a href="/baseball/calculators/slugging-percentage/">Slugging Percentage</a></li><li><a href="/baseball/calculators/ops/">OPS</a></li><li><a href="/baseball/calculators/ops-plus/">OPS+</a></li><li><a href="/baseball/calculators/woba/">wOBA</a></li></ul></div><div><h4>Pitching</h4><ul><li><a href="/baseball/calculators/era/">ERA</a></li><li><a href="/baseball/calculators/whip/">WHIP</a></li><li><a href="/baseball/calculators/fip/">FIP</a></li><li><a href="/baseball/calculators/era-plus/">ERA+</a></li><li><a href="/baseball/calculators/pitcher-rate-stats/">K/9, BB/9, HR/9</a></li><li><a href="/baseball/calculators/lob-percentage/">LOB%</a></li></ul></div><div><h4>Team &amp; Standings</h4><ul><li><a href="/baseball/calculators/pythagorean-expectation/">Pythagorean Record</a></li><li><a href="/baseball/calculators/magic-number/">Magic Number</a></li><li><a href="/baseball/calculators/games-behind/">Games Behind</a></li><li><a href="/baseball/calculators/winning-percentage/">Winning Percentage</a></li></ul></div>
+</div>
+<div class="wrap" style="display:block;margin-top:28px;font-size:.8rem">© 2026 Diamond Math. Not affiliated with MLB or any team. Formulas are standard public sabermetric definitions.</div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/baseball/assets/app.js?v=2026-12-15"></script>
+
+
+</body></html>
