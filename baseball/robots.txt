@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jackdestmanalive.com/baseball/sitemap.xml

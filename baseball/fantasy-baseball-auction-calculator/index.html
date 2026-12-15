@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fantasy Baseball Auction Value Calculator (Free, Custom Leagues) | Diamond Math</title>
+<meta name="description" content="Free fantasy baseball auction calculator: paste any projections and get 5x5 roto dollar values for your league size, budget and roster. Z-score method, CSV export, runs in your browser.">
+<link rel="canonical" href="https://jackdestmanalive.com/baseball/fantasy-baseball-auction-calculator/">
+<meta name="theme-color" content="#f9f5ee">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Diamond Math">
+<meta property="og:title" content="Fantasy Baseball Auction Value Calculator (Free, Custom Leagues) | Diamond Math">
+<meta property="og:description" content="Free fantasy baseball auction calculator: paste any projections and get 5x5 roto dollar values for your league size, budget and roster. Z-score method, CSV export, runs in your browser.">
+<meta property="og:url" content="https://jackdestmanalive.com/baseball/fantasy-baseball-auction-calculator/">
+<meta property="og:image" content="https://jackdestmanalive.com/baseball/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+
+
+<link rel="icon" href="/baseball/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500..600&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@500..700&display=swap">
+<link rel="stylesheet" href="/baseball/assets/style.css?v=2026-12-15">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Fantasy Baseball Auction Value Calculator","url":"https://jackdestmanalive.com/baseball/fantasy-baseball-auction-calculator/","applicationCategory":"SportsApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How are the dollar values calculated?","acceptedAnswer":{"@type":"Answer","text":"Each player's projected stats are converted to z-scores in each 5x5 category relative to the pool of draftable players. Batting average, ERA and WHIP are weighted by playing time. Values above replacement level are converted to dollars so the draftable players add up exactly to the league's total budget."}},{"@type":"Question","name":"Where do I get projections?","acceptedAnswer":{"@type":"Answer","text":"Export a CSV from any projection system you like (most major fantasy and stats sites offer free downloads), then paste it in. Columns are detected automatically."}},{"@type":"Question","name":"Is my data uploaded anywhere?","acceptedAnswer":{"@type":"Answer","text":"No. Everything runs in your browser; nothing is sent to a server."}}]}</script>
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+  <a class="brand" href="/baseball/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="4" transform="rotate(45 16 16)" fill="hsl(222 50% 15%)"/><rect x="11" y="11" width="10" height="10" rx="1.5" transform="rotate(45 16 16)" fill="none" stroke="hsl(44 60% 92%)" stroke-width="1.6"/><circle cx="16" cy="16" r="2.2" fill="hsl(17 84% 50%)"/></svg><span>Diamond Math</span></a>
+  <nav class="nav" aria-label="Primary">
+    <a href="/baseball/calculators/">Calculators</a>
+    <a href="/baseball/formulas/">Formula sheet</a>
+    <a href="/baseball/fantasy-baseball-auction-calculator/" aria-current="page" class="keep">Auction values</a>
+    <a class="nav-cta" href="/baseball/draft-kit/">Draft Kit</a>
+  </nav>
+</div></header>
+<main id="main" class="wrap" data-auction>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/baseball/">Home</a><span aria-hidden="true">/</span><span>Fantasy auction calculator</span></nav>
+  <h1>Fantasy baseball auction value calculator</h1>
+  <p class="lede">Custom 5×5 roto dollar values for your league. Paste projections from any source — or explore with fictional demo players — and the values recalculate instantly.</p>
+  <div class="tool-grid">
+    <div class="panel">
+      <h3>League settings</h3>
+      <div class="settings">
+        <div class="field"><label for="s-teams">Teams</label><input id="s-teams" type="number" min="2" max="30" value="12"></div>
+        <div class="field"><label for="s-budget">Budget ($)</label><input id="s-budget" type="number" min="1" value="260"></div>
+        <div class="field"><label for="s-hit">Hitter slots</label><input id="s-hit" type="number" min="1" value="14"></div>
+        <div class="field"><label for="s-pit">Pitcher slots</label><input id="s-pit" type="number" min="1" value="9"></div>
+        <div class="field"><label for="s-split">Hitter $ share</label><input id="s-split" type="number" min="10" max="90" value="67" step="1"></div>
+        <div class="field"><label for="s-min">Min bid ($)</label><input id="s-min" type="number" min="0" value="1"></div>
+      </div>
+      <h3 style="margin-top:22px">Projections</h3>
+      <p class="muted" style="font-size:.86rem">Paste a CSV with a header row. Hitters need <code>Name, AB, H, R, HR, RBI, SB</code>; pitchers need <code>Name, IP, W, SV, SO, ER, H, BB</code>. Team and Pos are optional.</p>
+      <div class="field"><label for="csv-h">Hitters CSV</label><textarea class="csv" id="csv-h" placeholder="Name,Team,Pos,AB,H,R,HR,RBI,SB"></textarea></div>
+      <div class="field"><label for="csv-p">Pitchers CSV</label><textarea class="csv" id="csv-p" placeholder="Name,Team,Pos,IP,W,SV,SO,ER,H,BB"></textarea></div>
+      <div class="calc-actions"><button class="btn btn-sm" id="btn-calc" type="button">Calculate values</button><button class="btn btn-sm btn-ghost" id="btn-demo" type="button">Load demo players</button></div>
+      <p class="err" id="csv-err" role="alert"></p>
+    </div>
+    <div>
+      <div class="stats-row" id="summary"></div>
+      <div class="table-tools">
+        <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="hitters" id="tab-h">Hitters</button><button role="tab" aria-selected="false" data-tab="pitchers" id="tab-p">Pitchers</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="search" id="filter" placeholder="Filter by name, team, pos" aria-label="Filter players"><button class="btn btn-sm btn-ghost" id="btn-csv" type="button">Download CSV</button></div>
+      </div>
+      <div class="table-scroll"><table class="values" id="values"><thead></thead><tbody></tbody></table></div>
+      <p class="note" style="margin-top:14px">Dashed line = last draftable player (replacement level). Values are position-neutral; bump scarce positions (C, SS) a few dollars to taste. Demo players are fictional.</p>
+    </div>
+  </div>
+  <section class="band reveal" aria-labelledby="kit-band">
+  <div>
+    <p class="eyebrow">For your 2027 draft</p>
+    <h2 id="kit-band">Walk into your auction with a plan, not a hunch.</h2>
+    <p>The Diamond Math Draft Kit 2027 turns any projections into custom dollar values for <em>your</em> league — then tracks every bid live, with inflation, max-bid and tiers.</p>
+    <ul>
+      <li>Custom 5×5 values for any team count, budget and roster</li>
+      <li>Live draft tracker with inflation-adjusted prices</li>
+      <li>Works in Excel and Google Sheets — yours forever</li>
+    </ul>
+    <div class="band-actions"><a class="btn btn-clay" href="/baseball/draft-kit/">See the Draft Kit</a><a class="btn btn-ghost" href="/baseball/fantasy-baseball-auction-calculator/">Try the free calculator</a></div>
+  </div>
+  <div class="sheet" aria-hidden="true">
+  <div class="bar"><i></i><i></i><i></i>&nbsp; Draft Kit · Big Board <span style="margin-left:auto;opacity:.6;font-weight:500">demo data</span></div>
+  <table>
+    <tr><th>Player</th><th>Pos</th><th>Tier</th><th>Z</th><th>Value</th><th>Infl.</th></tr>
+    <tr><td>Demo Hitter 001</td><td>OF</td><td>1</td><td>9.8</td><td class="v">$47</td><td>$52</td></tr>
+    <tr><td>Demo Pitcher 002</td><td>SP</td><td>1</td><td>8.9</td><td class="v">$41</td><td>$45</td></tr>
+    <tr><td>Demo Hitter 003</td><td>SS</td><td>2</td><td>7.4</td><td class="v">$36</td><td>$39</td></tr>
+    <tr><td>Demo Hitter 004</td><td>3B</td><td>2</td><td>6.6</td><td class="v">$31</td><td>$34</td></tr>
+    <tr><td>Demo Pitcher 005</td><td>RP</td><td>3</td><td>4.2</td><td class="v">$22</td><td>$24</td></tr>
+    <tr><td>Demo Hitter 006</td><td>C</td><td>3</td><td>3.1</td><td class="v">$18</td><td>$20</td></tr>
+  </table>
+</div>
+</section>
+  <article class="prose">
+    <h2>How these auction values work</h2>
+    <p>This calculator uses the standard z-score method. For each 5×5 category we measure how far a player's projection sits above or below the average draftable player, in standard deviations. Batting average is converted to “hits above average” (H − AB × pool AVG) and ERA/WHIP to runs and baserunners saved, so a .300 hitter in 600 at-bats counts for more than a .300 hitter in 200.</p>
+    <p>We repeat the calculation four times, each time re-defining the pool as the top <em>teams × roster slots</em> players, so the averages reflect players who will actually be drafted. The first player below the cut sets replacement level; every draftable player is worth the minimum bid plus a share of the remaining budget proportional to his z-score above replacement. The draftable players sum exactly to your league's total dollars.</p>
+    <h3>Tips</h3>
+    <ul>
+      <li>Most leagues spend 65–70% on hitters. If your league overpays for aces, lower the hitter share.</li>
+      <li>Values ignore position scarcity — add a few dollars to the best catchers and middle infielders in two-catcher or deep leagues.</li>
+      <li>Want inflation tracking and a live draft board? The Draft Kit does both in a spreadsheet.</li>
+    </ul>
+  </article>
+</main>
+<footer class="site-footer"><div class="wrap">
+  <div>
+    <a class="brand" href="/baseball/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="4" transform="rotate(45 16 16)" fill="hsl(222 50% 15%)"/><rect x="11" y="11" width="10" height="10" rx="1.5" transform="rotate(45 16 16)" fill="none" stroke="hsl(44 60% 92%)" stroke-width="1.6"/><circle cx="16" cy="16" r="2.2" fill="hsl(17 84% 50%)"/></svg><span>Diamond Math</span></a>
+    <p style="margin-top:12px;max-width:34ch">Free baseball stat calculators &amp; fantasy draft tools. Fast, free, no sign-up — built by baseball nerds for baseball nerds.</p>
+    <ul>
+      <li><a href="/baseball/draft-kit/">Fantasy Draft Kit</a></li>
+      <li><a href="/baseball/about/">About</a> · <a href="/baseball/privacy/">Privacy</a></li>
+      
+    </ul>
+  </div>
+  <div><h4>Hitting</h4><ul><li><a href="/baseball/calculators/batting-average/">Batting Average</a></li><li><a href="/baseball/calculators/on-base-percentage/">On-Base Percentage</a></li><li><a href="/baseball/calculators/slugging-percentage/">Slugging Percentage</a></li><li><a href="/baseball/calculators/ops/">OPS</a></li><li><a href="/baseball/calculators/ops-plus/">OPS+</a></li><li><a href="/baseball/calculators/woba/">wOBA</a></li></ul></div><div><h4>Pitching</h4><ul><li><a href="/baseball/calculators/era/">ERA</a></li><li><a href="/baseball/calculators/whip/">WHIP</a></li><li><a href="/baseball/calculators/fip/">FIP</a></li><li><a href="/baseball/calculators/era-plus/">ERA+</a></li><li><a href="/baseball/calculators/pitcher-rate-stats/">K/9, BB/9, HR/9</a></li><li><a href="/baseball/calculators/lob-percentage/">LOB%</a></li></ul></div><div><h4>Team &amp; Standings</h4><ul><li><a href="/baseball/calculators/pythagorean-expectation/">Pythagorean Record</a></li><li><a href="/baseball/calculators/magic-number/">Magic Number</a></li><li><a href="/baseball/calculators/games-behind/">Games Behind</a></li><li><a href="/baseball/calculators/winning-percentage/">Winning Percentage</a></li></ul></div>
+</div>
+<div class="wrap" style="display:block;margin-top:28px;font-size:.8rem">© 2026 Diamond Math. Not affiliated with MLB or any team. Formulas are standard public sabermetric definitions.</div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/baseball/assets/app.js?v=2026-12-15"></script>
+
+
+</body></html>

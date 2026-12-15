@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slugging Percentage Calculator (SLG) | Diamond Math</title>
+<meta name="description" content="Calculate slugging percentage from hits, doubles, triples, home runs and at-bats. Shows total bases and singles automatically.">
+<link rel="canonical" href="https://jackdestmanalive.com/baseball/calculators/slugging-percentage/">
+<meta name="theme-color" content="#f9f5ee">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Diamond Math">
+<meta property="og:title" content="Slugging Percentage Calculator (SLG) | Diamond Math">
+<meta property="og:description" content="Calculate slugging percentage from hits, doubles, triples, home runs and at-bats. Shows total bases and singles automatically.">
+<meta property="og:url" content="https://jackdestmanalive.com/baseball/calculators/slugging-percentage/">
+<meta property="og:image" content="https://jackdestmanalive.com/baseball/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+
+
+<link rel="icon" href="/baseball/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500..600&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@500..700&display=swap">
+<link rel="stylesheet" href="/baseball/assets/style.css?v=2026-12-15">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Slugging Percentage Calculator (SLG)","url":"https://jackdestmanalive.com/baseball/calculators/slugging-percentage/","applicationCategory":"SportsApplication","operatingSystem":"Any","description":"Calculate slugging percentage from hits, doubles, triples, home runs and at-bats. Shows total bases and singles automatically.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Diamond Math","item":"https://jackdestmanalive.com/baseball/"},{"@type":"ListItem","position":2,"name":"Calculators","item":"https://jackdestmanalive.com/baseball/calculators/"},{"@type":"ListItem","position":3,"name":"Slugging Percentage","item":"https://jackdestmanalive.com/baseball/calculators/slugging-percentage/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is the maximum slugging percentage?","acceptedAnswer":{"@type":"Answer","text":"4.000 — a home run in every official at-bat."}},{"@type":"Question","name":"How do I get singles if I only know hits?","acceptedAnswer":{"@type":"Answer","text":"Singles = Hits − Doubles − Triples − Home runs. This calculator does it for you."}}]}</script>
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+  <a class="brand" href="/baseball/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="4" transform="rotate(45 16 16)" fill="hsl(222 50% 15%)"/><rect x="11" y="11" width="10" height="10" rx="1.5" transform="rotate(45 16 16)" fill="none" stroke="hsl(44 60% 92%)" stroke-width="1.6"/><circle cx="16" cy="16" r="2.2" fill="hsl(17 84% 50%)"/></svg><span>Diamond Math</span></a>
+  <nav class="nav" aria-label="Primary">
+    <a href="/baseball/calculators/" aria-current="page">Calculators</a>
+    <a href="/baseball/formulas/">Formula sheet</a>
+    <a href="/baseball/fantasy-baseball-auction-calculator/" class="keep">Auction values</a>
+    <a class="nav-cta" href="/baseball/draft-kit/">Draft Kit</a>
+  </nav>
+</div></header>
+<main id="main" class="wrap" data-calc="slugging-percentage">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/baseball/">Home</a><span aria-hidden="true">/</span><a href="/baseball/calculators/">Calculators</a><span aria-hidden="true">/</span><a href="/baseball/calculators/#hitting">Hitting</a></nav>
+  <div class="calc-layout">
+    <div>
+      <h1>Slugging Percentage Calculator (SLG)</h1>
+      <p class="lede">Calculate slugging percentage from hits, doubles, triples, home runs and at-bats. Shows total bases and singles automatically.</p>
+      <form class="calc-card" id="calc-form" autocomplete="off" onsubmit="return false">
+        <div class="calc-inputs">
+          <div class="field">
+      <label for="in-h">Hits (H)</label>
+      <input id="in-h" name="h" type="number" inputmode="decimal" value="165" step="1" min="0" data-default="165">
+      
+    </div><div class="field">
+      <label for="in-d">Doubles (2B)</label>
+      <input id="in-d" name="d" type="number" inputmode="decimal" value="34" step="1" min="0" data-default="34">
+      
+    </div><div class="field">
+      <label for="in-t">Triples (3B)</label>
+      <input id="in-t" name="t" type="number" inputmode="decimal" value="3" step="1" min="0" data-default="3">
+      
+    </div><div class="field">
+      <label for="in-hr">Home runs (HR)</label>
+      <input id="in-hr" name="hr" type="number" inputmode="decimal" value="30" step="1" min="0" data-default="30">
+      
+    </div><div class="field">
+      <label for="in-ab">At-bats (AB)</label>
+      <input id="in-ab" name="ab" type="number" inputmode="decimal" value="560" step="1" min="0" data-default="560">
+      
+    </div>
+          <div class="calc-actions no-print">
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-reset">Reset example</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-share">Copy link</button>
+          </div>
+        </div>
+        <output class="board" id="board" for="in-h in-d in-t in-hr in-ab" aria-live="polite">
+          <div class="board-primary">
+            <div class="board-label" id="primary-label">Slugging percentage</div>
+            <div class="value" id="primary-value">.527</div>
+            <div class="rating" id="rating">Great</div>
+          </div>
+          <div class="board-secondary" id="secondary"><div><span>Total bases</span><b>295</b></div><div><span>Singles</span><b>98</b></div></div>
+          <div class="board-formula">SLG = (1B + 2×2B + 3×3B + 4×HR) ÷ AB</div>
+        </output>
+      </form>
+      
+      <article class="prose">
+        <h2>How Slugging Percentage works</h2>
+        <p>Slugging percentage is total bases per at-bat. Despite the name it is not a percentage: a hitter who homers in every at-bat would slug 4.000. It rewards extra-base hits, which is why it pairs so well with OBP.</p>
+        <h3>Formula</h3>
+        <div class="formula-box">SLG = (1B + 2×2B + 3×3B + 4×HR) ÷ AB</div>
+        <h3>Worked example</h3>
+        <p>With Hits = 165, Doubles = 34, Triples = 3, Home runs = 30, At-bats = 560: Slugging percentage = <strong class="num">.527</strong> (Total bases 295, Singles 98).</p>
+        <h2>What is a good Slugging Percentage?</h2>
+    <table class="scale" id="scale"><thead><tr><th>Rating</th><th>Slugging Percentage</th></tr></thead><tbody>
+    <tr><td>Elite</td><td>.550+</td></tr><tr class="on"><td>Great</td><td>.500</td></tr><tr><td>Above average</td><td>.450</td></tr><tr><td>Average</td><td>.410</td></tr><tr><td>Below average</td><td>.380</td></tr><tr><td>Poor</td><td>.350 or less</td></tr>
+    </tbody></table>
+    <p class="muted" style="margin-top:10px;font-size:.88rem">Benchmarks reflect the modern MLB run environment (roughly 2015–present) for qualified players.</p>
+        <h2>FAQ</h2><div class="faq"><details><summary>What is the maximum slugging percentage?</summary><p>4.000 — a home run in every official at-bat.</p></details><details><summary>How do I get singles if I only know hits?</summary><p>Singles = Hits − Doubles − Triples − Home runs. This calculator does it for you.</p></details></div>
+      </article>
+    </div>
+    <aside class="aside no-print">
+      <div class="panel"><h3>Related calculators</h3><ul><li><a href="/baseball/calculators/ops/">OPS<span>→</span></a></li><li><a href="/baseball/calculators/isolated-power/">Isolated Power (ISO)<span>→</span></a></li><li><a href="/baseball/calculators/total-bases/">Total Bases<span>→</span></a></li><li><a href="/baseball/calculators/batting-average/">Batting Average<span>→</span></a></li></ul></div>
+      <div class="panel promo">
+        <p class="eyebrow" style="color:var(--chalk)">Fantasy baseball</p>
+        <h3>Draft smarter in 2027</h3>
+        <p>Custom auction values + a live draft tracker for your exact league settings.</p>
+        <a class="btn btn-clay" href="/baseball/draft-kit/">See the Draft Kit</a>
+      </div>
+      <div class="panel"><h3>All hitting tools</h3><ul><li><a href="/baseball/calculators/batting-average/">Batting Average<span>→</span></a></li><li><a href="/baseball/calculators/on-base-percentage/">On-Base Percentage<span>→</span></a></li><li><a href="/baseball/calculators/ops/">OPS<span>→</span></a></li><li><a href="/baseball/calculators/ops-plus/">OPS+<span>→</span></a></li><li><a href="/baseball/calculators/woba/">wOBA<span>→</span></a></li><li><a href="/baseball/calculators/isolated-power/">Isolated Power (ISO)<span>→</span></a></li><li><a href="/baseball/calculators/babip/">BABIP<span>→</span></a></li><li><a href="/baseball/calculators/runs-created/">Runs Created<span>→</span></a></li><li><a href="/baseball/calculators/total-bases/">Total Bases<span>→</span></a></li><li><a href="/baseball/calculators/walk-and-strikeout-rate/">BB% and K%<span>→</span></a></li><li><a href="/baseball/calculators/at-bats-per-home-run/">AB per Home Run<span>→</span></a></li><li><a href="/baseball/calculators/stat-pace/">Stat Pace<span>→</span></a></li><li><a href="/baseball/calculators/hits-needed-for-average/">Hits Needed for Average<span>→</span></a></li><li><a href="/baseball/calculators/secondary-average/">Secondary Average<span>→</span></a></li><li><a href="/baseball/calculators/power-speed-number/">Power-Speed Number<span>→</span></a></li></ul></div>
+    </aside>
+  </div>
+</main>
+<footer class="site-footer"><div class="wrap">
+  <div>
+    <a class="brand" href="/baseball/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="4" transform="rotate(45 16 16)" fill="hsl(222 50% 15%)"/><rect x="11" y="11" width="10" height="10" rx="1.5" transform="rotate(45 16 16)" fill="none" stroke="hsl(44 60% 92%)" stroke-width="1.6"/><circle cx="16" cy="16" r="2.2" fill="hsl(17 84% 50%)"/></svg><span>Diamond Math</span></a>
+    <p style="margin-top:12px;max-width:34ch">Free baseball stat calculators &amp; fantasy draft tools. Fast, free, no sign-up — built by baseball nerds for baseball nerds.</p>
+    <ul>
+      <li><a href="/baseball/draft-kit/">Fantasy Draft Kit</a></li>
+      <li><a href="/baseball/about/">About</a> · <a href="/baseball/privacy/">Privacy</a></li>
+      
+    </ul>
+  </div>
+  <div><h4>Hitting</h4><ul><li><a href="/baseball/calculators/batting-average/">Batting Average</a></li><li><a href="/baseball/calculators/on-base-percentage/">On-Base Percentage</a></li><li><a href="/baseball/calculators/slugging-percentage/">Slugging Percentage</a></li><li><a href="/baseball/calculators/ops/">OPS</a></li><li><a href="/baseball/calculators/ops-plus/">OPS+</a></li><li><a href="/baseball/calculators/woba/">wOBA</a></li></ul></div><div><h4>Pitching</h4><ul><li><a href="/baseball/calculators/era/">ERA</a></li><li><a href="/baseball/calculators/whip/">WHIP</a></li><li><a href="/baseball/calculators/fip/">FIP</a></li><li><a href="/baseball/calculators/era-plus/">ERA+</a></li><li><a href="/baseball/calculators/pitcher-rate-stats/">K/9, BB/9, HR/9</a></li><li><a href="/baseball/calculators/lob-percentage/">LOB%</a></li></ul></div><div><h4>Team &amp; Standings</h4><ul><li><a href="/baseball/calculators/pythagorean-expectation/">Pythagorean Record</a></li><li><a href="/baseball/calculators/magic-number/">Magic Number</a></li><li><a href="/baseball/calculators/games-behind/">Games Behind</a></li><li><a href="/baseball/calculators/winning-percentage/">Winning Percentage</a></li></ul></div>
+</div>
+<div class="wrap" style="display:block;margin-top:28px;font-size:.8rem">© 2026 Diamond Math. Not affiliated with MLB or any team. Formulas are standard public sabermetric definitions.</div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/baseball/assets/app.js?v=2026-12-15"></script>
+
+
+</body></html>
