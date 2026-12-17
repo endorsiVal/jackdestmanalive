@@ -1,0 +1,215 @@
+{
+  "generatedAt": "2026-12-17T04:25:18.582Z",
+  "environment": {
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.30GHz",
+    "cores": 4,
+    "ramGB": 16.8,
+    "node": "v22.23.5",
+    "note": "CPU VM without discrete GPU; WebGPU DP4A WGSL verified bit-exact via Chrome SwiftShader Vulkan (242-244 dispatches/tok in 1 compute pass, 0 validation errors)."
+  },
+  "wasmBinarySizesBytes": {
+    "inference_simd": 97542,
+    "inference_relaxed": 99444
+  },
+  "nodeSingleCore": {
+    "SmolLM2-135M-Q4_0.gguf": {
+      "simd128_1t": {
+        "wasm": "inference_simd.wasm",
+        "relaxed": false,
+        "loadMs": 603,
+        "prefillTps": 52.9,
+        "decodeTps": 35.43,
+        "msPerTok": 28.22,
+        "batchM4BitExact": true,
+        "maxLogitDiff": 0,
+        "sampleOutput": "The capital of France is Paris. It is famous for its historical landmarks, cultural significance, and cultural diversity."
+      },
+      "relaxed_u7_1t": {
+        "wasm": "inference_relaxed.wasm",
+        "relaxed": true,
+        "loadMs": 609,
+        "prefillTps": 65.9,
+        "decodeTps": 42.9,
+        "msPerTok": 23.31,
+        "batchM4BitExact": true,
+        "maxLogitDiff": 0,
+        "sampleOutput": "The capital of France is Paris. It is famous for its historical landmarks, cultural significance, and cultural diversity."
+      },
+      "relaxedSpeedup": 1.21
+    },
+    "Qwen3-0.6B-Q4_K_M.gguf": {
+      "simd128_1t": {
+        "wasm": "inference_simd.wasm",
+        "relaxed": false,
+        "loadMs": 7508,
+        "prefillTps": 13.2,
+        "decodeTps": 7.85,
+        "msPerTok": 127.39,
+        "batchM4BitExact": true,
+        "maxLogitDiff": 0,
+        "sampleOutput": "The capital of France is Paris, and it is famous for its historical landmarks and cultural significance."
+      },
+      "relaxed_u7_1t": {
+        "wasm": "inference_relaxed.wasm",
+        "relaxed": true,
+        "loadMs": 6107,
+        "prefillTps": 17.4,
+        "decodeTps": 9.59,
+        "msPerTok": 104.25,
+        "batchM4BitExact": true,
+        "maxLogitDiff": 0,
+        "sampleOutput": "The capital of France is Paris, and it is famous for its historical landmarks and cultural significance."
+      },
+      "relaxedSpeedup": 1.22
+    }
+  },
+  "chromeBrowser": {
+    "chrome_no_coi": {
+      "SmolLM2-135M-Q4_0.gguf": {
+        "loadMs": 2750,
+        "backend": {
+          "backend": "wasm",
+          "label": "WASM-Relaxed 1T",
+          "threads": 1,
+          "relaxedSimd": true,
+          "useSab": false
+        },
+        "bench": {
+          "model": "SmolLM2-135M-Q4_0",
+          "params": "30L",
+          "backend": "WASM-Relaxed 1T",
+          "timestamp": "2026-12-17T04:26:01.425Z",
+          "prefillTps": 74.7,
+          "coldTtftMs": 455,
+          "plainDecodeTps": 43.79,
+          "plainMsPerTok": 22.84,
+          "groundedPlainTps": 40.49,
+          "groundedSpecTps": 44.04,
+          "specSpeedup": 1.09,
+          "specTau": 5.89,
+          "specExactMatch": true,
+          "warmTtftMs": 283.4,
+          "reusedTokens": 137,
+          "totalTurn2Prompt": 155,
+          "estBandwidthGBs": 3.7
+        }
+      },
+      "Qwen3-0.6B-Q4_K_M.gguf": {
+        "loadMs": 8868,
+        "backend": {
+          "backend": "wasm",
+          "label": "WASM-Relaxed 4T-TP",
+          "threads": 4,
+          "relaxedSimd": true,
+          "useSab": false
+        },
+        "bench": {
+          "model": "Qwen3-0.6B-Q4_K_M",
+          "params": "28L",
+          "backend": "WASM-Relaxed 4T-TP",
+          "timestamp": "2026-12-17T04:26:19.363Z",
+          "prefillTps": 42.1,
+          "coldTtftMs": 879.4,
+          "plainDecodeTps": 14.39,
+          "plainMsPerTok": 69.5,
+          "groundedPlainTps": 9.95,
+          "groundedSpecTps": 22.53,
+          "specSpeedup": 2.26,
+          "specTau": 5,
+          "specExactMatch": true,
+          "warmTtftMs": 1596.2,
+          "reusedTokens": 75,
+          "totalTurn2Prompt": 149,
+          "estBandwidthGBs": 5.25
+        }
+      }
+    },
+    "chrome_coi_sab": {
+      "SmolLM2-135M-Q4_0.gguf": {
+        "loadMs": 918,
+        "backend": {
+          "backend": "wasm",
+          "label": "WASM-Relaxed 3T-SAB",
+          "threads": 3,
+          "relaxedSimd": true,
+          "useSab": true
+        },
+        "bench": {
+          "model": "SmolLM2-135M-Q4_0",
+          "params": "30L",
+          "backend": "WASM-Relaxed 3T-SAB",
+          "timestamp": "2026-12-17T04:26:39.452Z",
+          "prefillTps": 113.5,
+          "coldTtftMs": 299.6,
+          "plainDecodeTps": 71.73,
+          "plainMsPerTok": 13.94,
+          "groundedPlainTps": 54.89,
+          "groundedSpecTps": 82.85,
+          "specSpeedup": 1.51,
+          "specTau": 6,
+          "specExactMatch": true,
+          "warmTtftMs": 136.8,
+          "reusedTokens": 137,
+          "totalTurn2Prompt": 155,
+          "estBandwidthGBs": 6.06
+        }
+      },
+      "Qwen3-0.6B-Q4_K_M.gguf": {
+        "loadMs": 7582,
+        "backend": {
+          "backend": "wasm",
+          "label": "WASM-Relaxed 4T-SAB",
+          "threads": 4,
+          "relaxedSimd": true,
+          "useSab": true
+        },
+        "bench": {
+          "model": "Qwen3-0.6B-Q4_K_M",
+          "params": "28L",
+          "backend": "WASM-Relaxed 4T-SAB",
+          "timestamp": "2026-12-17T04:26:53.370Z",
+          "prefillTps": 52.3,
+          "coldTtftMs": 707.9,
+          "plainDecodeTps": 22.36,
+          "plainMsPerTok": 44.73,
+          "groundedPlainTps": 22.3,
+          "groundedSpecTps": 29.03,
+          "specSpeedup": 1.3,
+          "specTau": 5,
+          "specExactMatch": true,
+          "warmTtftMs": 1267.8,
+          "reusedTokens": 75,
+          "totalTurn2Prompt": 149,
+          "estBandwidthGBs": 8.16
+        }
+      }
+    }
+  },
+  "webgpuVerification": {
+    "SmolLM2_135M_Q4_0": {
+      "backend": "WebGPU (DP4A)",
+      "dispatchesPerToken": 244,
+      "singleComputePass": true,
+      "singleQueueSubmit": true,
+      "batchM4BitExact": true,
+      "maxLogitDiff": 0,
+      "validationErrors": 0,
+      "verifiedOutput": "The capital of France is Paris."
+    },
+    "Qwen3_0_6B_Q4_K_M": {
+      "backend": "WebGPU (DP4A)",
+      "dispatchesPerToken": 242,
+      "singleComputePass": true,
+      "singleQueueSubmit": true,
+      "featuresVerified": [
+        "Q4_K->Q4A",
+        "Q6_K->Q8A",
+        "QK-Norm",
+        "NEOX RoPE",
+        "Auto-Q4A maxStorageBufferBindingSize guard"
+      ],
+      "validationErrors": 0,
+      "verifiedOutput": "**Paris**."
+    }
+  }
+}
