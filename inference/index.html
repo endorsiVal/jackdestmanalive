@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>inference — Local AI on Your Device</title>
+  <meta name="description" content="Ultra-fast, zero-cost local LLM inference directly in your browser via WebGPU and WebAssembly SIMD. Private, offline-capable, and built to explore how AI models think." />
+  <meta property="og:title" content="inference — Local AI on Your Device" />
+  <meta property="og:description" content="Run open-weight LLM models directly on your device at zero cost with hyper-fused WebGPU DP4A & WebAssembly Relaxed-SIMD kernels." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://jackdestmanalive.com/inference/" />
+  <link rel="canonical" href="https://jackdestmanalive.com/inference/" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141413'/%3E%3Ccircle cx='32' cy='32' r='13' fill='none' stroke='%23faf9f7' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23faf9f7'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script>
+    // Register lightweight COEP:credentialless Service Worker on HTTPS/localhost to unlock
+    // SharedArrayBuffer Atomics Tensor Parallelism (2x-2.6x faster CPU WASM) without breaking CORS!
+    (function registerCOI() {
+      if (window.crossOriginIsolated) return;
+      if (!('serviceWorker' in navigator)) return;
+      if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+      navigator.serviceWorker.register('./coi-sw.js', { scope: './' }).then(function (reg) {
+        if (reg.active && !navigator.serviceWorker.controller && !sessionStorage.getItem('coi_reloaded')) {
+          sessionStorage.setItem('coi_reloaded', '1');
+          location.reload();
+        }
+        reg.addEventListener('updatefound', function () {
+          var sw = reg.installing;
+          if (!sw) return;
+          sw.addEventListener('statechange', function () {
+            if (sw.state === 'activated' && !window.crossOriginIsolated && !sessionStorage.getItem('coi_reloaded')) {
+              sessionStorage.setItem('coi_reloaded', '1');
+              location.reload();
+            }
+          });
+        });
+      }).catch(function () {});
+    })();
+  </script>
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- Whisper-thin top header -->
+    <header class="topbar" role="banner">
+      <div class="topbar-left">
+        <h1 class="wordmark" id="brand-title">inference</h1>
+        <div class="model-select-wrap">
+          <select id="model-select" class="model-select" aria-label="Select local AI model"></select>
+          <input type="file" id="gguf-file-input" accept=".gguf" hidden />
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span id="live-status" class="live-status" aria-live="polite"></span>
+        <button type="button" id="btn-xray" class="nav-btn" aria-pressed="false" title="Inspect token probabilities & model confidence">X-Ray</button>
+        <button type="button" id="btn-lab" class="nav-btn" aria-expanded="false" aria-controls="lab-drawer" title="Model parameters & beginner AI guide">Lab</button>
+        <button type="button" id="btn-bench" class="nav-btn" title="Benchmark speed on your hardware">Bench</button>
+        <button type="button" id="btn-clear" class="nav-btn" title="Clear conversation">Clear</button>
+        <button type="button" id="btn-theme" class="nav-btn icon-only" aria-label="Toggle light and dark theme" title="Toggle theme">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.4" />
+            <path d="M8 1.75A6.25 6.25 0 0 1 8 14.25Z" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Thin 2px progress track directly below top bar -->
+    <div class="progress-track" id="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <!-- Main single-column workspace -->
+    <main class="stage" id="stage" role="main">
+      <!-- Empty welcome state (vanishes once first message is sent) -->
+      <section class="empty-state" id="empty-state" aria-label="Welcome">
+        <p class="empty-lead">Run real AI models directly on your device.</p>
+        <p class="empty-sub">Free, private, zero cloud. Choose a model above or type below — weights download once and cache locally for offline use.</p>
+        <div class="starter-list" id="starter-list"></div>
+        <p class="empty-hint" id="hw-hint"></p>
+      </section>
+
+      <!-- Conversation stream -->
+      <section class="messages" id="messages" aria-live="polite" aria-label="Conversation"></section>
+
+      <!-- Inline loading status (only shown during download/init) -->
+      <div class="load-banner" id="load-banner" hidden>
+        <span class="load-dot" aria-hidden="true"></span>
+        <span id="load-banner-text">Preparing model…</span>
+      </div>
+    </main>
+
+    <!-- Minimal bottom composer -->
+    <footer class="composer-wrap" role="contentinfo">
+      <form class="composer" id="composer-form">
+        <textarea
+          id="prompt-input"
+          class="composer-input"
+          rows="1"
+          placeholder="Ask anything, or drop a .gguf file…"
+          aria-label="Message input"
+        ></textarea>
+        <div class="composer-actions">
+          <button type="button" id="btn-load-file" class="subtle-action" title="Load a local .gguf file from your computer">.gguf</button>
+          <button type="submit" id="btn-send" class="send-btn" aria-label="Send message">
+            <span class="send-icon" id="send-icon">↑</span>
+          </button>
+        </div>
+      </form>
+    </footer>
+  </div>
+
+  <!-- Quiet slide-over Lab drawer (collapsed by default) -->
+  <aside class="drawer" id="lab-drawer" aria-label="Inference Lab" aria-hidden="true">
+    <div class="drawer-header">
+      <h2 class="drawer-title">Lab</h2>
+      <button type="button" id="btn-close-lab" class="nav-btn" aria-label="Close Lab">Esc</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="lab-section">
+        <div class="lab-row">
+          <label for="param-temp" class="lab-label">Temperature</label>
+          <span class="lab-val" id="val-temp">0.60</span>
+        </div>
+        <input type="range" id="param-temp" min="0" max="1.5" step="0.05" value="0.60" />
+        <p class="lab-help">0 always picks the #1 most likely next word. Higher values explore more surprising, creative choices.</p>
+      </div>
+
+      <div class="lab-section">
+        <div class="lab-row">
+          <label for="param-topp" class="lab-label">Top-P (Nucleus)</label>
+          <span class="lab-val" id="val-topp">0.90</span>
+        </div>
+        <input type="range" id="param-topp" min="0.1" max="1.0" step="0.05" value="0.90" />
+        <p class="lab-help">Limits sampling to the smallest group of top words whose probabilities add up to P.</p>
+      </div>
+
+      <div class="lab-section">
+        <div class="lab-row">
+          <label for="param-maxtok" class="lab-label">Max Tokens</label>
+          <span class="lab-val" id="val-maxtok">384</span>
+        </div>
+        <input type="range" id="param-maxtok" min="32" max="1024" step="32" value="384" />
+        <p class="lab-help">Maximum word-pieces generated in one reply (1 token ≈ ¾ of an English word).</p>
+      </div>
+
+      <div class="lab-section">
+        <div class="lab-row">
+          <label for="param-rep" class="lab-label">Repetition Penalty</label>
+          <span class="lab-val" id="val-rep">1.08</span>
+        </div>
+        <input type="range" id="param-rep" min="1.0" max="1.35" step="0.01" value="1.08" />
+        <p class="lab-help">Gently discourages the model from repeating the same phrases.</p>
+      </div>
+
+      <div class="lab-divider"></div>
+
+      <div class="lab-section">
+        <label class="toggle-row">
+          <span>
+            <span class="lab-label">Speculative Decoding</span>
+            <span class="lab-help block">Predicts &amp; verifies multiple tokens per step using lossless context mixing.</span>
+          </span>
+          <input type="checkbox" id="param-spec" checked />
+        </label>
+      </div>
+
+      <div class="lab-section" id="thinking-section">
+        <label class="toggle-row">
+          <span>
+            <span class="lab-label">Thinking Trace (Qwen3)</span>
+            <span class="lab-help block">Watch the model reason step-by-step inside a collapsible thought block.</span>
+          </span>
+          <input type="checkbox" id="param-thinking" />
+        </label>
+      </div>
+
+      <div class="lab-section">
+        <div class="lab-row">
+          <label for="param-backend" class="lab-label">Compute Engine</label>
+        </div>
+        <select id="param-backend" class="lab-select">
+          <option value="auto">Auto (Fastest for this device)</option>
+          <option value="webgpu">WebGPU (Hyper-Fused DP4A WGSL)</option>
+          <option value="wasm">WASM Relaxed-SIMD (Multi-Core)</option>
+          <option value="wasm-1t">WASM Relaxed-SIMD (1 Thread)</option>
+        </select>
+        <p class="lab-help" id="backend-detail">Auto picks hardware WebGPU when available, else Rust WASM Relaxed-SIMD.</p>
+      </div>
+
+      <div class="lab-section">
+        <label for="param-system" class="lab-label">System Prompt</label>
+        <textarea id="param-system" class="lab-textarea" rows="3" placeholder="Define the assistant's role…">You are a concise, clear, and helpful AI assistant.</textarea>
+      </div>
+
+      <div class="lab-divider"></div>
+
+      <div class="lab-section">
+        <div class="lab-row">
+          <span class="lab-label">Local Storage Cache</span>
+          <button type="button" id="btn-clear-cache" class="subtle-action">Clear cache</button>
+        </div>
+        <p class="lab-help" id="cache-info">Models stay cached in your browser's private storage for instant offline reloads.</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Minimal Benchmark Sheet -->
+  <div class="modal-backdrop" id="bench-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bench-title">
+      <div class="drawer-header">
+        <h2 class="drawer-title" id="bench-title">On-Device Benchmark</h2>
+        <button type="button" id="btn-close-bench" class="nav-btn" aria-label="Close benchmark">Esc</button>
+      </div>
+      <div class="modal-body">
+        <p class="lab-help" id="bench-desc">Measures real prefill speed, single-token decode throughput, lossless adaptive speculative decoding, and multi-turn KV cache reuse directly on your hardware.</p>
+        <div class="bench-controls">
+          <button type="button" id="btn-run-bench" class="primary-btn">Run Benchmark</button>
+          <span class="bench-progress" id="bench-progress"></span>
+        </div>
+        <div class="bench-results" id="bench-results" hidden></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Token X-Ray Probability Popover -->
+  <div class="xray-popover" id="xray-popover" hidden role="tooltip"></div>
+
+  <!-- Drag & Drop Overlay -->
+  <div class="drop-overlay" id="drop-overlay" hidden>
+    <div class="drop-inner">Drop any .gguf model to run locally</div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
