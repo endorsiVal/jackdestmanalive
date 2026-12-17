@@ -218,9 +218,11 @@ function readThemePalette() {
 }
 
 export class ModelRenderer {
-  constructor(canvas) {
+  constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    this.hideHint = Boolean(options.hideHint);
+    this.scaleBoost = Number.isFinite(options.scaleBoost) ? options.scaleBoost : 1;
     this.mode = '3d'; // '3d' | 'blueprint' | 'contact'
     this.yaw = -0.52;
     this.pitch = 0.24;
@@ -333,8 +335,8 @@ export class ModelRenderer {
     const pal = this.palette;
 
     // Higher-density mesh + smooth radial vertex normals for porcelain-smooth shading
-    const frames = buildCenterline(g, 48);
-    const radialSteps = 36;
+    const frames = buildCenterline(g, 52);
+    const radialSteps = 56;
 
     // Compute bounding center so model stays perfectly framed at any length/curve
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -352,7 +354,7 @@ export class ModelRenderer {
     const maxSpan = Math.max(maxX - minX, maxY - minY, maxZ - minZ, 4.0);
 
     // Generous studio framing scale
-    const baseScale = Math.min(w * 0.74, h * 0.76) / Math.max(6.8, maxSpan * 1.12);
+    const baseScale = (Math.min(w * 0.74, h * 0.76) / Math.max(6.8, maxSpan * 1.12)) * this.scaleBoost;
     const screenCx = w * 0.5;
     const screenCy = h * 0.50;
 
@@ -597,11 +599,13 @@ export class ModelRenderer {
     );
 
     // Subtle interactive hint
-    ctx.font = '400 11px "Inter", sans-serif';
-    ctx.fillStyle = pal.ink3;
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'bottom';
-    ctx.fillText('Drag to rotate · Double-click to reset', w - 16, h - 12);
+    if (!this.hideHint) {
+      ctx.font = '400 11px "Inter", sans-serif';
+      ctx.fillStyle = pal.ink3;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('Drag to rotate · Double-click to reset', w - 16, h - 12);
+    }
   }
 
   _shadeSurface(nCam, pal, lightKey, lightFill, viewDir, isGlans) {
