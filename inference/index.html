@@ -127,6 +127,12 @@
           <button type="button" class="util-btn" id="btn-open-verve">Verve Proofs</button>
         </div>
 
+        <div class="sidebar-backup-row">
+          <button type="button" class="sidebar-link-btn" id="btn-export-backup" title="Export local chats &amp; workspace as JSON (API keys stripped)">Backup JSON</button>
+          <label class="sidebar-link-btn" for="backup-import-input" title="Restore conversations &amp; workspace from a Freedom AI JSON backup">Restore</label>
+          <input type="file" id="backup-import-input" accept=".json,application/json" hidden>
+        </div>
+
         <nav class="subpage-nav-links" aria-label="Freedom AI pages">
           <a href="./models.html">Models</a>
           <a href="./compare.html">Compare</a>
@@ -168,6 +174,9 @@
           </button>
           <button type="button" class="top-chip chip-cmd desktop-only" id="btn-cmd-palette" title="Open Command Palette (Cmd/Ctrl+K)" aria-label="Open Command Palette">
             <span>&#8984;K</span>
+          </button>
+          <button type="button" class="top-chip chip-cmd desktop-only" id="btn-shortcuts" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+            <span>?</span>
           </button>
           <button type="button" class="top-chip chip-savings" id="btn-top-savings" title="Estimate your yearly time and money saved">
             <span id="top-savings-value">Est. $4,600/yr value</span>
@@ -375,9 +384,9 @@
 
           <div class="studio-tabs" role="tablist">
             <button type="button" class="studio-tab active" data-studio-tab="code" role="tab" aria-selected="true">Code</button>
-            <button type="button" class="studio-tab" data-studio-tab="preview" role="tab" aria-selected="false">Live Preview</button>
-            <button type="button" class="studio-tab" data-studio-tab="tests" role="tab" aria-selected="false">Tests &amp; Agent <span class="tab-badge" id="studio-test-badge">Ready</span></button>
-            <button type="button" class="studio-tab" data-studio-tab="byos" role="tab" aria-selected="false">Use Your Sub</button>
+            <button type="button" class="studio-tab" data-studio-tab="preview" role="tab" aria-selected="false"><span class="studio-tab-desktop">Live </span>Preview</button>
+            <button type="button" class="studio-tab" data-studio-tab="tests" role="tab" aria-selected="false">Tests<span class="studio-tab-desktop"> &amp; Agent</span> <span class="tab-badge" id="studio-test-badge">Ready</span></button>
+            <button type="button" class="studio-tab" data-studio-tab="byos" role="tab" aria-selected="false"><span class="studio-tab-desktop">Use </span>Your Sub</button>
           </div>
 
           <!-- Tab 1: Virtual File Editor + Verve WASM Workspace Search -->
@@ -543,11 +552,19 @@
 
         <section class="byok-panel">
           <h3>Bring Your Own API Key (100% At Cost · Stored Only On Your Device)</h3>
-          <p>One <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">OpenRouter</a> key unlocks all 22 cloud models (2 free + 20 at-cost), or paste any direct provider key or local Ollama/vLLM endpoint below. Keys stay strictly inside your browser’s local IndexedDB.</p>
+          <p>Add free-tier <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq</a> (300+ tok/s) or <a href="https://cloud.cerebras.ai/" target="_blank" rel="noopener">Cerebras</a> (1,000+ tok/s) keys, one <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">OpenRouter</a> key for all 22 cloud models, or any direct provider / local Ollama endpoint below. Keys stay strictly in your browser’s local IndexedDB.</p>
           <div class="byok-grid">
             <label class="field-group">
               <span>OpenRouter Key (Recommended — Unlocks All 22)</span>
               <input type="password" id="key-openrouter" placeholder="sk-or-v1-…" autocomplete="off">
+            </label>
+            <label class="field-group">
+              <span>Groq Free Key (300+ tok/s · Free Tier)</span>
+              <input type="password" id="key-groq" placeholder="gsk_…" autocomplete="off">
+            </label>
+            <label class="field-group">
+              <span>Cerebras Free Key (1,000+ tok/s · Free Tier)</span>
+              <input type="password" id="key-cerebras" placeholder="csk-…" autocomplete="off">
             </label>
             <label class="field-group">
               <span>Hugging Face Token (Inference Providers)</span>
@@ -793,6 +810,49 @@
           </div>
           <div class="funnel-steps" id="funnel-steps-grid"></div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 5: KEYBOARD SHORTCUTS ================= -->
+  <div class="modal-backdrop" id="modal-shortcuts" role="dialog" aria-modal="true" aria-labelledby="modal-shortcuts-title" hidden>
+    <div class="modal-card modal-compact">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-shortcuts-title">Keyboard Shortcuts</h2>
+          <p>Switch models, open Arena or Code Studio, and manage chats without leaving the keyboard.</p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="modal-shortcuts" aria-label="Close keyboard shortcuts">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <ul class="shortcuts-list" role="list">
+          <li class="shortcut-row">
+            <span class="shortcut-desc">Open Command Palette</span>
+            <span class="shortcut-keys"><kbd class="kbd-key">&#8984;/Ctrl</kbd> + <kbd class="kbd-key">K</kbd></span>
+          </li>
+          <li class="shortcut-row">
+            <span class="shortcut-desc">Toggle Keyboard Shortcuts</span>
+            <span class="shortcut-keys"><kbd class="kbd-key">?</kbd></span>
+          </li>
+          <li class="shortcut-row">
+            <span class="shortcut-desc">Start New Conversation</span>
+            <span class="shortcut-keys"><kbd class="kbd-key">&#8984;/Ctrl</kbd> + <kbd class="kbd-key">Shift</kbd> + <kbd class="kbd-key">O</kbd></span>
+          </li>
+          <li class="shortcut-row">
+            <span class="shortcut-desc">Toggle Arena Compare</span>
+            <span class="shortcut-keys"><kbd class="kbd-key">&#8984;/Ctrl</kbd> + <kbd class="kbd-key">Shift</kbd> + <kbd class="kbd-key">A</kbd></span>
+          </li>
+          <li class="shortcut-row">
+            <span class="shortcut-desc">Toggle Code Studio</span>
+            <span class="shortcut-keys"><kbd class="kbd-key">&#8984;/Ctrl</kbd> + <kbd class="kbd-key">Shift</kbd> + <kbd class="kbd-key">S</kbd></span>
+          </li>
+          <li class="shortcut-row">
+            <span class="shortcut-desc">Stop Streaming / Close Modal</span>
+            <span class="shortcut-keys"><kbd class="kbd-key">Esc</kbd></span>
+          </li>
+        </ul>
       </div>
     </div>
   </div>

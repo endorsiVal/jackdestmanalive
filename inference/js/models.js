@@ -67,6 +67,30 @@ export const SUBSCRIPTION_BRIDGES = [
     description: '1-click OAuth PKCE (no card required) unlocking free cloud + all 28 curated models at raw cost.',
   },
   {
+    id: 'groq-free',
+    label: 'Groq Free Tier (LPU)',
+    shortLabel: 'Groq Free',
+    kind: 'free-tier-key',
+    providerKey: 'groq',
+    baseUrl: 'https://api.groq.com/openai/v1',
+    defaultModelId: 'llama-3.3-70b-versatile',
+    requiresApiKey: true,
+    officialUrl: 'https://console.groq.com/keys',
+    description: 'Free ultra-fast LPU key (300+ tok/s, no card required) for Llama 4 Maverick, Llama 3.3 70B, Kimi K2 & DeepSeek R1.',
+  },
+  {
+    id: 'cerebras-free',
+    label: 'Cerebras Free Tier (Wafer-Scale)',
+    shortLabel: 'Cerebras Free',
+    kind: 'free-tier-key',
+    providerKey: 'cerebras',
+    baseUrl: 'https://api.cerebras.ai/v1',
+    defaultModelId: 'qwen-3-235b-a22b',
+    requiresApiKey: true,
+    officialUrl: 'https://cloud.cerebras.ai/',
+    description: 'Free wafer-scale inference key (1,000+ tok/s, no card required) for Qwen3 235B A22B & Llama 3.3 70B.',
+  },
+  {
     id: 'local-ollama',
     label: 'Ollama (Local)',
     shortLabel: 'Ollama',
@@ -588,6 +612,7 @@ export const MODEL_CATALOG = [
     provider: 'openrouter',
     openrouterId: 'deepseek/deepseek-r1',
     hfModelId: 'deepseek-ai/DeepSeek-R1',
+    groqModelId: 'deepseek-r1-distill-llama-70b',
     directProvider: 'deepseek',
     directModelId: 'deepseek-reasoner',
     family: 'DeepSeek · 671B MoE',
@@ -638,6 +663,7 @@ export const MODEL_CATALOG = [
     provider: 'openrouter',
     openrouterId: 'meta-llama/llama-4-maverick',
     hfModelId: 'meta-llama/Llama-4-Maverick-17B-128E-Instruct',
+    groqModelId: 'meta-llama/llama-4-maverick-17b-128e-instruct',
     directProvider: null,
     directModelId: null,
     family: 'Meta · 400B MoE',
@@ -663,6 +689,8 @@ export const MODEL_CATALOG = [
     provider: 'openrouter',
     openrouterId: 'meta-llama/llama-3.3-70b-instruct',
     hfModelId: 'meta-llama/Llama-3.3-70B-Instruct',
+    groqModelId: 'llama-3.3-70b-versatile',
+    cerebrasModelId: 'llama-3.3-70b',
     directProvider: null,
     directModelId: null,
     family: 'Meta · 70B Dense',
@@ -688,6 +716,7 @@ export const MODEL_CATALOG = [
     provider: 'openrouter',
     openrouterId: 'qwen/qwen3-235b-a22b',
     hfModelId: 'Qwen/Qwen3-235B-A22B',
+    cerebrasModelId: 'qwen-3-235b-a22b',
     directProvider: null,
     directModelId: null,
     family: 'Qwen · 235B MoE',
@@ -763,6 +792,7 @@ export const MODEL_CATALOG = [
     provider: 'openrouter',
     openrouterId: 'moonshotai/kimi-k2',
     hfModelId: 'moonshotai/Kimi-K2-Instruct',
+    groqModelId: 'moonshotai/kimi-k2-instruct',
     directProvider: null,
     directModelId: null,
     family: 'Moonshot · 1T MoE',
@@ -857,15 +887,274 @@ function hasValidCustomBaseUrl(apiKeys = {}, customProvider = null) {
 function hasUsableCloudCreds(model, apiKeys = {}, customProvider = null) {
   if (!model || model.tier !== 'cloud') return false;
   const hasCustom = hasValidCustomBaseUrl(apiKeys, customProvider);
+  const groqKey = typeof apiKeys?.groq === 'string' ? apiKeys.groq.trim() : '';
+  const cerebrasKey = typeof apiKeys?.cerebras === 'string' ? apiKeys.cerebras.trim() : '';
   const hfKey = typeof apiKeys?.huggingface === 'string' ? apiKeys.huggingface.trim() : '';
   const orKey = typeof apiKeys?.openrouter === 'string' ? apiKeys.openrouter.trim() : '';
   if (model.provider === 'custom' && hasCustom) return true;
+  if (model.provider === 'groq' && groqKey) return true;
+  if (model.provider === 'cerebras' && cerebrasKey) return true;
   if (model.provider === 'huggingface' && hfKey && (model.hfModelId || model.openrouterId)) return true;
+  if (groqKey && model.groqModelId) return true;
+  if (cerebrasKey && model.cerebrasModelId) return true;
   if (model.directProvider && String(apiKeys?.[model.directProvider] || '').trim()) return true;
   if (orKey && model.openrouterId) return true;
   if (hfKey && model.hfModelId) return true;
   if (hasCustom) return true;
   return false;
+}
+
+const MAX_LIVE_FREE_MODELS = 25;
+const SAFE_OPENROUTER_ID_RE = /^[a-zA-Z0-9._:/-]+$/;
+const LIVE_VENDOR_LABELS = {
+  google: 'Google',
+  'meta-llama': 'Meta',
+  qwen: 'Qwen',
+  deepseek: 'DeepSeek',
+  mistralai: 'Mistral',
+  nvidia: 'NVIDIA',
+  moonshotai: 'Moonshot',
+  microsoft: 'Microsoft',
+  anthropic: 'Anthropic',
+  openai: 'OpenAI',
+  nousresearch: 'Nous',
+  allenai: 'AllenAI',
+  'z-ai': 'Z.ai',
+  cohere: 'Cohere',
+  'x-ai': 'xAI',
+  huggingfaceh4: 'HuggingFace',
+  arcee: 'Arcee',
+  'arcee-ai': 'Arcee',
+  stepfun: 'StepFun',
+};
+
+function sanitizeLiveText(value, maxLen = 120) {
+  return String(value ?? '')
+    .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function parseContextLengthValue(raw) {
+  const numericCandidates = [raw?.contextLength, raw?.context_length, raw?.top_provider?.context_length];
+  for (const val of numericCandidates) {
+    const num = Number(val);
+    if (Number.isFinite(num) && num > 0) return Math.floor(num);
+  }
+  if (typeof raw?.contextWindow === 'string') {
+    const m = raw.contextWindow.trim().match(/^(\d+(?:\.\d+)?)\s*([kKmM])?$/);
+    if (m) {
+      const base = Number(m[1]);
+      const unit = (m[2] || '').toUpperCase();
+      if (Number.isFinite(base) && base > 0) {
+        if (unit === 'M') return Math.round(base * 1_000_000);
+        if (unit === 'K') return Math.round(base * 1000);
+        return Math.round(base);
+      }
+    }
+  }
+  return 0;
+}
+
+function formatContextWindowLabel(contextLength, fallbackWindow = '') {
+  if (Number.isFinite(contextLength) && contextLength >= 1_000_000) {
+    const m = (contextLength / 1_000_000).toFixed(1).replace(/\.0$/, '');
+    return `${m}M`;
+  }
+  if (Number.isFinite(contextLength) && contextLength >= 1000) {
+    return `${Math.round(contextLength / 1000)}K`;
+  }
+  if (Number.isFinite(contextLength) && contextLength > 0) {
+    return String(contextLength);
+  }
+  const cleanFallback = sanitizeLiveText(fallbackWindow, 16);
+  return cleanFallback || 'Auto';
+}
+
+function detectLiveSupportsVision(raw) {
+  if (typeof raw?.supportsVision === 'boolean') return raw.supportsVision;
+  const arch = raw?.architecture && typeof raw.architecture === 'object' ? raw.architecture : null;
+  if (!arch) return false;
+  if (Array.isArray(arch.input_modalities)) {
+    if (arch.input_modalities.some((m) => String(m || '').toLowerCase() === 'image')) {
+      return true;
+    }
+  }
+  if (typeof arch.modality === 'string') {
+    const inputSide = arch.modality.split('->')[0].toLowerCase();
+    if (inputSide.includes('image') || inputSide.includes('vision') || inputSide.includes('multimodal')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function detectLiveSupportsThinking(raw, openrouterId, name) {
+  if (typeof raw?.supportsThinking === 'boolean') return raw.supportsThinking;
+  if (Array.isArray(raw?.supported_parameters) && raw.supported_parameters.includes('reasoning')) {
+    return true;
+  }
+  return /\b(r1|qwq|thinking|reasoner)\b/i.test(`${openrouterId} ${name}`);
+}
+
+function isStrictlyZeroCostDescriptor(raw) {
+  if (raw?.pricing && typeof raw.pricing === 'object') {
+    const p = Number(raw.pricing.prompt);
+    const c = Number(raw.pricing.completion);
+    if (!Number.isFinite(p) || !Number.isFinite(c) || p !== 0 || c !== 0) {
+      return false;
+    }
+  }
+  for (const field of ['inRatePerM', 'outRatePerM', 'blendedPerM']) {
+    if (raw?.[field] !== undefined && raw?.[field] !== null) {
+      const n = Number(raw[field]);
+      if (!Number.isFinite(n) || n !== 0) return false;
+    }
+  }
+  return true;
+}
+
+function deriveLiveFamily(openrouterId) {
+  const vendorRaw = String(openrouterId || '').split('/')[0].toLowerCase();
+  if (!vendorRaw) return 'OpenRouter · Live Free';
+  const mapped =
+    LIVE_VENDOR_LABELS[vendorRaw] ||
+    vendorRaw.replace(/[-_]+/g, ' ').replace(/\b[a-z]/g, (ch) => ch.toUpperCase()).slice(0, 24);
+  return `${mapped} · Live Free`;
+}
+
+function makeSafeLiveModelId(openrouterId, seenIds, preferredId = '') {
+  if (
+    typeof preferredId === 'string' &&
+    preferredId.startsWith('live-free-') &&
+    /^[a-z0-9-]+$/.test(preferredId) &&
+    preferredId.length <= 96 &&
+    !seenIds.has(preferredId)
+  ) {
+    return preferredId;
+  }
+  const slug = String(openrouterId || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 72);
+  const baseId = `live-free-${slug || 'model'}`;
+  if (!seenIds.has(baseId)) return baseId;
+  let suffix = 2;
+  while (seenIds.has(`${baseId}-${suffix}`)) {
+    suffix += 1;
+  }
+  return `${baseId}-${suffix}`;
+}
+
+/**
+ * Normalizes and merges up to 25 live `$0.00` OpenRouter models into a new catalog
+ * without mutating `baseCatalog` or `MODEL_CATALOG`, skipping duplicates by `openrouterId`.
+ */
+export function mergeLiveFreeModels(liveFreeModels = [], baseCatalog = MODEL_CATALOG) {
+  const base = Array.isArray(baseCatalog) ? baseCatalog.slice() : MODEL_CATALOG.slice();
+  if (!Array.isArray(liveFreeModels) || liveFreeModels.length === 0) {
+    return { mergedCatalog: base, addedModels: [] };
+  }
+
+  const seenOpenRouterIds = new Set();
+  const seenIds = new Set();
+  for (const m of base) {
+    if (m && typeof m.id === 'string') seenIds.add(m.id);
+    if (m && typeof m.openrouterId === 'string' && m.openrouterId.trim()) {
+      seenOpenRouterIds.add(m.openrouterId.trim().toLowerCase());
+    }
+  }
+
+  const candidates = [];
+  for (const raw of liveFreeModels) {
+    if (!raw || typeof raw !== 'object') continue;
+    if (!isStrictlyZeroCostDescriptor(raw)) continue;
+
+    const rawOrId = typeof raw.openrouterId === 'string' && raw.openrouterId.trim()
+      ? raw.openrouterId.trim()
+      : typeof raw.id === 'string'
+        ? raw.id.trim()
+        : '';
+    if (!rawOrId || rawOrId.length > 160 || !SAFE_OPENROUTER_ID_RE.test(rawOrId)) continue;
+
+    const contextLength = parseContextLengthValue(raw);
+    const supportsVision = detectLiveSupportsVision(raw);
+    const name = sanitizeLiveText(raw.name || rawOrId, 80) || rawOrId;
+    const supportsThinking = detectLiveSupportsThinking(raw, rawOrId, name);
+    candidates.push({
+      raw,
+      openrouterId: rawOrId,
+      openrouterKey: rawOrId.toLowerCase(),
+      name,
+      contextLength,
+      supportsVision,
+      supportsThinking,
+    });
+  }
+
+  candidates.sort((a, b) => {
+    if (b.contextLength !== a.contextLength) return b.contextLength - a.contextLength;
+    if (b.supportsVision !== a.supportsVision) return Number(b.supportsVision) - Number(a.supportsVision);
+    return a.openrouterKey.localeCompare(b.openrouterKey);
+  });
+
+  const addedModels = [];
+  for (const item of candidates) {
+    if (addedModels.length >= MAX_LIVE_FREE_MODELS) break;
+    if (seenOpenRouterIds.has(item.openrouterKey)) continue;
+
+    const id = makeSafeLiveModelId(
+      item.openrouterId,
+      seenIds,
+      item.raw.isLiveSynced ? item.raw.id : ''
+    );
+    seenOpenRouterIds.add(item.openrouterKey);
+    seenIds.add(id);
+
+    const descClean = sanitizeLiveText(item.raw.tagline || item.raw.description || '', 120);
+    const qualityScore = Number(
+      (
+        7.0 +
+        (item.contextLength >= 128000 ? 0.35 : item.contextLength >= 32000 ? 0.2 : 0.05) +
+        (item.supportsVision ? 0.15 : 0) +
+        (item.supportsThinking ? 0.1 : 0)
+      ).toFixed(2)
+    );
+
+    addedModels.push({
+      id,
+      name: item.name,
+      tier: 'cloud',
+      category: 'free-cloud',
+      license: 'Live Free Cloud',
+      provider: 'openrouter',
+      openrouterId: item.openrouterId,
+      directProvider: null,
+      directModelId: null,
+      family: sanitizeLiveText(item.raw.family || deriveLiveFamily(item.openrouterId), 48),
+      params: sanitizeLiveText(item.raw.params || 'Live', 24) || 'Live',
+      region: sanitizeLiveText(item.raw.region || 'Global', 24) || 'Global',
+      contextLength: item.contextLength,
+      contextWindow: formatContextWindowLabel(item.contextLength, item.raw.contextWindow),
+      costLabel: '$0.00 · Live Free',
+      inRatePerM: 0,
+      outRatePerM: 0,
+      blendedPerM: 0,
+      qualityScore,
+      tagline: descClean || 'Live zero-cost model synced from OpenRouter ($0.00/1M tokens)',
+      supportsVision: item.supportsVision,
+      supportsThinking: item.supportsThinking,
+      defaultSystem: PIP_DEFAULT_SYSTEM,
+      isLiveSynced: true,
+    });
+  }
+
+  return {
+    mergedCatalog: [...base, ...addedModels],
+    addedModels,
+  };
 }
 
 /**
@@ -903,10 +1192,11 @@ export function sortModelsByBestValue(catalog = MODEL_CATALOG) {
 
 /**
  * Deterministically picks the best Free -> Cheapest Frontier model for the user's
- * current credentials, task type, and device hardware.
+ * current credentials, synced live free models, task type, and device hardware.
  */
 export function selectBestFreeOrCheapest({
   catalog = MODEL_CATALOG,
+  syncedFreeModels = [],
   apiKeys = {},
   customProvider = null,
   taskType = 'general',
@@ -914,28 +1204,79 @@ export function selectBestFreeOrCheapest({
   allowCheapSpillover = false,
   excludeIds = [],
 } = {}) {
-  const list = Array.isArray(catalog) ? catalog : MODEL_CATALOG;
+  const baseList = Array.isArray(catalog) ? catalog : MODEL_CATALOG;
+  const { mergedCatalog: list } =
+    Array.isArray(syncedFreeModels) && syncedFreeModels.length > 0
+      ? mergeLiveFreeModels(syncedFreeModels, baseList)
+      : { mergedCatalog: baseList };
   const byId = new Map(list.map((m) => [m.id, m]));
   const excluded = new Set(Array.isArray(excludeIds) ? excludeIds : []);
   const isCoding = taskType === 'coding' || taskType === 'agent';
+
+  const groqKey = typeof apiKeys?.groq === 'string' ? apiKeys.groq.trim() : '';
+  const cerebrasKey = typeof apiKeys?.cerebras === 'string' ? apiKeys.cerebras.trim() : '';
+  const geminiKey = typeof apiKeys?.gemini === 'string' ? apiKeys.gemini.trim() : '';
   const orKey = typeof apiKeys?.openrouter === 'string' ? apiKeys.openrouter.trim() : '';
 
-  // Tier 1: Best Free Cloud ($0.00) when OpenRouter key is connected.
-  const tier1 = [];
-  if (orKey) {
-    const preferredFree = ['cloud-gemma-4-free', 'cloud-openrouter-free'];
-    for (const id of preferredFree) {
+  // Tier 1: Best Free Cloud ($0.00) across ALL configured zero-cost providers in speed/quality order:
+  //   1. Groq (300+ tok/s free tier)
+  //   2. Cerebras (1,000+ tok/s free tier)
+  //   3. Google AI Studio (Gemini 2.5 Flash free tier)
+  //   4. OpenRouter Free (Gemma 4 Free -> Live Synced Free Models -> OpenRouter Free Auto-Router)
+  const tier1Entries = [];
+  const tier1Seen = new Set();
+  const pushTier1 = (m, provider) => {
+    if (!m || excluded.has(m.id) || tier1Seen.has(m.id)) return;
+    tier1Seen.add(m.id);
+    tier1Entries.push({ model: m, provider });
+  };
+
+  if (groqKey) {
+    const groqPreferred = isCoding
+      ? ['cloud-kimi-k2', 'cloud-llama-4-maverick', 'cloud-deepseek-r1', 'cloud-llama-3.3-70b']
+      : ['cloud-llama-4-maverick', 'cloud-llama-3.3-70b', 'cloud-kimi-k2', 'cloud-deepseek-r1'];
+    for (const id of groqPreferred) {
       const m = byId.get(id);
-      if (m && !excluded.has(m.id)) tier1.push(m);
+      if (m && m.groqModelId) pushTier1(m, 'groq');
     }
     for (const m of list) {
-      if (
-        m.category === 'free-cloud' &&
-        !excluded.has(m.id) &&
-        !tier1.some((x) => x.id === m.id) &&
-        hasUsableCloudCreds(m, apiKeys, customProvider)
-      ) {
-        tier1.push(m);
+      if (m.groqModelId) pushTier1(m, 'groq');
+    }
+  }
+
+  if (cerebrasKey) {
+    const cerebrasPreferred = ['cloud-qwen3-235b', 'cloud-llama-3.3-70b'];
+    for (const id of cerebrasPreferred) {
+      const m = byId.get(id);
+      if (m && m.cerebrasModelId) pushTier1(m, 'cerebras');
+    }
+    for (const m of list) {
+      if (m.cerebrasModelId) pushTier1(m, 'cerebras');
+    }
+  }
+
+  if (geminiKey) {
+    const geminiFlash = byId.get('cloud-gemini-2.5-flash');
+    if (geminiFlash) pushTier1(geminiFlash, 'gemini');
+  }
+
+  if (orKey) {
+    const gemmaFree = byId.get('cloud-gemma-4-free');
+    if (gemmaFree) pushTier1(gemmaFree, 'openrouter');
+
+    const liveSynced = list
+      .filter((m) => Boolean(m.isLiveSynced) && m.category === 'free-cloud' && m.openrouterId)
+      .sort((a, b) => (b.contextLength || 0) - (a.contextLength || 0));
+    for (const m of liveSynced) {
+      pushTier1(m, 'openrouter');
+    }
+
+    const orAutoFree = byId.get('cloud-openrouter-free');
+    if (orAutoFree) pushTier1(orAutoFree, 'openrouter');
+
+    for (const m of list) {
+      if (m.category === 'free-cloud' && hasUsableCloudCreds(m, apiKeys, customProvider)) {
+        pushTier1(m, 'openrouter');
       }
     }
   }
@@ -1028,16 +1369,36 @@ export function selectBestFreeOrCheapest({
     });
   tier3.push(...remainingPaid);
 
-  if (tier1.length > 0) {
-    const primary = tier1[0];
+  const uniqueFallbackIds = (primaryId, modelsList) => {
+    const seen = new Set([primaryId]);
+    const ids = [];
+    for (const m of modelsList) {
+      if (m && m.id && !seen.has(m.id)) {
+        seen.add(m.id);
+        ids.push(m.id);
+      }
+    }
+    return ids;
+  };
+
+  if (tier1Entries.length > 0) {
+    const { model: primary, provider } = tier1Entries[0];
+    const tier1Models = tier1Entries.map((e) => e.model);
     const backups = allowCheapSpillover
-      ? [...tier1.slice(1), ...tier3, ...tier2]
-      : [...tier1.slice(1), ...tier2];
+      ? [...tier1Models.slice(1), ...tier3, ...tier2]
+      : [...tier1Models.slice(1), ...tier2];
+    const reasonByProvider = {
+      groq: `Groq Free Tier connected (300+ tok/s · $0.00) — routing to ${primary.name} first before any fallback.`,
+      cerebras: `Cerebras Free Tier connected (1,000+ tok/s · $0.00) — routing to ${primary.name} first before any fallback.`,
+      gemini: `Google AI Studio Free Tier connected ($0.00) — routing to ${primary.name} first before any fallback.`,
+      openrouter: `OpenRouter connected — routing to $0.00 ${primary.name} first before any fallback.`,
+    };
     return {
       model: primary,
+      provider,
       tierLabel: 'Tier 1 · Free Cloud ($0.00)',
-      reason: `OpenRouter connected — routing to $0.00 ${primary.name} first before any fallback.`,
-      fallbackChain: backups.map((m) => m.id),
+      reason: reasonByProvider[provider] || reasonByProvider.openrouter,
+      fallbackChain: uniqueFallbackIds(primary.id, backups),
     };
   }
 
@@ -1050,7 +1411,7 @@ export function selectBestFreeOrCheapest({
       reason: isCoding
         ? `Cheap spillover enabled — picking ${primary.name} (~$${blendedUsd}/1M blended) for coding/agent work.`
         : `Cheap spillover enabled — picking ${primary.name} (~$${blendedUsd}/1M blended) as best-value frontier model.`,
-      fallbackChain: [...tier3.slice(1), ...tier2].map((m) => m.id),
+      fallbackChain: uniqueFallbackIds(primary.id, [...tier3.slice(1), ...tier2]),
     };
   }
 
@@ -1058,9 +1419,10 @@ export function selectBestFreeOrCheapest({
     const primary = tier2[0];
     return {
       model: primary,
+      provider: 'local',
       tierLabel: 'Tier 2 · Free On-Device ($0.00)',
       reason: localReason,
-      fallbackChain: tier2.slice(1).map((m) => m.id),
+      fallbackChain: uniqueFallbackIds(primary.id, tier2.slice(1)),
     };
   }
 
@@ -1071,7 +1433,7 @@ export function selectBestFreeOrCheapest({
       model: primary,
       tierLabel: 'Tier 3 · Cheapest Frontier',
       reason: `No free tier available — falling back to ${primary.name} (~$${blendedUsd}/1M blended).`,
-      fallbackChain: tier3.slice(1).map((m) => m.id),
+      fallbackChain: uniqueFallbackIds(primary.id, tier3.slice(1)),
     };
   }
 
@@ -1141,6 +1503,7 @@ export const LIFE_PLAYBOOKS = [
   },
 ];
 
-export function getModelById(id) {
-  return MODEL_CATALOG.find((m) => m.id === id) || MODEL_CATALOG[0];
+export function getModelById(id, catalog = MODEL_CATALOG) {
+  const list = Array.isArray(catalog) ? catalog : MODEL_CATALOG;
+  return list.find((m) => m.id === id) || MODEL_CATALOG.find((m) => m.id === id) || list[0] || MODEL_CATALOG[0];
 }

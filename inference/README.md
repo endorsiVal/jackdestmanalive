@@ -34,6 +34,12 @@ An independent open-access, ultra-low-latency, local-first AI chat, Arena Compar
   - Split-pane virtual workspace (`js/workspace-fs.js`), ephemeral Web Worker test runner (`js/sandbox-runner.js`) with timeout guard, and strictly origin-isolated `sandbox="allow-scripts"` preview.
   - **Use Your Own Subscription (`Use Your Sub` tab, `js/harness-bridge.js`):** Zero-API harness bridge for ChatGPT, Claude, and Gemini/Antigravity subscribers — 1-click Verve-ranked workspace packet copy, paste-back `<tool>` / fenced-block patching with atomic Undo snapshot, and automatic isolated test execution.
 
+## Freedom AI v3 Frontier Upgrades
+
+- **Multi-Provider Zero-Cost Routing & Freedom Receipts:** Direct browser streaming for **Groq Free Tier** (300+ tok/s), **Cerebras Free Tier** (1,000+ tok/s), Google AI Studio, and **OpenRouter Free** with explicit on-demand live free-model syncing (`mergeLiveFreeModels`) and per-message `$0.00 markup` Freedom Receipt telemetry.
+- **Rich Verve Markdown, Interactive HTML/SVG Artifacts & Edit & Resend:** XSS-hardened tables, blockquotes, ordered lists, safe links, 1-click **Live Preview** (strict `sandbox="allow-scripts"`) and **Send to Studio** actions on chat & Arena code blocks, plus inline **Edit & Resend** on user messages.
+- **Local Sovereignty Backup, Global Shortcuts & 24/7 CI Monitoring:** 1-click key-stripped local JSON backup & validated restore (`freedom-ai-backup.json`), `?` Keyboard Shortcuts dialog (`⌘/Ctrl+Shift+O/A/S`), mobile 375px Studio polish, and scheduled 24/7 GitHub Actions synthetic health checks (`.github/workflows/freedom-ai-monitor.yml`).
+
 ## Local Development
 
 ```bash

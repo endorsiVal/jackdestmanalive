@@ -1,12 +1,24 @@
 /**
  * Ultra-Low-Latency Direct Browser Cloud Model Router.
- * Streams OpenRouter, OpenAI, Anthropic, Google Gemini, DeepSeek, xAI,
- * Hugging Face Inference Providers, and custom OpenAI-compatible endpoints
+ * Streams OpenRouter, Groq, Cerebras, OpenAI, Anthropic, Google Gemini, DeepSeek,
+ * xAI, Hugging Face Inference Providers, and custom OpenAI-compatible endpoints
  * straight from the user's browser using Verve WASM (`verve_extract_sse_data`)
  * for zero-allocation SSE framing — zero middleman server hops, $0 markup.
  */
 
+const GROQ_CHAT_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const CEREBRAS_CHAT_URL = 'https://api.cerebras.ai/v1/chat/completions';
 const HF_ROUTER_URL = 'https://router.huggingface.co/v1/chat/completions';
+
+export const PROVIDER_CHAT_URLS = Object.freeze({
+  openrouter: 'https://openrouter.ai/api/v1/chat/completions',
+  groq: GROQ_CHAT_URL,
+  cerebras: CEREBRAS_CHAT_URL,
+  openai: 'https://api.openai.com/v1/chat/completions',
+  xai: 'https://api.x.ai/v1/chat/completions',
+  deepseek: 'https://api.deepseek.com/chat/completions',
+  huggingface: HF_ROUTER_URL,
+});
 
 function normalizeCustomProvider(apiKeys = {}, customProvider = null) {
   const src =
@@ -171,8 +183,8 @@ function estimatePromptTokens(messages, systemPrompt) {
   return Math.max(12, Math.ceil(chars / 4) + imageCount * 258);
 }
 
-function applyOpenRouterWebSearch(modelId, webSearchOnline) {
-  if (!webSearchOnline || !modelId) return modelId;
+function applyOpenRouterWebSearch(modelId, webSearchOnline, isFreeTier = false) {
+  if (!webSearchOnline || !modelId || isFreeTier) return modelId;
   if (modelId === 'openrouter/free' || modelId.endsWith(':free') || modelId.endsWith(':online')) {
     return modelId;
   }
@@ -182,10 +194,13 @@ function applyOpenRouterWebSearch(modelId, webSearchOnline) {
 /**
  * Resolves the active cloud routing mode and credentials for a model.
  * Keeps 2-arg calls `resolveCloudCredentials(model, apiKeys)` backward-compatible.
+ * Prefers zero-cost direct free-tier providers (`groq`, `cerebras`) before paid OpenRouter.
  */
 export function resolveCloudCredentials(model, apiKeys = {}, customProvider = null) {
   if (!model) return null;
   const custom = normalizeCustomProvider(apiKeys, customProvider);
+  const groqKey = typeof apiKeys?.groq === 'string' ? apiKeys.groq.trim() : '';
+  const cerebrasKey = typeof apiKeys?.cerebras === 'string' ? apiKeys.cerebras.trim() : '';
   const hfKey = typeof apiKeys?.huggingface === 'string' ? apiKeys.huggingface.trim() : '';
   const orKey = typeof apiKeys?.openrouter === 'string' ? apiKeys.openrouter.trim() : '';
 
@@ -198,6 +213,24 @@ export function resolveCloudCredentials(model, apiKeys = {}, customProvider = nu
     };
   }
 
+  if (model.provider === 'groq' && groqKey) {
+    return {
+      mode: 'groq',
+      apiKey: groqKey,
+      modelId: model.groqModelId || model.directModelId || model.openrouterId || model.id,
+      isFreeTier: true,
+    };
+  }
+
+  if (model.provider === 'cerebras' && cerebrasKey) {
+    return {
+      mode: 'cerebras',
+      apiKey: cerebrasKey,
+      modelId: model.cerebrasModelId || model.directModelId || model.openrouterId || model.id,
+      isFreeTier: true,
+    };
+  }
+
   if (model.provider === 'huggingface' && hfKey && (model.hfModelId || model.openrouterId)) {
     return {
       mode: 'huggingface',
@@ -206,16 +239,46 @@ export function resolveCloudCredentials(model, apiKeys = {}, customProvider = nu
     };
   }
 
+  // Prefer direct zero-cost ultra-fast free-tier providers (`groq` / `cerebras`) before paid OpenRouter.
+  if (groqKey && model.groqModelId) {
+    return {
+      mode: 'groq',
+      apiKey: groqKey,
+      modelId: model.groqModelId,
+      isFreeTier: true,
+    };
+  }
+
+  if (cerebrasKey && model.cerebrasModelId) {
+    return {
+      mode: 'cerebras',
+      apiKey: cerebrasKey,
+      modelId: model.cerebrasModelId,
+      isFreeTier: true,
+    };
+  }
+
   // Prefer direct provider key if user provided one; otherwise use unified OpenRouter key.
   const directKey = model.directProvider
     ? String(apiKeys?.[model.directProvider] || '').trim()
     : '';
   if (directKey) {
-    return { mode: model.directProvider, apiKey: directKey, modelId: model.directModelId };
+    const isFreeTier =
+      model.directProvider === 'gemini' && model.directModelId === 'gemini-2.5-flash';
+    return isFreeTier
+      ? { mode: model.directProvider, apiKey: directKey, modelId: model.directModelId, isFreeTier: true }
+      : { mode: model.directProvider, apiKey: directKey, modelId: model.directModelId };
   }
 
   if (orKey && model.openrouterId) {
-    return { mode: 'openrouter', apiKey: orKey, modelId: model.openrouterId };
+    const isFreeTier =
+      model.category === 'free-cloud' ||
+      Boolean(model.isLiveSynced) ||
+      model.openrouterId === 'openrouter/free' ||
+      model.openrouterId.endsWith(':free');
+    return isFreeTier
+      ? { mode: 'openrouter', apiKey: orKey, modelId: model.openrouterId, isFreeTier: true }
+      : { mode: 'openrouter', apiKey: orKey, modelId: model.openrouterId };
   }
 
   if (hfKey && model.hfModelId) {
@@ -257,7 +320,7 @@ export async function streamCloudCompletion({
 
   const effectiveModelId =
     creds.mode === 'openrouter'
-      ? applyOpenRouterWebSearch(creds.modelId, webSearchOnline)
+      ? applyOpenRouterWebSearch(creds.modelId, webSearchOnline, Boolean(creds.isFreeTier))
       : creds.modelId;
 
   const t0 = performance.now();
@@ -267,6 +330,8 @@ export async function streamCloudCompletion({
 
   if (
     creds.mode === 'openrouter' ||
+    creds.mode === 'groq' ||
+    creds.mode === 'cerebras' ||
     creds.mode === 'openai' ||
     creds.mode === 'deepseek' ||
     creds.mode === 'xai' ||
@@ -274,17 +339,9 @@ export async function streamCloudCompletion({
     creds.mode === 'custom'
   ) {
     url =
-      creds.mode === 'openrouter'
-        ? 'https://openrouter.ai/api/v1/chat/completions'
-        : creds.mode === 'openai'
-          ? 'https://api.openai.com/v1/chat/completions'
-          : creds.mode === 'xai'
-            ? 'https://api.x.ai/v1/chat/completions'
-            : creds.mode === 'huggingface'
-              ? HF_ROUTER_URL
-              : creds.mode === 'custom'
-                ? resolveChatCompletionsUrl(creds.baseUrl)
-                : 'https://api.deepseek.com/chat/completions';
+      creds.mode === 'custom'
+        ? resolveChatCompletionsUrl(creds.baseUrl)
+        : PROVIDER_CHAT_URLS[creds.mode] || PROVIDER_CHAT_URLS.deepseek;
 
     if (creds.apiKey) {
       headers.Authorization = `Bearer ${creds.apiKey}`;
@@ -345,15 +402,7 @@ export async function streamCloudCompletion({
   let actualInTokens = estimatePromptTokens(messages, systemPrompt);
   let actualOutTokens = 0;
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    carry += decoder.decode(value, { stream: true });
-    const lastNl = carry.lastIndexOf('\n');
-    if (lastNl < 0) continue;
-    const readyChunk = carry.slice(0, lastNl + 1);
-    carry = carry.slice(lastNl + 1);
-
+  const processChunk = (readyChunk) => {
     // Zero-allocation SSE byte framing via Verve WASM!
     const frames = verve && verve.ready
       ? verve.extractSSEFrames(readyChunk)
@@ -382,8 +431,9 @@ export async function streamCloudCompletion({
       } else {
         const delta = parsed.choices?.[0]?.delta;
         piece = typeof delta?.content === 'string' ? delta.content : '';
-        if (parsed.usage?.prompt_tokens) actualInTokens = parsed.usage.prompt_tokens;
-        if (parsed.usage?.completion_tokens) actualOutTokens = parsed.usage.completion_tokens;
+        const usage = parsed.usage || parsed.x_groq?.usage || null;
+        if (usage?.prompt_tokens) actualInTokens = usage.prompt_tokens;
+        if (usage?.completion_tokens) actualOutTokens = usage.completion_tokens;
       }
 
       if (piece) {
@@ -404,6 +454,22 @@ export async function streamCloudCompletion({
         }
       }
     }
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    carry += decoder.decode(value, { stream: true });
+    const lastNl = carry.lastIndexOf('\n');
+    if (lastNl < 0) continue;
+    const readyChunk = carry.slice(0, lastNl + 1);
+    carry = carry.slice(lastNl + 1);
+    processChunk(readyChunk);
+  }
+
+  carry += decoder.decode();
+  if (carry.trim()) {
+    processChunk(`${carry}\n`);
   }
 
   const totalMs = Math.max(1, performance.now() - t0);
@@ -416,6 +482,7 @@ export async function streamCloudCompletion({
     decodeTps: (finalOut / Math.max(1, totalMs - (firstTokMs || 0))) * 1000,
     provider: creds.mode,
     modelId: effectiveModelId,
+    isFreeTier: Boolean(creds.isFreeTier),
   };
 }
 
@@ -435,6 +502,8 @@ function isRetryableFallbackError(err, signal) {
   const msg = String(err?.message || '').toLowerCase();
   if (
     msg.includes('rate limit') ||
+    msg.includes('quota') ||
+    msg.includes('resource_exhausted') ||
     msg.includes('overloaded') ||
     msg.includes('temporarily unavailable') ||
     msg.includes('at capacity') ||

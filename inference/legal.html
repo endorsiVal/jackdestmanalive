@@ -4,7 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Terms, Privacy &amp; Transparency — Freedom AI</title>
-  <meta name="description" content="Plain-English Terms of Service, Local-First Privacy Policy, 0% Margin At-Cost Pricing Disclosure, and Refund Policy for Freedom AI at jackdestmanalive.com/inference.">
+  <meta name="description" content="Plain-English Terms of Service, Local-First Privacy Policy, BYOK provider disclosures (OpenRouter, Groq, Cerebras, Hugging Face, local endpoints), Local JSON Backup key-stripping, 0% Margin At-Cost Pricing Disclosure, and Refund Policy for Freedom AI at jackdestmanalive.com/inference.">
+  <link rel="canonical" href="https://jackdestmanalive.com/inference/legal.html">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="stylesheet" href="./css/styles.css">
   <style>
     body { overflow-y: auto; height: auto; }
@@ -38,9 +41,10 @@
       <ul>
         <li><strong>Your chats and code stay on your device:</strong> Conversations, Code Studio workspaces, savings estimates, and onboarding progress are stored locally in your browser’s IndexedDB. We do not collect or sell your chat history.</li>
         <li><strong>On-device open-source AI ($0 models):</strong> When using local WebGPU / WASM models, prompts and responses never leave your computer or phone.</li>
-        <li><strong>Bring Your Own Key (BYOK):</strong> API keys you enter (OpenRouter, OpenAI, Anthropic, Google Gemini, xAI, DeepSeek) are saved strictly inside your browser’s local database and sent only directly from your browser to the model provider you selected.</li>
+        <li><strong>Bring Your Own Key (BYOK) &amp; Local Endpoints:</strong> API keys you enter (OpenRouter, OpenAI, Anthropic, Google Gemini / AI Studio, Groq, Cerebras, xAI, DeepSeek, Hugging Face, and user-configured local OpenAI-compatible endpoints such as Ollama, LM Studio, LiteLLM Proxy, or vLLM) are saved strictly inside your browser’s local IndexedDB database and sent only directly from your browser to the model provider or local endpoint you selected.</li>
+        <li><strong>Local JSON Backup (Keys Stripped by Default):</strong> When you export a Local JSON Backup of your conversations, settings, arena stats, and Code Studio workspace, Freedom AI strips all BYOK API keys and custom endpoint secrets by default so backups are safe to archive or move between devices. Imported backups are validated locally against size limits, prototype-pollution keys, and unsafe file paths.</li>
         <li><strong>Zero third-party ad trackers or font requests:</strong> Typography is self-hosted locally and we do not run advertising pixels or third-party behavioral tracking cookies.</li>
-        <li><strong>Code Studio Sandbox Security:</strong> Live HTML previews execute inside an isolated <code>sandbox="allow-scripts"</code> iframe with no parent-origin access, and JavaScript tests execute inside ephemeral Web Workers with strict timeout termination.</li>
+        <li><strong>Code Studio Sandbox Security:</strong> Live HTML and SVG artifact previews execute inside an isolated <code>sandbox="allow-scripts"</code> iframe with no parent-origin access, and JavaScript tests execute inside ephemeral Web Workers with strict timeout termination.</li>
       </ul>
     </section>
 

@@ -1,0 +1,402 @@
+# Freedom AI — 24/7 Automated Production Monitor & CI Gate
+# Lives in endorsiVal/jackdestmanalive as .github/workflows/freedom-ai-monitor.yml
+# Zero secrets required (contents: read). Verifies both repository integrity
+# (JS syntax, Verve WASM binary, PWA manifest, sitemap, JSON-LD, ESM security/routing
+# assertions) and live production availability on https://jackdestmanalive.com/inference/.
+
+name: Freedom AI · 24/7 Production Monitor & CI Gate
+
+on:
+  schedule:
+    - cron: '17 */6 * * *' # every 6 hours
+  push:
+    paths:
+      - 'inference/**'
+      - 'robots.txt'
+      - '.github/workflows/freedom-ai-monitor.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: freedom-ai-monitor-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  repo-ci-gate:
+    name: Repo Integrity, SEO & Security Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify JS syntax across app, Service Worker & Cloudflare Worker
+        run: |
+          set -euo pipefail
+          checked=0
+          for file in inference/js/*.js inference/coi-sw.js inference/worker/cloudflare-worker.js; do
+            test -f "$file" || { echo "Missing required JS file: $file" >&2; exit 1; }
+            node --check "$file"
+            checked=$((checked + 1))
+          done
+          echo "PASS: node --check succeeded for ${checked} JavaScript files."
+
+      - name: Verify Verve WASM, PWA manifest, Sitemap, Robots, JSON-LD & static HTML gates
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import re
+          import xml.etree.ElementTree as ET
+
+          repo = pathlib.Path(".")
+          inf = repo / "inference"
+
+          # 1. Verve WASM binary integrity (exact 7,103 bytes + WASM magic)
+          wasm_path = inf / "wasm" / "verve_core.wasm"
+          assert wasm_path.is_file(), f"Missing {wasm_path}"
+          wasm_bytes = wasm_path.read_bytes()
+          assert len(wasm_bytes) == 7103, f"Expected verve_core.wasm == 7103 bytes, got {len(wasm_bytes)}"
+          assert wasm_bytes[:4] == b"\x00asm", "verve_core.wasm missing \\x00asm magic header"
+          print(f"PASS: verve_core.wasm verified ({len(wasm_bytes)} bytes, valid WASM magic).")
+
+          # 2. PWA manifest.json & PNG assets
+          manifest_path = inf / "manifest.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          for field in ("name", "short_name", "start_url", "display", "icons"):
+              assert field in manifest and manifest[field], f"manifest.json missing field: {field}"
+          icon_sizes = {str(i.get("sizes", "")) for i in manifest["icons"] if isinstance(i, dict)}
+          assert {"192x192", "512x512"}.issubset(icon_sizes), f"manifest.json missing required icon sizes: {icon_sizes}"
+          for png_name in ("icon-192.png", "icon-512.png", "og-card.png"):
+              p = inf / png_name
+              raw = p.read_bytes()
+              assert raw.startswith(b"\x89PNG\r\n\x1a\n") and len(raw) > 200, f"Invalid PNG asset: {p}"
+          print("PASS: manifest.json and PNG icons/OG card verified.")
+
+          # 3. Sitemap XML (exact 5 canonical URLs) & root robots.txt
+          sitemap_path = inf / "sitemap.xml"
+          root = ET.fromstring(sitemap_path.read_text(encoding="utf-8"))
+          ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          locs = [el.text.strip() for el in root.findall("sm:url/sm:loc", ns) if el.text]
+          expected_locs = [
+              "https://jackdestmanalive.com/inference/",
+              "https://jackdestmanalive.com/inference/models.html",
+              "https://jackdestmanalive.com/inference/compare.html",
+              "https://jackdestmanalive.com/inference/guide.html",
+              "https://jackdestmanalive.com/inference/legal.html",
+          ]
+          assert len(locs) == 5, f"Expected 5 sitemap URLs, found {len(locs)}: {locs}"
+          assert set(locs) == set(expected_locs), f"Sitemap URL mismatch: {locs}"
+          robots_txt = (repo / "robots.txt").read_text(encoding="utf-8")
+          assert "inference/sitemap.xml" in robots_txt, "Root robots.txt missing inference/sitemap.xml reference"
+          print("PASS: sitemap.xml (5 URLs) and root robots.txt verified.")
+
+          # 4. JSON-LD blocks, single <h1>, and zero third-party font/CDN requests
+          ld_re = re.compile(
+              r'<script\b[^>]*type=["\']application/ld\+json["\'][^>]*>(.*?)</script>',
+              re.IGNORECASE | re.DOTALL,
+          )
+          h1_re = re.compile(r"<h1\b[^>]*>", re.IGNORECASE)
+          banned_cdn_re = re.compile(
+              r'(?:href|src)=["\']https?://(?:fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com)',
+              re.IGNORECASE,
+          )
+
+          ld_required_pages = ("index.html", "models.html", "compare.html", "guide.html")
+          all_pages = ("index.html", "models.html", "compare.html", "guide.html", "legal.html")
+          total_ld_blocks = 0
+
+          for page_name in all_pages:
+              html = (inf / page_name).read_text(encoding="utf-8")
+              h1_count = len(h1_re.findall(html))
+              assert h1_count == 1, f"{page_name}: expected exactly 1 <h1>, found {h1_count}"
+              assert not banned_cdn_re.search(html), f"{page_name}: disallowed third-party font/CDN link detected"
+
+              blocks = ld_re.findall(html)
+              if page_name in ld_required_pages:
+                  assert len(blocks) >= 1, f"{page_name}: missing JSON-LD script block"
+              for idx, raw_block in enumerate(blocks):
+                  parsed = json.loads(raw_block)
+                  items = parsed if isinstance(parsed, list) else [parsed]
+                  for item in items:
+                      assert isinstance(item, dict), f"{page_name} JSON-LD #{idx} is not an object"
+                      assert "@context" in item and "@type" in item, f"{page_name} JSON-LD #{idx} missing @context/@type"
+                  total_ld_blocks += 1
+
+          # 5. Subpage content invariants
+          guide_html = (inf / "guide.html").read_text(encoding="utf-8")
+          prompt_links = re.findall(r'<a\b[^>]*href=["\'][^"\']*(?:\?|&amp;|&)prompt=[^"\']*["\']', guide_html)
+          assert len(prompt_links) >= 8, f"guide.html expected >= 8 prompt deep links, found {len(prompt_links)}"
+
+          legal_html = (inf / "legal.html").read_text(encoding="utf-8")
+          for needle in (
+              "Local-First Privacy Policy",
+              "not tax-deductible",
+              "Not a U.S. Government Website",
+              "Groq",
+              "Cerebras",
+              "Hugging Face",
+              "Local JSON Backup",
+          ):
+              assert needle in legal_html, f"legal.html missing required disclosure text: {needle}"
+
+          print(f"PASS: 5 HTML pages verified (single <h1>, 0 external CDNs, {total_ld_blocks} valid JSON-LD blocks, {len(prompt_links)} guide deep links).")
+          PY
+
+      - name: Run Node ESM security & Smart Auto-Router unit assertions
+        run: |
+          node --input-type=module <<'EOF'
+          import assert from 'node:assert/strict';
+          import * as models from './inference/js/models.js';
+          import * as bridge from './inference/js/harness-bridge.js';
+          import * as att from './inference/js/attachments.js';
+
+          // 1. Curated model catalog integrity (exact 28 models: 6 local, 2 free-cloud, 10 closed, 10 open-cloud)
+          assert.equal(models.MODEL_CATALOG.length, 28, `Expected 28 curated models, got ${models.MODEL_CATALOG.length}`);
+          const byCategory = models.MODEL_CATALOG.reduce((acc, m) => {
+            acc[m.category] = (acc[m.category] || 0) + 1;
+            return acc;
+          }, {});
+          assert.deepEqual(
+            byCategory,
+            { local: 6, 'free-cloud': 2, closed: 10, 'open-cloud': 10 },
+            `Unexpected category counts: ${JSON.stringify(byCategory)}`
+          );
+
+          // 2. Smart Auto-Router free-first ranking
+          const sorted = models.sortModelsByBestValue(models.MODEL_CATALOG);
+          assert.equal(sorted.length, 28);
+          assert.equal(sorted[0].tier, 'cloud', 'First best-value model must be free cloud');
+          assert.equal(sorted[0].blendedPerM, 0, 'First best-value model must cost $0.00');
+          let seenPaid = false;
+          for (const m of sorted) {
+            if (m.blendedPerM > 0) seenPaid = true;
+            if (seenPaid) assert.ok(m.blendedPerM > 0, `Free model ${m.id} appeared after paid models`);
+          }
+
+          const orPick = models.selectBestFreeOrCheapest({
+            apiKeys: { openrouter: 'sk-or-v1-ci-smoke-key' },
+            hardware: { webgpu: false, threads: 4 },
+          });
+          assert.equal(orPick.model.tier, 'cloud', 'OpenRouter key should route to free cloud first');
+          assert.equal(orPick.model.blendedPerM, 0, 'OpenRouter auto-route should prefer $0.00 free tier');
+
+          const localPick = models.selectBestFreeOrCheapest({
+            apiKeys: {},
+            hardware: { webgpu: false, threads: 4 },
+          });
+          assert.equal(localPick.model.tier, 'local', 'Zero-key user must route to $0.00 local model');
+          assert.equal(localPick.model.blendedPerM, 0, 'Local auto-route model must cost $0.00');
+
+          if (models.MODEL_CATALOG.some((m) => Boolean(m.groqModelId))) {
+            const groqPick = models.selectBestFreeOrCheapest({
+              apiKeys: { groq: 'gsk_ci_smoke_key' },
+              hardware: { webgpu: false, threads: 4 },
+            });
+            assert.ok(groqPick.model.groqModelId, 'Groq free-tier key should select a Groq-enabled model');
+            assert.match(groqPick.tierLabel, /Free|Tier 1/i, 'Groq free-tier selection must be Tier 1 Free');
+          }
+
+          if (models.MODEL_CATALOG.some((m) => Boolean(m.cerebrasModelId))) {
+            const cerebrasPick = models.selectBestFreeOrCheapest({
+              apiKeys: { cerebras: 'csk_ci_smoke_key' },
+              hardware: { webgpu: false, threads: 4 },
+            });
+            assert.ok(cerebrasPick.model.cerebrasModelId, 'Cerebras free-tier key should select a Cerebras-enabled model');
+            assert.match(cerebrasPick.tierLabel, /Free|Tier 1/i, 'Cerebras free-tier selection must be Tier 1 Free');
+          }
+
+          if (typeof models.mergeLiveFreeModels === 'function') {
+            const beforeLen = models.MODEL_CATALOG.length;
+            const merged = models.mergeLiveFreeModels([
+              { id: 'ci-test/free-model:free', name: 'CI Free Model', contextLength: 131072 },
+            ]);
+            assert.equal(models.MODEL_CATALOG.length, beforeLen, 'mergeLiveFreeModels must not mutate MODEL_CATALOG');
+            assert.ok(merged.mergedCatalog.length >= beforeLen, 'mergeLiveFreeModels must preserve base catalog');
+          }
+
+          // 3. Harness Bridge path-traversal rejection (../etc/passwd)
+          assert.equal(bridge.validateSafeWorkspacePath('../etc/passwd'), null);
+          assert.equal(bridge.validateSafeWorkspacePath('/etc/passwd'), null);
+          assert.equal(bridge.validateSafeWorkspacePath('..\\etc\\passwd'), null);
+          assert.equal(bridge.validateSafeWorkspacePath('C:\\Windows\\win.ini'), null);
+          assert.equal(bridge.validateSafeWorkspacePath('src/app.js'), 'src/app.js');
+
+          const badReply = '```js:../etc/passwd\nconsole.log("pwn");\n```';
+          const parsedBad = bridge.parseExternalHarnessReply(badReply);
+          assert.equal(parsedBad.operations.length, 0, 'Path traversal block must yield 0 operations');
+          assert.ok(parsedBad.warnings.length >= 1, 'Path traversal block must emit a rejection warning');
+
+          // 4. #share= XSS & oversize rejection + safe roundtrip
+          assert.equal(att.decodeShareHash('#share=' + 'A'.repeat(45000)).ok, false, 'Oversize #share= must fail');
+          assert.equal(att.decodeShareHash('#share=<script>alert(1)</script>').ok, false, 'XSS chars in #share= must fail');
+
+          const badRoleJson = JSON.stringify({
+            title: 'Bad',
+            messages: [{ role: 'system', content: '<img src=x onerror=alert(1)>' }],
+          });
+          const badRoleB64 = Buffer.from(badRoleJson, 'utf8')
+            .toString('base64')
+            .replace(/\+/g, '-')
+            .replace(/\//g, '_')
+            .replace(/=+$/, '');
+          assert.equal(att.decodeShareHash(`#share=${badRoleB64}`).ok, false, 'Disallowed role in #share= must fail');
+
+          const encoded = att.encodeSharePayload({
+            title: 'CI Roundtrip',
+            messages: [{ role: 'user', content: 'Hello Freedom AI' }],
+          });
+          const decoded = att.decodeShareHash(`#share=${encoded}`);
+          assert.equal(decoded.ok, true, 'Valid #share= roundtrip must succeed');
+          assert.equal(decoded.payload.messages[0].content, 'Hello Freedom AI');
+
+          // 5. Local JSON Backup key-stripping & prototype-pollution rejection
+          assert.equal(typeof att.buildLocalBackupPayload, 'function', 'buildLocalBackupPayload must be exported');
+          assert.equal(typeof att.parseAndValidateBackup, 'function', 'parseAndValidateBackup must be exported');
+
+          const secretTokens = [
+            'sk-or-ci-secret',
+            'gsk_ci_secret',
+            'csk_ci_secret',
+            'sk-openai-ci-secret',
+            'local-proxy-secret',
+          ];
+          const backup = att.buildLocalBackupPayload({
+            threads: [{ id: 'thread_ci', title: 'Backup Check', messages: [{ role: 'user', content: 'Hi' }] }],
+            settings: {
+              apiKeys: {
+                openrouter: secretTokens[0],
+                groq: secretTokens[1],
+                cerebras: secretTokens[2],
+                openai: secretTokens[3],
+              },
+              customProvider: {
+                baseUrl: 'http://localhost:11434/v1',
+                apiKey: secretTokens[4],
+              },
+            },
+          });
+          assert.equal(backup.format, 'freedom-ai-backup');
+          assert.equal(backup.keysIncluded, false, 'Backup must strip keys by default');
+          const serializedBackup = JSON.stringify(backup);
+          for (const secret of secretTokens) {
+            assert.ok(!serializedBackup.includes(secret), `Secret leaked in default backup: ${secret}`);
+          }
+          for (const val of Object.values(backup.settings?.apiKeys || {})) {
+            assert.equal(val, '', 'Every stripped apiKey field must be blank');
+          }
+          assert.equal(backup.settings?.customProvider?.apiKey || '', '', 'customProvider.apiKey must be blank');
+
+          const restored = att.parseAndValidateBackup(serializedBackup);
+          assert.equal(restored.ok, true, `Valid backup failed parse: ${restored.error}`);
+          assert.equal(restored.summary.threadCount, 1);
+
+          const protoPollute = att.parseAndValidateBackup(
+            '{"format":"freedom-ai-backup","version":1,"threads":[],"__proto__":{"polluted":true}}'
+          );
+          assert.equal(protoPollute.ok, false, 'Prototype pollution backup must be rejected');
+
+          const badWorkspace = att.parseAndValidateBackup(
+            JSON.stringify({
+              format: 'freedom-ai-backup',
+              version: 1,
+              threads: [],
+              workspaceFiles: { '../etc/passwd': 'root:x:0:0' },
+            })
+          );
+          assert.ok(
+            !badWorkspace.ok || !Object.prototype.hasOwnProperty.call(badWorkspace.backup?.workspaceFiles || {}, '../etc/passwd'),
+            'Unsafe workspace path in backup must be rejected or stripped'
+          );
+
+          console.log('PASS: All Node ESM security, routing, Harness Bridge, #share=, and backup assertions passed.');
+          EOF
+
+  live-production-smoke:
+    name: Live Production Smoke Check
+    runs-on: ubuntu-latest
+    needs: repo-ci-gate
+    if: always() && (needs.repo-ci-gate.result == 'success' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    timeout-minutes: 10
+    steps:
+      - name: Verify live HTTP 200 endpoints, WASM size, Sitemap & robots.txt
+        run: |
+          set -euo pipefail
+          BASE="https://jackdestmanalive.com/inference"
+          ROOT="https://jackdestmanalive.com"
+
+          {
+            echo "## Freedom AI Live Production Smoke Check"
+            echo ""
+            echo "| Endpoint | HTTP | Bytes | Time (s) |"
+            echo "| --- | ---: | ---: | ---: |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          check_url() {
+            local url="$1"
+            local out_file="$2"
+            local meta
+            meta="$(curl -sS -L --retry 5 --retry-delay 5 --retry-all-errors --max-time 20 -o "$out_file" -w "%{http_code} %{size_download} %{time_total}" "$url")"
+            local code bytes elapsed
+            read -r code bytes elapsed <<< "$meta"
+            echo "| \`${url}\` | ${code} | ${bytes} | ${elapsed} |" >> "$GITHUB_STEP_SUMMARY"
+            echo "CHECK ${url} -> HTTP ${code} (${bytes} bytes, ${elapsed}s)"
+            if [ "$code" != "200" ]; then
+              echo "FAIL: ${url} returned HTTP ${code}" >&2
+              exit 1
+            fi
+          }
+
+          tmpdir="$(mktemp -d)"
+          trap 'rm -rf "$tmpdir"' EXIT
+
+          # All 5 core pages
+          check_url "${BASE}/" "${tmpdir}/index.html"
+          check_url "${BASE}/models.html" "${tmpdir}/models.html"
+          check_url "${BASE}/compare.html" "${tmpdir}/compare.html"
+          check_url "${BASE}/guide.html" "${tmpdir}/guide.html"
+          check_url "${BASE}/legal.html" "${tmpdir}/legal.html"
+
+          # Core PWA, media, WASM, sitemap & robots assets
+          check_url "${BASE}/manifest.json" "${tmpdir}/manifest.json"
+          check_url "${BASE}/og-card.png" "${tmpdir}/og-card.png"
+          check_url "${BASE}/icon-192.png" "${tmpdir}/icon-192.png"
+          check_url "${BASE}/icon-512.png" "${tmpdir}/icon-512.png"
+          check_url "${BASE}/wasm/verve_core.wasm" "${tmpdir}/verve_core.wasm"
+          check_url "${BASE}/sitemap.xml" "${tmpdir}/sitemap.xml"
+          check_url "${ROOT}/robots.txt" "${tmpdir}/robots.txt"
+
+          # Content sanity assertions on live payloads
+          wasm_size="$(wc -c < "${tmpdir}/verve_core.wasm" | tr -d ' ')"
+          if [ "$wasm_size" != "7103" ]; then
+            echo "FAIL: Live verve_core.wasm size is ${wasm_size}, expected 7103" >&2
+            exit 1
+          fi
+
+          if ! grep -q "inference/sitemap.xml" "${tmpdir}/robots.txt"; then
+            echo "FAIL: Live robots.txt missing inference/sitemap.xml" >&2
+            exit 1
+          fi
+
+          python3 - "${tmpdir}/manifest.json" "${tmpdir}/sitemap.xml" <<'PY'
+          import json
+          import pathlib
+          import sys
+          import xml.etree.ElementTree as ET
+
+          manifest = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert manifest.get("name") == "Freedom AI", f"Unexpected manifest name: {manifest.get('name')}"
+
+          root = ET.fromstring(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
+          ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          locs = [el.text.strip() for el in root.findall("sm:url/sm:loc", ns) if el.text]
+          assert len(locs) == 5, f"Live sitemap.xml expected 5 URLs, got {len(locs)}"
+          print("PASS: Live manifest.json, sitemap.xml (5 URLs), verve_core.wasm (7103B), and robots.txt verified.")
+          PY

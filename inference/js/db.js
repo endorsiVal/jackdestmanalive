@@ -164,8 +164,11 @@ export class LocalChatStore {
       arenaMode: false,
       arenaModelA: 'cloud-gpt-5',
       arenaModelB: 'cloud-claude-sonnet-4',
+      syncedFreeModels: [],
       apiKeys: {
         openrouter: '',
+        groq: '',
+        cerebras: '',
         openai: '',
         anthropic: '',
         gemini: '',

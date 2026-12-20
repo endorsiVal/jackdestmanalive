@@ -693,3 +693,507 @@ export class VoiceController {
     }
   }
 }
+
+// ============================================================================
+// Local-First Sovereignty Backup & Restore (Versioned JSON Envelope)
+// ============================================================================
+
+export const BACKUP_FORMAT = 'freedom-ai-backup';
+export const BACKUP_VERSION = 1;
+export const MAX_BACKUP_BYTES = 10 * 1024 * 1024; // 10 MB strict cap
+
+const MAX_BACKUP_THREADS = 5000;
+const MAX_BACKUP_WORKSPACE_FILES = 500;
+const MAX_BACKUP_JSON_DEPTH = 32;
+const FORBIDDEN_BACKUP_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const SAFE_BACKUP_PATH_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
+
+function validateSafeBackupPath(rawPath) {
+  if (typeof rawPath !== 'string') return null;
+  if (!rawPath || rawPath.length > 200) return null;
+  if (rawPath !== rawPath.trim()) return null;
+  if (/[\u0000-\u001f\u007f]/.test(rawPath)) return null;
+  if (rawPath.includes('\\')) return null;
+  if (rawPath.startsWith('/') || rawPath.startsWith('~') || rawPath.endsWith('/')) return null;
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawPath)) return null;
+  if (rawPath.includes('..')) return null;
+
+  const segments = rawPath.split('/');
+  for (const seg of segments) {
+    if (!seg || seg === '.' || seg === '..') return null;
+    if (FORBIDDEN_BACKUP_KEYS.has(seg)) return null;
+    if (!SAFE_BACKUP_PATH_SEGMENT_RE.test(seg)) return null;
+  }
+  return segments.join('/');
+}
+
+function inspectParsedTreeSafety(root) {
+  const stack = [{ node: root, depth: 0 }];
+  while (stack.length > 0) {
+    const { node, depth } = stack.pop();
+    if (depth > MAX_BACKUP_JSON_DEPTH) {
+      return { ok: false, error: 'Backup JSON exceeds maximum nesting depth.' };
+    }
+    if (node === null || typeof node !== 'object') continue;
+    if (Array.isArray(node)) {
+      for (let i = 0; i < node.length; i++) {
+        if (node[i] !== null && typeof node[i] === 'object') {
+          stack.push({ node: node[i], depth: depth + 1 });
+        }
+      }
+      continue;
+    }
+    const keys = Object.getOwnPropertyNames(node);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (FORBIDDEN_BACKUP_KEYS.has(k)) {
+        return { ok: false, error: `Backup contains forbidden key "${k}".` };
+      }
+      const val = node[k];
+      if (val !== null && typeof val === 'object') {
+        stack.push({ node: val, depth: depth + 1 });
+      }
+    }
+  }
+  return { ok: true, error: null };
+}
+
+function sanitizeJsonClone(val, depth = 0) {
+  if (depth > MAX_BACKUP_JSON_DEPTH) return null;
+  if (val === null) return null;
+  const t = typeof val;
+  if (t === 'string') return stripNulls(val);
+  if (t === 'boolean') return val;
+  if (t === 'number') return Number.isFinite(val) ? val : null;
+  if (Array.isArray(val)) {
+    const out = [];
+    for (let i = 0; i < val.length; i++) {
+      const v = val[i];
+      if (v === undefined || typeof v === 'function' || typeof v === 'symbol') continue;
+      out.push(sanitizeJsonClone(v, depth + 1));
+    }
+    return out;
+  }
+  if (isPlainObject(val)) {
+    const out = {};
+    for (const k of Object.keys(val)) {
+      if (FORBIDDEN_BACKUP_KEYS.has(k)) continue;
+      const v = val[k];
+      if (v === undefined || typeof v === 'function' || typeof v === 'symbol') continue;
+      out[k] = sanitizeJsonClone(v, depth + 1);
+    }
+    return out;
+  }
+  return null;
+}
+
+function sanitizeBackupSettings(rawSettings, { includeKeys = false } = {}) {
+  const cloned = isPlainObject(rawSettings) ? sanitizeJsonClone(rawSettings) : {};
+  const keepKeys = includeKeys === true;
+
+  if (isPlainObject(cloned.apiKeys)) {
+    const nextKeys = {};
+    for (const k of Object.keys(cloned.apiKeys)) {
+      if (FORBIDDEN_BACKUP_KEYS.has(k)) continue;
+      const v = cloned.apiKeys[k];
+      nextKeys[k] = keepKeys && typeof v === 'string' ? stripNulls(v) : '';
+    }
+    cloned.apiKeys = nextKeys;
+  }
+
+  if (isPlainObject(cloned.customProvider)) {
+    const cp = cloned.customProvider;
+    cloned.customProvider = {
+      ...cp,
+      baseUrl: typeof cp.baseUrl === 'string' ? stripNulls(cp.baseUrl) : '',
+      modelId: typeof cp.modelId === 'string' ? stripNulls(cp.modelId) : '',
+      apiKey: keepKeys && typeof cp.apiKey === 'string' ? stripNulls(cp.apiKey) : '',
+    };
+  }
+
+  return cloned;
+}
+
+function sanitizeSafeSourceUrl(url) {
+  if (typeof url !== 'string') return '';
+  const trimmed = stripNulls(url).trim();
+  if (!/^https?:\/\//i.test(trimmed)) return '';
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? trimmed : '';
+  } catch {
+    return '';
+  }
+}
+
+function sanitizeBackupAttachment(att) {
+  if (!isPlainObject(att)) return null;
+  const kind = att.kind === 'image' ? 'image' : att.kind === 'text' ? 'text' : null;
+  if (!kind) return null;
+  const name = sanitizeFilename(att.name);
+  const size = Math.max(0, Math.floor(Number(att.size) || 0));
+  const id = typeof att.id === 'string' && att.id.trim() ? stripNulls(att.id).slice(0, 80) : makeAttachmentId();
+  if (kind === 'text') {
+    return {
+      id,
+      kind: 'text',
+      name,
+      size,
+      text: typeof att.text === 'string' ? stripNulls(att.text) : '',
+    };
+  }
+  const dataUrl = typeof att.dataUrl === 'string' ? att.dataUrl.trim() : '';
+  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) {
+    return null;
+  }
+  return {
+    id,
+    kind: 'image',
+    name,
+    size,
+    width: Math.max(1, Math.min(4096, Math.floor(Number(att.width) || 1))),
+    height: Math.max(1, Math.min(4096, Math.floor(Number(att.height) || 1))),
+    mimeType: att.mimeType === 'image/png' ? 'image/png' : att.mimeType === 'image/webp' ? 'image/webp' : 'image/jpeg',
+    dataUrl,
+  };
+}
+
+function sanitizeBackupMessage(rawMsg, strict) {
+  if (!isPlainObject(rawMsg)) {
+    return strict ? { ok: false, error: 'Each thread message must be an object.' } : { ok: true, value: null };
+  }
+  if (!ALLOWED_ROLES.has(rawMsg.role)) {
+    return strict
+      ? { ok: false, error: 'Message role must be "user" or "assistant".' }
+      : { ok: true, value: null };
+  }
+  if (strict && rawMsg.content !== undefined && typeof rawMsg.content !== 'string') {
+    return { ok: false, error: 'Message content must be a string.' };
+  }
+  if (strict && rawMsg.metaText !== undefined && typeof rawMsg.metaText !== 'string') {
+    return { ok: false, error: 'Message metaText must be a string.' };
+  }
+
+  const msg = {
+    role: rawMsg.role,
+    content: typeof rawMsg.content === 'string' ? stripNulls(rawMsg.content) : '',
+    metaText: typeof rawMsg.metaText === 'string' ? stripNulls(rawMsg.metaText) : '',
+  };
+
+  const tsNum = Number(rawMsg.ts);
+  if (Number.isFinite(tsNum) && tsNum > 0) {
+    msg.ts = Math.floor(tsNum);
+  }
+
+  if (Array.isArray(rawMsg.sources) && rawMsg.sources.length > 0) {
+    const safeSources = [];
+    for (const src of rawMsg.sources.slice(0, 20)) {
+      if (!isPlainObject(src)) continue;
+      const safeUrl = sanitizeSafeSourceUrl(src.url);
+      if (!safeUrl) continue;
+      safeSources.push({
+        title: typeof src.title === 'string' ? stripNulls(src.title).slice(0, 240) : safeUrl,
+        url: safeUrl,
+        snippet: typeof src.snippet === 'string' ? stripNulls(src.snippet).slice(0, 600) : '',
+      });
+    }
+    if (safeSources.length > 0) msg.sources = safeSources;
+  }
+
+  if (Array.isArray(rawMsg.attachments) && rawMsg.attachments.length > 0) {
+    const safeAtts = [];
+    for (const att of rawMsg.attachments.slice(0, 20)) {
+      const cleanAtt = sanitizeBackupAttachment(att);
+      if (cleanAtt) safeAtts.push(cleanAtt);
+    }
+    if (safeAtts.length > 0) msg.attachments = safeAtts;
+  }
+
+  return { ok: true, value: msg };
+}
+
+function sanitizeBackupThread(rawThread, index, strict) {
+  if (!isPlainObject(rawThread)) {
+    return strict ? { ok: false, error: 'Each thread entry must be an object.' } : { ok: true, value: null };
+  }
+
+  const rawId = typeof rawThread.id === 'string'
+    ? stripNulls(rawThread.id).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 120)
+    : '';
+  if (strict && !rawId) {
+    return { ok: false, error: `Thread at index ${index} is missing a valid string id.` };
+  }
+  const id = rawId || `t_backup_${Date.now()}_${index + 1}`;
+
+  if (strict && rawThread.title !== undefined && typeof rawThread.title !== 'string') {
+    return { ok: false, error: `Thread "${id}" title must be a string.` };
+  }
+  const rawTitle = typeof rawThread.title === 'string'
+    ? stripNulls(rawThread.title).replace(/[\u0000-\u001f\u007f]/g, '').trim()
+    : '';
+  const title = truncateToUtf8Bytes(rawTitle || 'Untitled Conversation', 240, '…');
+
+  if (strict && !Array.isArray(rawThread.messages)) {
+    return { ok: false, error: `Thread "${id}" must contain a messages array.` };
+  }
+  const rawMsgs = Array.isArray(rawThread.messages) ? rawThread.messages : [];
+  const messages = [];
+  for (const m of rawMsgs) {
+    const res = sanitizeBackupMessage(m, strict);
+    if (!res.ok) return res;
+    if (res.value) messages.push(res.value);
+  }
+
+  const now = Date.now();
+  const createdNum = Number(rawThread.createdAt);
+  const updatedNum = Number(rawThread.updatedAt);
+  const createdAt = Number.isFinite(createdNum) && createdNum > 0 ? Math.floor(createdNum) : now;
+  const updatedAt = Number.isFinite(updatedNum) && updatedNum > 0 ? Math.floor(updatedNum) : createdAt;
+
+  const cleanThread = {
+    id,
+    title,
+    pinned: Boolean(rawThread.pinned),
+    createdAt,
+    updatedAt,
+    messages,
+  };
+  if (typeof rawThread.modelId === 'string' && rawThread.modelId.trim()) {
+    cleanThread.modelId = stripNulls(rawThread.modelId).trim().slice(0, 120);
+  }
+
+  return { ok: true, value: cleanThread };
+}
+
+/**
+ * Builds a versioned local-first JSON backup envelope for Freedom AI.
+ *
+ * SECURITY DEFAULT: Unless `includeKeys === true`, every secret inside
+ * `settings.apiKeys` and `settings.customProvider.apiKey` is stripped/blanked
+ * without mutating the caller's objects.
+ *
+ * @param {object} [opts]
+ * @param {Array<object>} [opts.threads]
+ * @param {object} [opts.settings]
+ * @param {Record<string, string> | null} [opts.workspaceFiles]
+ * @param {object | null} [opts.arenaStats]
+ * @param {boolean} [opts.includeKeys]
+ * @returns {object}
+ */
+export function buildLocalBackupPayload({
+  threads = [],
+  settings = {},
+  workspaceFiles = null,
+  arenaStats = null,
+  includeKeys = false,
+} = {}) {
+  const keysIncluded = includeKeys === true;
+
+  const safeThreads = [];
+  if (Array.isArray(threads)) {
+    for (let i = 0; i < threads.length && i < MAX_BACKUP_THREADS; i++) {
+      const res = sanitizeBackupThread(threads[i], i, false);
+      if (res.ok && res.value) safeThreads.push(res.value);
+    }
+  }
+
+  const sanitizedSettings = sanitizeBackupSettings(settings, { includeKeys: keysIncluded });
+
+  let sanitizedWorkspaceFiles = null;
+  if (isPlainObject(workspaceFiles)) {
+    const cleanFiles = {};
+    let count = 0;
+    for (const [rawPath, content] of Object.entries(workspaceFiles)) {
+      if (count >= MAX_BACKUP_WORKSPACE_FILES) break;
+      const safePath = validateSafeBackupPath(rawPath);
+      if (!safePath || typeof content !== 'string') continue;
+      cleanFiles[safePath] = stripNulls(content);
+      count += 1;
+    }
+    sanitizedWorkspaceFiles = cleanFiles;
+  }
+
+  const sanitizedArenaStats = isPlainObject(arenaStats) ? sanitizeJsonClone(arenaStats) : null;
+
+  return {
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    exportedAt: new Date().toISOString(),
+    keysIncluded,
+    threads: safeThreads,
+    settings: sanitizedSettings,
+    workspaceFiles: sanitizedWorkspaceFiles,
+    arenaStats: sanitizedArenaStats,
+  };
+}
+
+/**
+ * Strictly parses and validates a Freedom AI local backup JSON string.
+ * Enforces a 10 MB UTF-8 size cap, rejects prototype-pollution keys
+ * (`__proto__`, `constructor`, `prototype`), validates thread/message schemas,
+ * and validates all `workspaceFiles` paths as safe relative POSIX paths.
+ *
+ * @param {string} rawJsonText
+ * @returns {{ ok: boolean, backup: object | null, summary: { threadCount: number, hasWorkspace: boolean, hasArena: boolean } | null, error: string | null }}
+ */
+export function parseAndValidateBackup(rawJsonText) {
+  if (typeof rawJsonText !== 'string') {
+    return { ok: false, backup: null, summary: null, error: 'Backup payload must be a JSON string.' };
+  }
+  if (!rawJsonText.trim()) {
+    return { ok: false, backup: null, summary: null, error: 'Backup file is empty.' };
+  }
+  if (rawJsonText.length > MAX_BACKUP_BYTES || utf8ByteLength(rawJsonText) > MAX_BACKUP_BYTES) {
+    return { ok: false, backup: null, summary: null, error: 'Backup exceeds the 10 MB size limit.' };
+  }
+
+  let parsed;
+  let forbiddenKeyFound = null;
+  try {
+    parsed = JSON.parse(rawJsonText, (key, value) => {
+      if (FORBIDDEN_BACKUP_KEYS.has(key)) {
+        forbiddenKeyFound = key;
+        throw new Error(`Forbidden key "${key}"`);
+      }
+      return value;
+    });
+  } catch {
+    if (forbiddenKeyFound) {
+      return {
+        ok: false,
+        backup: null,
+        summary: null,
+        error: `Backup rejected: forbidden property "${forbiddenKeyFound}" detected.`,
+      };
+    }
+    return { ok: false, backup: null, summary: null, error: 'Backup file is not valid JSON.' };
+  }
+
+  if (!isPlainObject(parsed)) {
+    return { ok: false, backup: null, summary: null, error: 'Backup root must be a JSON object.' };
+  }
+
+  const treeCheck = inspectParsedTreeSafety(parsed);
+  if (!treeCheck.ok) {
+    return { ok: false, backup: null, summary: null, error: treeCheck.error };
+  }
+
+  if (parsed.format !== BACKUP_FORMAT) {
+    return {
+      ok: false,
+      backup: null,
+      summary: null,
+      error: `Unsupported backup format (expected "${BACKUP_FORMAT}").`,
+    };
+  }
+
+  if (parsed.version !== BACKUP_VERSION) {
+    return {
+      ok: false,
+      backup: null,
+      summary: null,
+      error: `Unsupported backup version (expected ${BACKUP_VERSION}).`,
+    };
+  }
+
+  if (!Array.isArray(parsed.threads)) {
+    return { ok: false, backup: null, summary: null, error: 'Backup threads must be an array.' };
+  }
+  if (parsed.threads.length > MAX_BACKUP_THREADS) {
+    return {
+      ok: false,
+      backup: null,
+      summary: null,
+      error: `Backup exceeds the maximum of ${MAX_BACKUP_THREADS} threads.`,
+    };
+  }
+
+  const threads = [];
+  for (let i = 0; i < parsed.threads.length; i++) {
+    const res = sanitizeBackupThread(parsed.threads[i], i, true);
+    if (!res.ok) {
+      return { ok: false, backup: null, summary: null, error: res.error };
+    }
+    threads.push(res.value);
+  }
+
+  if (parsed.settings !== undefined && parsed.settings !== null && !isPlainObject(parsed.settings)) {
+    return { ok: false, backup: null, summary: null, error: 'Backup settings must be an object.' };
+  }
+  const keysIncluded = parsed.keysIncluded === true;
+  const settings = sanitizeBackupSettings(parsed.settings || {}, { includeKeys: keysIncluded });
+
+  let workspaceFiles = null;
+  if (parsed.workspaceFiles !== undefined && parsed.workspaceFiles !== null) {
+    if (!isPlainObject(parsed.workspaceFiles)) {
+      return { ok: false, backup: null, summary: null, error: 'Backup workspaceFiles must be an object or null.' };
+    }
+    const entries = Object.entries(parsed.workspaceFiles);
+    if (entries.length > MAX_BACKUP_WORKSPACE_FILES) {
+      return {
+        ok: false,
+        backup: null,
+        summary: null,
+        error: `Backup exceeds the maximum of ${MAX_BACKUP_WORKSPACE_FILES} workspace files.`,
+      };
+    }
+    const cleanFiles = {};
+    for (const [rawPath, content] of entries) {
+      const safePath = validateSafeBackupPath(rawPath);
+      if (!safePath) {
+        return {
+          ok: false,
+          backup: null,
+          summary: null,
+          error: `Backup contains an unsafe workspace file path: "${String(rawPath).slice(0, 80)}".`,
+        };
+      }
+      if (typeof content !== 'string') {
+        return {
+          ok: false,
+          backup: null,
+          summary: null,
+          error: `Workspace file "${safePath}" content must be a string.`,
+        };
+      }
+      cleanFiles[safePath] = stripNulls(content);
+    }
+    workspaceFiles = cleanFiles;
+  }
+
+  let arenaStats = null;
+  if (parsed.arenaStats !== undefined && parsed.arenaStats !== null) {
+    if (!isPlainObject(parsed.arenaStats)) {
+      return { ok: false, backup: null, summary: null, error: 'Backup arenaStats must be an object or null.' };
+    }
+    arenaStats = sanitizeJsonClone(parsed.arenaStats);
+  }
+
+  const exportedAt =
+    typeof parsed.exportedAt === 'string' && parsed.exportedAt.trim()
+      ? stripNulls(parsed.exportedAt).trim().slice(0, 64)
+      : new Date().toISOString();
+
+  const backup = {
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    exportedAt,
+    keysIncluded,
+    threads,
+    settings,
+    workspaceFiles,
+    arenaStats,
+  };
+
+  return {
+    ok: true,
+    backup,
+    summary: {
+      threadCount: threads.length,
+      hasWorkspace: Boolean(workspaceFiles && Object.keys(workspaceFiles).length > 0),
+      hasArena: Boolean(arenaStats && Object.keys(arenaStats).length > 0),
+    },
+    error: null,
+  };
+}
+

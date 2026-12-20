@@ -154,9 +154,35 @@ export async function handleOpenRouterCallback(
   }
 }
 
+function resolveContextLength(item) {
+  const candidates = [item?.context_length, item?.top_provider?.context_length];
+  for (const val of candidates) {
+    const num = Number(val);
+    if (Number.isFinite(num) && num > 0) return Math.floor(num);
+  }
+  return 0;
+}
+
+function detectVisionSupport(item) {
+  const arch = item?.architecture && typeof item.architecture === 'object' ? item.architecture : null;
+  if (!arch) return false;
+  if (Array.isArray(arch.input_modalities)) {
+    if (arch.input_modalities.some((m) => String(m || '').toLowerCase() === 'image')) {
+      return true;
+    }
+  }
+  if (typeof arch.modality === 'string') {
+    const inputSide = arch.modality.split('->')[0].toLowerCase();
+    if (inputSide.includes('image') || inputSide.includes('vision') || inputSide.includes('multimodal')) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * User-triggered live catalog fetch from OpenRouter, filtering zero-cost models
- * where both prompt and completion prices equal 0.
+ * where both prompt and completion prices equal 0 and sorting strongest context first.
  */
 export async function fetchLiveOpenRouterCatalog() {
   const { signal, cleanup } = createTimeoutSignal(10000);
@@ -178,24 +204,42 @@ export async function fetchLiveOpenRouterCatalog() {
 
     for (const item of list) {
       if (!item || typeof item.id !== 'string') continue;
+      const id = item.id.trim();
+      if (!id) continue;
       const pricing = item.pricing || null;
       if (pricing && isFreePrice(pricing.prompt) && isFreePrice(pricing.completion)) {
+        const contextLength = resolveContextLength(item);
+        const supportsVision = detectVisionSupport(item);
+        const supportedParams = Array.isArray(item.supported_parameters) ? item.supported_parameters : [];
+        const supportsThinking = supportedParams.includes('reasoning');
+        const name = typeof item.name === 'string' && item.name.trim() ? item.name.trim() : id;
         freeModels.push({
-          id: item.id,
-          name: typeof item.name === 'string' && item.name.trim() ? item.name.trim() : item.id,
+          id,
+          name,
           description: typeof item.description === 'string' ? item.description : '',
-          context_length: typeof item.context_length === 'number' ? item.context_length : null,
+          contextLength,
+          context_length: contextLength || null,
+          supportsVision,
+          supportsThinking,
           pricing: {
             prompt: String(pricing.prompt),
             completion: String(pricing.completion),
           },
           architecture: item.architecture && typeof item.architecture === 'object' ? item.architecture : null,
-          supported_parameters: Array.isArray(item.supported_parameters) ? item.supported_parameters : [],
+          supported_parameters: supportedParams,
         });
       } else {
         paidCount += 1;
       }
     }
+
+    freeModels.sort((a, b) => {
+      if (b.contextLength !== a.contextLength) return b.contextLength - a.contextLength;
+      if (b.supportsVision !== a.supportsVision) return Number(b.supportsVision) - Number(a.supportsVision);
+      const nameDiff = a.name.localeCompare(b.name);
+      if (nameDiff !== 0) return nameDiff;
+      return a.id.localeCompare(b.id);
+    });
 
     return {
       freeModels,
