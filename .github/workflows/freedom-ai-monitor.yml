@@ -80,7 +80,7 @@ jobs:
               assert raw.startswith(b"\x89PNG\r\n\x1a\n") and len(raw) > 200, f"Invalid PNG asset: {p}"
           print("PASS: manifest.json and PNG icons/OG card verified.")
 
-          # 3. Sitemap XML (exact 5 canonical URLs) & root robots.txt
+          # 3. Sitemap XML (exact 6 canonical URLs) & root robots.txt
           sitemap_path = inf / "sitemap.xml"
           root = ET.fromstring(sitemap_path.read_text(encoding="utf-8"))
           ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
@@ -88,15 +88,16 @@ jobs:
           expected_locs = [
               "https://jackdestmanalive.com/inference/",
               "https://jackdestmanalive.com/inference/models.html",
+              "https://jackdestmanalive.com/inference/prompts.html",
               "https://jackdestmanalive.com/inference/compare.html",
               "https://jackdestmanalive.com/inference/guide.html",
               "https://jackdestmanalive.com/inference/legal.html",
           ]
-          assert len(locs) == 5, f"Expected 5 sitemap URLs, found {len(locs)}: {locs}"
+          assert len(locs) == 6, f"Expected 6 sitemap URLs, found {len(locs)}: {locs}"
           assert set(locs) == set(expected_locs), f"Sitemap URL mismatch: {locs}"
           robots_txt = (repo / "robots.txt").read_text(encoding="utf-8")
           assert "inference/sitemap.xml" in robots_txt, "Root robots.txt missing inference/sitemap.xml reference"
-          print("PASS: sitemap.xml (5 URLs) and root robots.txt verified.")
+          print("PASS: sitemap.xml (6 URLs) and root robots.txt verified.")
 
           # 4. JSON-LD blocks, single <h1>, and zero third-party font/CDN requests
           ld_re = re.compile(
@@ -109,8 +110,8 @@ jobs:
               re.IGNORECASE,
           )
 
-          ld_required_pages = ("index.html", "models.html", "compare.html", "guide.html")
-          all_pages = ("index.html", "models.html", "compare.html", "guide.html", "legal.html")
+          ld_required_pages = ("index.html", "models.html", "prompts.html", "compare.html", "guide.html")
+          all_pages = ("index.html", "models.html", "prompts.html", "compare.html", "guide.html", "legal.html")
           total_ld_blocks = 0
 
           for page_name in all_pages:
@@ -135,6 +136,10 @@ jobs:
           prompt_links = re.findall(r'<a\b[^>]*href=["\'][^"\']*(?:\?|&amp;|&)prompt=[^"\']*["\']', guide_html)
           assert len(prompt_links) >= 8, f"guide.html expected >= 8 prompt deep links, found {len(prompt_links)}"
 
+          prompts_html = (inf / "prompts.html").read_text(encoding="utf-8")
+          prompts_deep_links = re.findall(r'<a\b[^>]*href=["\']\./\?prompt=[^"\']+["\']', prompts_html)
+          assert len(prompts_deep_links) >= 18, f"prompts.html expected >= 18 ./?prompt= deep links, found {len(prompts_deep_links)}"
+
           legal_html = (inf / "legal.html").read_text(encoding="utf-8")
           for needle in (
               "Local-First Privacy Policy",
@@ -147,16 +152,17 @@ jobs:
           ):
               assert needle in legal_html, f"legal.html missing required disclosure text: {needle}"
 
-          print(f"PASS: 5 HTML pages verified (single <h1>, 0 external CDNs, {total_ld_blocks} valid JSON-LD blocks, {len(prompt_links)} guide deep links).")
+          print(f"PASS: 6 HTML pages verified (single <h1>, 0 external CDNs, {total_ld_blocks} valid JSON-LD blocks, {len(prompt_links)} guide deep links, {len(prompts_deep_links)} template deep links).")
           PY
 
-      - name: Run Node ESM security & Smart Auto-Router unit assertions
+      - name: Run Node ESM security, Prompt Library & Smart Auto-Router unit assertions
         run: |
           node --input-type=module <<'EOF'
           import assert from 'node:assert/strict';
           import * as models from './inference/js/models.js';
           import * as bridge from './inference/js/harness-bridge.js';
           import * as att from './inference/js/attachments.js';
+          import * as promptLib from './inference/js/prompt-library.js';
 
           // 1. Curated model catalog integrity (exact 28 models: 6 local, 2 free-cloud, 10 closed, 10 open-cloud)
           assert.equal(models.MODEL_CATALOG.length, 28, `Expected 28 curated models, got ${models.MODEL_CATALOG.length}`);
@@ -257,7 +263,17 @@ jobs:
           assert.equal(decoded.ok, true, 'Valid #share= roundtrip must succeed');
           assert.equal(decoded.payload.messages[0].content, 'Hello Freedom AI');
 
-          // 5. Local JSON Backup key-stripping & prototype-pollution rejection
+          // 5. v3.3 Prompt Library & // Slash Recall assertions
+          assert.equal(
+            promptLib.STARTER_PROMPT_TEMPLATES.length,
+            18,
+            `Expected 18 starter prompt templates, got ${promptLib.STARTER_PROMPT_TEMPLATES.length}`
+          );
+          assert.equal(promptLib.parseSlashTrigger('//bill').active, true, '//bill must activate slash trigger');
+          assert.equal(promptLib.parseSlashTrigger('https://x.com').active, false, 'URLs must never activate slash trigger');
+          assert.ok(promptLib.filterSlashPrompts('bill').length >= 1, 'filterSlashPrompts("bill") must match >= 1 template');
+
+          // 6. Local JSON Backup key-stripping, savedAnswers/savedPrompts preservation & prototype-pollution rejection
           assert.equal(typeof att.buildLocalBackupPayload, 'function', 'buildLocalBackupPayload must be exported');
           assert.equal(typeof att.parseAndValidateBackup, 'function', 'parseAndValidateBackup must be exported');
 
@@ -281,10 +297,33 @@ jobs:
                 baseUrl: 'http://localhost:11434/v1',
                 apiKey: secretTokens[4],
               },
+              savedAnswers: [
+                {
+                  id: 'ans_ci_1',
+                  key: 'ci-answer-key',
+                  title: 'Lower Cable Bill Script',
+                  content: 'Polite 4-step retention script for lowering monthly internet bills.',
+                  modelLabel: 'Gemma 4 31B Free',
+                  threadTitle: 'Cable Bill',
+                  createdAt: 1766200000000,
+                },
+              ],
+              savedPrompts: [
+                {
+                  id: 'prm_ci_1',
+                  title: 'Weekly Update',
+                  shortcut: 'weekly-update',
+                  category: 'emails',
+                  prompt: 'Write a warm 3-bullet weekly update email.',
+                  createdAt: 1766200000000,
+                },
+              ],
             },
           });
           assert.equal(backup.format, 'freedom-ai-backup');
           assert.equal(backup.keysIncluded, false, 'Backup must strip keys by default');
+          assert.equal(backup.settings?.savedAnswers?.length, 1, 'Backup payload must preserve savedAnswers');
+          assert.equal(backup.settings?.savedPrompts?.length, 1, 'Backup payload must preserve savedPrompts');
           const serializedBackup = JSON.stringify(backup);
           for (const secret of secretTokens) {
             assert.ok(!serializedBackup.includes(secret), `Secret leaked in default backup: ${secret}`);
@@ -297,6 +336,10 @@ jobs:
           const restored = att.parseAndValidateBackup(serializedBackup);
           assert.equal(restored.ok, true, `Valid backup failed parse: ${restored.error}`);
           assert.equal(restored.summary.threadCount, 1);
+          assert.equal(restored.backup?.settings?.savedAnswers?.length, 1, 'Restored backup must preserve savedAnswers');
+          assert.equal(restored.backup?.settings?.savedPrompts?.length, 1, 'Restored backup must preserve savedPrompts');
+          assert.equal(restored.summary.savedAnswerCount, 1, 'Backup summary must report savedAnswerCount');
+          assert.equal(restored.summary.savedPromptCount, 1, 'Backup summary must report savedPromptCount');
 
           const protoPollute = att.parseAndValidateBackup(
             '{"format":"freedom-ai-backup","version":1,"threads":[],"__proto__":{"polluted":true}}'
@@ -316,7 +359,7 @@ jobs:
             'Unsafe workspace path in backup must be rejected or stripped'
           );
 
-          console.log('PASS: All Node ESM security, routing, Harness Bridge, #share=, and backup assertions passed.');
+          console.log('PASS: All Node ESM security, routing, Prompt Library, Harness Bridge, #share=, and backup assertions passed.');
           EOF
 
   live-production-smoke:
@@ -342,14 +385,28 @@ jobs:
           check_url() {
             local url="$1"
             local out_file="$2"
-            local meta
-            meta="$(curl -sS -L --retry 5 --retry-delay 5 --retry-all-errors --max-time 20 -o "$out_file" -w "%{http_code} %{size_download} %{time_total}" "$url")"
-            local code bytes elapsed
-            read -r code bytes elapsed <<< "$meta"
+            local attempt=1
+            local max_attempts=6
+            local code="000"
+            local bytes="0"
+            local elapsed="0"
+            while [ "$attempt" -le "$max_attempts" ]; do
+              local meta
+              meta="$(curl -sS -L --max-time 20 -o "$out_file" -w "%{http_code} %{size_download} %{time_total}" "$url" || echo "000 0 0")"
+              read -r code bytes elapsed <<< "$meta"
+              echo "CHECK ${url} (attempt ${attempt}/${max_attempts}) -> HTTP ${code} (${bytes} bytes, ${elapsed}s)"
+              if [ "$code" = "200" ]; then
+                break
+              fi
+              if [ "$attempt" -lt "$max_attempts" ]; then
+                echo "Waiting 10s for GitHub Pages CDN propagation before retrying ${url}..."
+                sleep 10
+              fi
+              attempt=$((attempt + 1))
+            done
             echo "| \`${url}\` | ${code} | ${bytes} | ${elapsed} |" >> "$GITHUB_STEP_SUMMARY"
-            echo "CHECK ${url} -> HTTP ${code} (${bytes} bytes, ${elapsed}s)"
             if [ "$code" != "200" ]; then
-              echo "FAIL: ${url} returned HTTP ${code}" >&2
+              echo "FAIL: ${url} returned HTTP ${code} after ${max_attempts} attempts" >&2
               exit 1
             fi
           }
@@ -357,9 +414,10 @@ jobs:
           tmpdir="$(mktemp -d)"
           trap 'rm -rf "$tmpdir"' EXIT
 
-          # All 5 core pages
+          # All 6 core pages
           check_url "${BASE}/" "${tmpdir}/index.html"
           check_url "${BASE}/models.html" "${tmpdir}/models.html"
+          check_url "${BASE}/prompts.html" "${tmpdir}/prompts.html"
           check_url "${BASE}/compare.html" "${tmpdir}/compare.html"
           check_url "${BASE}/guide.html" "${tmpdir}/guide.html"
           check_url "${BASE}/legal.html" "${tmpdir}/legal.html"
@@ -385,18 +443,52 @@ jobs:
             exit 1
           fi
 
-          python3 - "${tmpdir}/manifest.json" "${tmpdir}/sitemap.xml" <<'PY'
+          python3 - "${tmpdir}/manifest.json" <<'PY'
           import json
+          import pathlib
+          import sys
+
+          manifest = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert manifest.get("name") == "Freedom AI", f"Unexpected manifest name: {manifest.get('name')}"
+          PY
+
+          # Retry live sitemap.xml up to 6 attempts x 10s so GitHub Pages CDN propagation never causes a false race failure
+          sitemap_attempt=1
+          sitemap_max=6
+          sitemap_ok=0
+          while [ "$sitemap_attempt" -le "$sitemap_max" ]; do
+            if [ "$sitemap_attempt" -gt 1 ]; then
+              echo "Waiting 10s for live sitemap.xml propagation (attempt ${sitemap_attempt}/${sitemap_max})..."
+              sleep 10
+              curl -sS -L --max-time 20 -o "${tmpdir}/sitemap.xml" "${BASE}/sitemap.xml" || true
+            fi
+            if python3 - "${tmpdir}/sitemap.xml" <<'PY'
           import pathlib
           import sys
           import xml.etree.ElementTree as ET
 
-          manifest = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
-          assert manifest.get("name") == "Freedom AI", f"Unexpected manifest name: {manifest.get('name')}"
-
-          root = ET.fromstring(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
+          try:
+              root = ET.fromstring(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+          except Exception as exc:
+              print(f"RETRY: Live sitemap.xml XML parse failed: {exc}", file=sys.stderr)
+              sys.exit(1)
           ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
           locs = [el.text.strip() for el in root.findall("sm:url/sm:loc", ns) if el.text]
-          assert len(locs) == 5, f"Live sitemap.xml expected 5 URLs, got {len(locs)}"
-          print("PASS: Live manifest.json, sitemap.xml (5 URLs), verve_core.wasm (7103B), and robots.txt verified.")
+          prompts_url = "https://jackdestmanalive.com/inference/prompts.html"
+          if len(locs) == 6 and prompts_url in locs:
+              print("PASS: Live manifest.json, sitemap.xml (6 URLs), verve_core.wasm (7103B), and robots.txt verified.")
+              sys.exit(0)
+          print(f"RETRY: Live sitemap.xml returned {len(locs)} URLs (expected 6 including prompts.html): {locs}", file=sys.stderr)
+          sys.exit(1)
           PY
+            then
+              sitemap_ok=1
+              break
+            fi
+            sitemap_attempt=$((sitemap_attempt + 1))
+          done
+
+          if [ "$sitemap_ok" != "1" ]; then
+            echo "FAIL: Live sitemap.xml did not reach 6 URLs after ${sitemap_max} attempts" >&2
+            exit 1
+          fi

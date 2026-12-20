@@ -126,7 +126,8 @@
           <summary>More Tools</summary>
           <div class="sidebar-tools-body">
             <div class="sidebar-util-row">
-              <button type="button" class="util-btn util-btn-wide" id="btn-open-memory-side">My Memory</button>
+              <button type="button" class="util-btn" id="btn-open-memory-side">My Memory</button>
+              <button type="button" class="util-btn" id="btn-open-library-side">Saved &amp; Prompts</button>
               <button type="button" class="util-btn" id="btn-open-studio-side">Code Builder</button>
               <button type="button" class="util-btn" id="btn-open-arena-side" data-toggle-arena="true">Compare AIs</button>
               <button type="button" class="util-btn" id="btn-open-savings">Savings Estimator</button>
@@ -143,6 +144,7 @@
 
         <nav class="subpage-nav-links" aria-label="Freedom AI pages">
           <a href="./models.html">Models</a>
+          <a href="./prompts.html">Templates</a>
           <a href="./compare.html">Compare</a>
           <a href="./guide.html">Guide</a>
           <a href="./legal.html">Privacy</a>
@@ -188,6 +190,10 @@
               <button type="button" class="popover-item" id="btn-open-memory" role="menuitem">
                 <span class="popover-item-title">My Memory</span>
                 <small class="popover-item-meta" id="memory-count-badge">0 notes</small>
+              </button>
+              <button type="button" class="popover-item" id="btn-open-library" role="menuitem">
+                <span class="popover-item-title">Saved &amp; Prompts</span>
+                <small class="popover-item-meta" id="library-count-badge">0 saved</small>
               </button>
               <button type="button" class="popover-item" id="btn-top-temp-chat" role="menuitem" aria-pressed="false">
                 <span class="popover-item-title">Temporary Chat</span>
@@ -282,6 +288,7 @@
               <button type="button" class="btn-ghost-sm" id="btn-rename-thread" title="Rename this chat">Rename</button>
               <button type="button" class="btn-ghost-sm" id="btn-copy-share-link" title="Copy a shareable view-only link">Share Link</button>
               <button type="button" class="btn-ghost-sm" id="btn-export-thread-md" title="Download this chat as a text file">Save Notes</button>
+              <button type="button" class="btn-ghost-sm" id="btn-print-thread" title="Print this conversation or save as PDF">Print / PDF</button>
             </div>
           </div>
 
@@ -360,9 +367,15 @@
             <div class="arena-results-scroll" id="arena-results"></div>
           </section>
 
+          <!-- Floating Jump to Latest Pill (shown only when scrolled up in active chat) -->
+          <button type="button" class="jump-bottom-btn" id="btn-jump-bottom" aria-label="Jump to latest message" hidden>&darr; Jump to latest</button>
+
           <!-- Sticky Floating Single-Row Composer -->
           <div class="composer-shell">
             <form class="composer-box" id="composer-form">
+              <!-- // Quick Prompt Recall Popover (hidden until user types //) -->
+              <div class="slash-prompt-menu" id="slash-prompt-menu" role="listbox" aria-label="Quick prompt templates" hidden></div>
+
               <!-- Attached File Chips + Skipped Warning -->
               <div class="attachment-chips" id="attachment-chips" hidden></div>
               <div class="attachment-warning" id="attachment-warning" role="status" hidden></div>
@@ -451,7 +464,7 @@
               </div>
             </form>
             <p class="composer-hint" id="composer-hint">
-              Private on your device · <a href="./models.html">Models &amp; Pricing</a> · <a href="./guide.html">Guide</a> · <a href="./legal.html">Privacy &amp; Terms</a>
+              Private on your device · <a href="./prompts.html">Templates</a> · <a href="./models.html">Models &amp; Pricing</a> · <a href="./guide.html">Guide</a> · <a href="./legal.html">Privacy &amp; Terms</a>
             </p>
           </div>
         </div>
@@ -947,6 +960,10 @@
             <span class="shortcut-keys"><kbd class="kbd-key">&#8984;/Ctrl</kbd> + <kbd class="kbd-key">Shift</kbd> + <kbd class="kbd-key">S</kbd></span>
           </li>
           <li class="shortcut-row">
+            <span class="shortcut-desc">Quick Prompt Recall (in chat box)</span>
+            <span class="shortcut-keys"><kbd class="kbd-key">//</kbd></span>
+          </li>
+          <li class="shortcut-row">
             <span class="shortcut-desc">Stop Answer / Close Window</span>
             <span class="shortcut-keys"><kbd class="kbd-key">Esc</kbd></span>
           </li>
@@ -983,6 +1000,77 @@
 
         <div class="memory-section-head">Your Saved Notes</div>
         <ul class="memory-list" id="memory-list" role="list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 7: SAVED ANSWERS & PROMPTS ================= -->
+  <div class="modal-backdrop" id="modal-library" role="dialog" aria-modal="true" aria-labelledby="modal-library-title" hidden>
+    <div class="modal-card modal-library-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-library-title">Saved Answers &amp; Prompts</h2>
+          <p>Stored privately on this device. Type <code>//</code> in the chat box anytime for quick prompt recall.</p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="modal-library" aria-label="Close saved answers and prompts">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="library-tabs" role="tablist" aria-label="Library sections">
+          <button type="button" class="library-tab active" data-library-tab="answers" role="tab" aria-selected="true" aria-controls="library-panel-answers">
+            Saved Answers <span class="library-tab-count" id="library-answers-count">0</span>
+          </button>
+          <button type="button" class="library-tab" data-library-tab="prompts" role="tab" aria-selected="false" aria-controls="library-panel-prompts">
+            My Prompts <span class="library-tab-count" id="library-prompts-count">0</span>
+          </button>
+        </div>
+
+        <!-- Tab 1: Saved Answers -->
+        <div class="library-panel" id="library-panel-answers" role="tabpanel">
+          <div class="library-search-row">
+            <input type="search" id="library-answers-search" class="library-search-input" placeholder="Search saved answers…" autocomplete="off" aria-label="Search saved answers">
+          </div>
+          <ul class="library-list" id="saved-answers-list" role="list"></ul>
+        </div>
+
+        <!-- Tab 2: My Prompts -->
+        <div class="library-panel" id="library-panel-prompts" role="tabpanel" hidden>
+          <form class="prompt-save-form" id="prompt-save-form">
+            <div class="prompt-form-grid">
+              <label class="library-field">
+                <span>Prompt Name</span>
+                <input type="text" id="prompt-title-input" class="library-input" maxlength="80" placeholder="e.g. Weekly Grocery List" autocomplete="off" required>
+              </label>
+              <label class="library-field">
+                <span>Shortcut (optional //)</span>
+                <input type="text" id="prompt-shortcut-input" class="library-input" maxlength="24" placeholder="e.g. grocery" autocomplete="off">
+              </label>
+            </div>
+            <label class="library-field">
+              <span>Reusable Prompt Text</span>
+              <textarea id="prompt-body-input" class="library-textarea" rows="3" maxlength="2000" placeholder="Write the question or instructions you want to reuse anytime…" required></textarea>
+            </label>
+            <div class="prompt-form-footer">
+              <span class="prompt-form-hint">Type <code>//shortcut</code> in the chat box to recall it in 1 tap.</span>
+              <button type="submit" class="btn-primary btn-sm" id="btn-save-prompt">Save Prompt</button>
+            </div>
+          </form>
+
+          <div class="memory-section-head">Your Saved Prompts</div>
+          <ul class="library-list" id="saved-prompts-list" role="list"></ul>
+
+          <details class="library-starters-drawer" id="library-starters-drawer">
+            <summary>Built-In // Starter Templates (18)</summary>
+            <div class="library-starters-body">
+              <ul class="library-list library-starters-list" id="starter-prompts-list" role="list"></ul>
+            </div>
+          </details>
+
+          <div class="library-templates-footer">
+            <a class="btn-secondary btn-sm library-browse-link" href="./prompts.html">Browse 18 Ready-Made Templates &rarr;</a>
+          </div>
+        </div>
       </div>
     </div>
   </div>

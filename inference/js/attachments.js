@@ -6,6 +6,13 @@
  * scripts can import and test pure helpers directly.
  */
 
+import {
+  MAX_SAVED_ANSWERS,
+  MAX_SAVED_PROMPTS,
+  normalizeSavedAnswer,
+  normalizeSavedPrompt,
+} from './prompt-library.js';
+
 export const ALLOWED_TEXT_EXTS = Object.freeze([
   '.txt',
   '.md',
@@ -855,6 +862,38 @@ function sanitizeBackupMemories(rawMemories) {
   return out;
 }
 
+export function sanitizeBackupSavedAnswers(rawSavedAnswers) {
+  if (!Array.isArray(rawSavedAnswers)) return [];
+  const out = [];
+  for (let i = 0; i < rawSavedAnswers.length && out.length < MAX_SAVED_ANSWERS; i++) {
+    const item = rawSavedAnswers[i];
+    if (!isPlainObject(item)) continue;
+    const ownKeys = Object.getOwnPropertyNames(item);
+    if (ownKeys.some((k) => FORBIDDEN_BACKUP_KEYS.has(k))) continue;
+
+    const clean = normalizeSavedAnswer(item);
+    if (!clean) continue;
+    out.push(clean);
+  }
+  return out;
+}
+
+export function sanitizeBackupSavedPrompts(rawSavedPrompts) {
+  if (!Array.isArray(rawSavedPrompts)) return [];
+  const out = [];
+  for (let i = 0; i < rawSavedPrompts.length && out.length < MAX_SAVED_PROMPTS; i++) {
+    const item = rawSavedPrompts[i];
+    if (!isPlainObject(item)) continue;
+    const ownKeys = Object.getOwnPropertyNames(item);
+    if (ownKeys.some((k) => FORBIDDEN_BACKUP_KEYS.has(k))) continue;
+
+    const clean = normalizeSavedPrompt(item);
+    if (!clean) continue;
+    out.push(clean);
+  }
+  return out;
+}
+
 function sanitizeBackupSettings(rawSettings, { includeKeys = false } = {}) {
   const cloned = isPlainObject(rawSettings) ? sanitizeJsonClone(rawSettings) : {};
   const keepKeys = includeKeys === true;
@@ -896,6 +935,22 @@ function sanitizeBackupSettings(rawSettings, { includeKeys = false } = {}) {
     rawSettings.memories !== undefined
   ) {
     cloned.memories = sanitizeBackupMemories(rawSettings.memories);
+  }
+
+  if (
+    isPlainObject(rawSettings) &&
+    Object.prototype.hasOwnProperty.call(rawSettings, 'savedAnswers') &&
+    rawSettings.savedAnswers !== undefined
+  ) {
+    cloned.savedAnswers = sanitizeBackupSavedAnswers(rawSettings.savedAnswers);
+  }
+
+  if (
+    isPlainObject(rawSettings) &&
+    Object.prototype.hasOwnProperty.call(rawSettings, 'savedPrompts') &&
+    rawSettings.savedPrompts !== undefined
+  ) {
+    cloned.savedPrompts = sanitizeBackupSavedPrompts(rawSettings.savedPrompts);
   }
 
   return cloned;
@@ -1131,7 +1186,7 @@ export function buildLocalBackupPayload({
  * and validates all `workspaceFiles` paths as safe relative POSIX paths.
  *
  * @param {string} rawJsonText
- * @returns {{ ok: boolean, backup: object | null, summary: { threadCount: number, hasWorkspace: boolean, hasArena: boolean } | null, error: string | null }}
+ * @returns {{ ok: boolean, backup: object | null, summary: { threadCount: number, memoryCount: number, savedAnswerCount: number, savedPromptCount: number, hasWorkspace: boolean, hasArena: boolean } | null, error: string | null }}
  */
 export function parseAndValidateBackup(rawJsonText) {
   if (typeof rawJsonText !== 'string') {
@@ -1288,6 +1343,8 @@ export function parseAndValidateBackup(rawJsonText) {
     summary: {
       threadCount: threads.length,
       memoryCount: Array.isArray(settings.memories) ? settings.memories.length : 0,
+      savedAnswerCount: Array.isArray(settings.savedAnswers) ? settings.savedAnswers.length : 0,
+      savedPromptCount: Array.isArray(settings.savedPrompts) ? settings.savedPrompts.length : 0,
       hasWorkspace: Boolean(workspaceFiles && Object.keys(workspaceFiles).length > 0),
       hasArena: Boolean(arenaStats && Object.keys(arenaStats).length > 0),
     },

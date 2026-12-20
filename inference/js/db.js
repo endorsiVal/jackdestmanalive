@@ -161,6 +161,8 @@ export class LocalChatStore {
       customSystemPrompt: '',
       memoryEnabled: true,
       memories: [],
+      savedAnswers: [],
+      savedPrompts: [],
       webSearchEnabled: false,
       autoValueRoute: true,
       allowCheapSpillover: false,

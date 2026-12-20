@@ -53,6 +53,17 @@ import {
   buildMemorySystemBlock,
   generateFollowUpSuggestions,
 } from './retention-ux.js';
+import {
+  MAX_SAVED_ANSWERS,
+  MAX_SAVED_PROMPTS,
+  STARTER_PROMPT_TEMPLATES,
+  sanitizeShortcut,
+  createSavedAnswerKey,
+  normalizeSavedAnswer,
+  normalizeSavedPrompt,
+  parseSlashTrigger,
+  filterSlashPrompts,
+} from './prompt-library.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -152,6 +163,11 @@ class PipVerveApp {
     this.speakingMsgIdx = null;
     this._studioArtifactPreview = null;
     this._toastTimer = null;
+    this.userScrolledUp = false;
+    this.libraryTab = 'answers';
+    this.libraryAnswersQuery = '';
+    this.slashMatches = [];
+    this.slashActiveIdx = 0;
 
     // Clean inspection & helper references
     this.buildOpenRouterPKCEUrl = buildOpenRouterPKCEUrl;
@@ -177,6 +193,13 @@ class PipVerveApp {
     this.normalizeMemoryText = normalizeMemoryText;
     this.buildMemorySystemBlock = buildMemorySystemBlock;
     this.generateFollowUpSuggestions = generateFollowUpSuggestions;
+    this.STARTER_PROMPT_TEMPLATES = STARTER_PROMPT_TEMPLATES;
+    this.sanitizeShortcut = sanitizeShortcut;
+    this.createSavedAnswerKey = createSavedAnswerKey;
+    this.normalizeSavedAnswer = normalizeSavedAnswer;
+    this.normalizeSavedPrompt = normalizeSavedPrompt;
+    this.parseSlashTrigger = parseSlashTrigger;
+    this.filterSlashPrompts = filterSlashPrompts;
   }
 
   showToast(message, isError = false, durationMs = 3800) {
@@ -225,10 +248,18 @@ class PipVerveApp {
         savingsProfile: { ...defaults.savingsProfile, ...(savedSettings.savingsProfile || {}) },
         syncedFreeModels: Array.isArray(savedSettings.syncedFreeModels) ? savedSettings.syncedFreeModels : [],
         memories: Array.isArray(savedSettings.memories) ? savedSettings.memories : [],
+        savedAnswers: Array.isArray(savedSettings.savedAnswers)
+          ? savedSettings.savedAnswers.map((a) => normalizeSavedAnswer(a)).filter(Boolean).slice(0, MAX_SAVED_ANSWERS)
+          : [],
+        savedPrompts: Array.isArray(savedSettings.savedPrompts)
+          ? savedSettings.savedPrompts.map((p) => normalizeSavedPrompt(p)).filter(Boolean).slice(0, MAX_SAVED_PROMPTS)
+          : [],
         memoryEnabled: savedSettings.memoryEnabled !== undefined ? Boolean(savedSettings.memoryEnabled) : true,
         textSize: TEXT_SIZE_MODES.some((t) => t.id === savedSettings.textSize) ? savedSettings.textSize : 'normal',
       };
     }
+    if (!Array.isArray(this.settings.savedAnswers)) this.settings.savedAnswers = [];
+    if (!Array.isArray(this.settings.savedPrompts)) this.settings.savedPrompts = [];
     this.settings.activeModelId = this.settings.selectedModelId;
     if (savedMeter) {
       this.meter = { ...LocalChatStore.defaultMeter(this.settings.planId), ...savedMeter };
@@ -287,6 +318,8 @@ class PipVerveApp {
     this.applyTheme(this.settings.theme);
     this.applyTextSize(this.settings.textSize, { persist: false });
     this.renderMemoryModal();
+    this.updateLibraryBadge();
+    this.renderLibraryModal();
     this.updateTempChatUI();
     this.renderPlaybooks();
     this.renderThreadList();
@@ -496,6 +529,9 @@ class PipVerveApp {
     $('welcome-view').hidden = false;
     $('chat-messages').hidden = true;
     $('chat-messages').innerHTML = '';
+    this.userScrolledUp = false;
+    if ($('btn-jump-bottom')) $('btn-jump-bottom').hidden = true;
+    this.hideSlashMenu();
     this.updateTempChatUI();
     this.updateThreadActionsBar();
     this.renderThreadList();
@@ -530,7 +566,7 @@ class PipVerveApp {
     if (this.verve.ready) this.verve.indexThreads(this.threads);
     this.renderThreadList();
     this.updateThreadActionsBar();
-    this.renderMessages(saved);
+    this.renderMessages(saved, { scrollForce: true });
     this.showToast('Chat saved to your device history!');
     return true;
   }
@@ -539,6 +575,403 @@ class PipVerveApp {
     this.setTempChatMode(false);
     this.startNewChat();
     this.showToast('Temporary Chat ended — nothing was saved.');
+  }
+
+  // ================= V3.3: SAVED ANSWERS, // PROMPT LIBRARY, SCROLL LOCK & PRINT =================
+
+  updateLibraryBadge() {
+    const answers = Array.isArray(this.settings.savedAnswers) ? this.settings.savedAnswers : [];
+    const prompts = Array.isArray(this.settings.savedPrompts) ? this.settings.savedPrompts : [];
+    const total = answers.length + prompts.length;
+    const badge = $('library-count-badge');
+    if (badge) badge.textContent = `${total} saved`;
+    const ansCount = $('library-answers-count');
+    if (ansCount) ansCount.textContent = String(answers.length);
+    const prmCount = $('library-prompts-count');
+    if (prmCount) prmCount.textContent = String(prompts.length);
+  }
+
+  isMessageBookmarked(msg) {
+    const key = createSavedAnswerKey(msg?.content, msg?.metaText || '');
+    if (!key) return false;
+    const list = Array.isArray(this.settings.savedAnswers) ? this.settings.savedAnswers : [];
+    return list.some((a) => (a?.key || createSavedAnswerKey(a?.content, a?.modelLabel || '')) === key);
+  }
+
+  _syncVisibleBookmarkButtons() {
+    const src = this.getActiveThread() || this.sharedPreview;
+    const msgs = Array.isArray(src?.messages) ? src.messages : [];
+    document.querySelectorAll('#chat-messages [data-bookmark-msg]').forEach((btn) => {
+      const idx = Number(btn.dataset.bookmarkMsg);
+      const msg = msgs[idx];
+      const saved = Boolean(msg && this.isMessageBookmarked(msg));
+      btn.classList.toggle('is-saved', saved);
+      btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
+      btn.textContent = saved ? '★ Saved' : '☆ Save';
+    });
+  }
+
+  async toggleBookmarkMessage(idx, btnEl = null) {
+    const src = this.getActiveThread() || this.sharedPreview;
+    const msg = src?.messages?.[idx];
+    if (!msg || msg.role !== 'assistant' || !String(msg.content || '').trim() || msg.metaText === 'Error') {
+      return false;
+    }
+    if (!Array.isArray(this.settings.savedAnswers)) this.settings.savedAnswers = [];
+    const key = createSavedAnswerKey(msg.content, msg.metaText || '');
+    if (!key) return false;
+
+    const existingIdx = this.settings.savedAnswers.findIndex(
+      (a) => (a?.key || createSavedAnswerKey(a?.content, a?.modelLabel || '')) === key
+    );
+
+    if (existingIdx >= 0) {
+      this.settings.savedAnswers.splice(existingIdx, 1);
+      if (btnEl) {
+        btnEl.classList.remove('is-saved');
+        btnEl.setAttribute('aria-pressed', 'false');
+        btnEl.textContent = '☆ Save';
+      }
+      this._syncVisibleBookmarkButtons();
+      this.updateLibraryBadge();
+      if ($('modal-library') && !$('modal-library').hidden) this.renderLibraryModal();
+      this.showToast('Removed from Saved Answers.');
+    } else {
+      if (this.settings.savedAnswers.length >= MAX_SAVED_ANSWERS) {
+        this.showToast(`You can save up to ${MAX_SAVED_ANSWERS} answers. Remove one to save another.`, true);
+        return false;
+      }
+      const entry = normalizeSavedAnswer({
+        content: msg.content,
+        modelLabel: msg.metaText || '',
+        threadTitle: src?.title || '',
+        createdAt: Date.now(),
+      });
+      if (!entry) return false;
+      this.settings.savedAnswers.unshift(entry);
+      if (btnEl) {
+        btnEl.classList.add('is-saved');
+        btnEl.setAttribute('aria-pressed', 'true');
+        btnEl.textContent = '★ Saved';
+      }
+      this._syncVisibleBookmarkButtons();
+      this.updateLibraryBadge();
+      if ($('modal-library') && !$('modal-library').hidden) this.renderLibraryModal();
+      this.showToast('Saved privately on this device!');
+    }
+
+    await this.store.setKV('settings', this.settings);
+    return true;
+  }
+
+  setLibraryTab(tabName) {
+    const next = tabName === 'prompts' ? 'prompts' : 'answers';
+    this.libraryTab = next;
+    document.querySelectorAll('[data-library-tab]').forEach((btn) => {
+      const active = btn.dataset.libraryTab === next;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    if ($('library-panel-answers')) $('library-panel-answers').hidden = next !== 'answers';
+    if ($('library-panel-prompts')) $('library-panel-prompts').hidden = next !== 'prompts';
+  }
+
+  _formatShortDate(ts) {
+    const num = Number(ts);
+    if (!Number.isFinite(num) || num <= 0) return '';
+    try {
+      return new Date(num).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      });
+    } catch {
+      return '';
+    }
+  }
+
+  _buildExcerpt(text, maxLen = 220) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (clean.length <= maxLen) return clean;
+    return `${clean.slice(0, maxLen - 1).trim()}…`;
+  }
+
+  renderLibraryModal() {
+    this.updateLibraryBadge();
+    this.setLibraryTab(this.libraryTab || 'answers');
+
+    const answers = Array.isArray(this.settings.savedAnswers) ? this.settings.savedAnswers : [];
+    const query = (this.libraryAnswersQuery || '').trim().toLowerCase();
+    const filteredAnswers = query
+      ? answers.filter((a) =>
+          `${a.title || ''} ${a.content || ''} ${a.modelLabel || ''} ${a.threadTitle || ''}`
+            .toLowerCase()
+            .includes(query)
+        )
+      : answers;
+
+    const answersListEl = $('saved-answers-list');
+    if (answersListEl) {
+      if (answers.length === 0) {
+        answersListEl.innerHTML =
+          '<li class="library-empty">No saved answers yet. Click <strong>☆ Save</strong> under any AI reply to keep helpful letters, checklists, or recipes right here.</li>';
+      } else if (filteredAnswers.length === 0) {
+        answersListEl.innerHTML =
+          '<li class="library-empty">No saved answers match that search.</li>';
+      } else {
+        answersListEl.innerHTML = filteredAnswers
+          .map((item) => {
+            const dateStr = this._formatShortDate(item.createdAt);
+            const excerpt = this._buildExcerpt(item.content, 220);
+            const safeId = escHtml(item.id);
+            return `<li class="library-item">
+              <div class="library-item-head">
+                <span class="library-item-title">${escHtml(item.title || 'Saved Answer')}</span>
+              </div>
+              <div class="library-item-meta">
+                ${dateStr ? `<span>${escHtml(dateStr)}</span>` : ''}
+                ${item.modelLabel ? `<span class="library-model-badge">${escHtml(item.modelLabel)}</span>` : ''}
+              </div>
+              <p class="library-item-excerpt">${escHtml(excerpt)}</p>
+              <div class="library-item-actions">
+                <button type="button" class="btn-ghost-sm" data-copy-saved-answer="${safeId}">Copy</button>
+                <button type="button" class="btn-secondary btn-sm" data-insert-saved-answer="${safeId}">Use in Chat</button>
+                <button type="button" class="btn-ghost-sm library-del-btn" data-delete-saved-answer="${safeId}">Remove</button>
+              </div>
+            </li>`;
+          })
+          .join('');
+      }
+    }
+
+    const prompts = Array.isArray(this.settings.savedPrompts) ? this.settings.savedPrompts : [];
+    const promptsListEl = $('saved-prompts-list');
+    if (promptsListEl) {
+      if (prompts.length === 0) {
+        promptsListEl.innerHTML =
+          '<li class="library-empty">No custom prompts yet. Save a reusable question above, then type <code>//</code> in the chat box anytime to insert it.</li>';
+      } else {
+        promptsListEl.innerHTML = prompts
+          .map((p) => {
+            const safeId = escHtml(p.id);
+            const shortcutHtml = p.shortcut
+              ? `<span class="library-shortcut-badge">//${escHtml(p.shortcut)}</span>`
+              : '';
+            return `<li class="library-item">
+              <div class="library-item-head">
+                <span class="library-item-title">${escHtml(p.title)}</span>
+                ${shortcutHtml}
+              </div>
+              <p class="library-item-excerpt">${escHtml(this._buildExcerpt(p.prompt, 200))}</p>
+              <div class="library-item-actions">
+                <button type="button" class="btn-secondary btn-sm" data-use-saved-prompt="${safeId}">Use</button>
+                <button type="button" class="btn-ghost-sm library-del-btn" data-delete-saved-prompt="${safeId}">Delete</button>
+              </div>
+            </li>`;
+          })
+          .join('');
+      }
+    }
+
+    const startersEl = $('starter-prompts-list');
+    if (startersEl) {
+      startersEl.innerHTML = STARTER_PROMPT_TEMPLATES.map((tpl) => {
+        const safeId = escHtml(tpl.id);
+        return `<li class="library-item">
+          <div class="library-item-head">
+            <span class="library-item-title">${escHtml(tpl.title)}</span>
+            <span class="library-shortcut-badge">//${escHtml(tpl.shortcut)}</span>
+          </div>
+          <p class="library-item-excerpt">${escHtml(tpl.summary)}</p>
+          <div class="library-item-actions">
+            <button type="button" class="btn-secondary btn-sm" data-use-starter-prompt="${safeId}">Use</button>
+          </div>
+        </li>`;
+      }).join('');
+    }
+  }
+
+  async saveCustomPrompt({ title, shortcut = '', prompt }) {
+    if (!Array.isArray(this.settings.savedPrompts)) this.settings.savedPrompts = [];
+    const cleanTitle = String(title || '').trim();
+    const cleanBody = String(prompt || '').trim();
+    if (!cleanTitle) {
+      this.showToast('Please enter a short name for this prompt.', true);
+      $('prompt-title-input')?.focus();
+      return false;
+    }
+    if (!cleanBody) {
+      this.showToast('Please enter the prompt text you want to reuse.', true);
+      $('prompt-body-input')?.focus();
+      return false;
+    }
+    if (this.settings.savedPrompts.length >= MAX_SAVED_PROMPTS) {
+      this.showToast(`You can save up to ${MAX_SAVED_PROMPTS} custom prompts. Delete one to add another.`, true);
+      return false;
+    }
+    const normalized = normalizeSavedPrompt({
+      title: cleanTitle,
+      shortcut,
+      prompt: cleanBody,
+      category: 'custom',
+      createdAt: Date.now(),
+    });
+    if (!normalized) {
+      this.showToast('Could not save prompt — please check the name and text.', true);
+      return false;
+    }
+    this.settings.savedPrompts.unshift(normalized);
+    this.renderLibraryModal();
+    await this.store.setKV('settings', this.settings);
+    this.showToast(
+      normalized.shortcut
+        ? `Saved prompt! Type //${normalized.shortcut} in chat anytime.`
+        : 'Prompt saved privately on this device.'
+    );
+    return true;
+  }
+
+  async deleteCustomPrompt(promptId) {
+    if (!Array.isArray(this.settings.savedPrompts)) return;
+    this.settings.savedPrompts = this.settings.savedPrompts.filter((p) => p.id !== promptId);
+    this.renderLibraryModal();
+    await this.store.setKV('settings', this.settings);
+    this.showToast('Prompt deleted.');
+  }
+
+  async deleteSavedAnswer(answerId) {
+    if (!Array.isArray(this.settings.savedAnswers)) return;
+    this.settings.savedAnswers = this.settings.savedAnswers.filter((a) => a.id !== answerId);
+    this._syncVisibleBookmarkButtons();
+    this.renderLibraryModal();
+    await this.store.setKV('settings', this.settings);
+    this.showToast('Saved answer removed.');
+  }
+
+  _insertTextIntoComposer(text) {
+    const chatInput = $('chat-input');
+    if (!chatInput) return;
+    this.hideSlashMenu();
+    chatInput.value = String(text || '');
+    chatInput.style.height = 'auto';
+    chatInput.style.height = `${Math.min(180, chatInput.scrollHeight)}px`;
+    chatInput.focus();
+    if (typeof chatInput.setSelectionRange === 'function') {
+      chatInput.setSelectionRange(chatInput.value.length, chatInput.value.length);
+    }
+  }
+
+  hideSlashMenu() {
+    const menu = $('slash-prompt-menu');
+    if (menu) menu.hidden = true;
+    this.slashMatches = [];
+    this.slashActiveIdx = 0;
+  }
+
+  setSlashActiveIndex(nextIdx) {
+    const menu = $('slash-prompt-menu');
+    if (!menu || !this.slashMatches.length) return;
+    const len = this.slashMatches.length;
+    this.slashActiveIdx = ((nextIdx % len) + len) % len;
+    menu.querySelectorAll('.slash-prompt-item[data-slash-idx]').forEach((el) => {
+      const isAct = Number(el.dataset.slashIdx) === this.slashActiveIdx;
+      el.classList.toggle('is-active', isAct);
+      el.setAttribute('aria-selected', isAct ? 'true' : 'false');
+      if (isAct && typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ block: 'nearest' });
+      }
+    });
+  }
+
+  selectSlashItem(idx) {
+    const item = this.slashMatches[idx];
+    if (!item) return false;
+    this._insertTextIntoComposer(item.prompt || '');
+    return true;
+  }
+
+  updateSlashMenu() {
+    const chatInput = $('chat-input');
+    const menu = $('slash-prompt-menu');
+    if (!chatInput || !menu) return;
+    const parsed = parseSlashTrigger(chatInput.value);
+    if (!parsed.active) {
+      this.hideSlashMenu();
+      return;
+    }
+    const matches = filterSlashPrompts(parsed.query, this.settings.savedPrompts, 8);
+    this.slashMatches = matches;
+    this.slashActiveIdx = 0;
+
+    if (matches.length === 0) {
+      menu.innerHTML = `<div class="slash-prompt-empty">No matching templates for <code>//${escHtml(parsed.query)}</code>. Press Esc to dismiss.</div>`;
+      menu.hidden = false;
+      return;
+    }
+
+    const catLabels = {
+      bills: 'Bills & Money',
+      medical: 'Medical & Forms',
+      meals: 'Meals & Home',
+      emails: 'Letters & Emails',
+      business: 'Work & Small Biz',
+      custom: 'My Prompt',
+    };
+
+    menu.innerHTML =
+      `<div class="slash-prompt-head"><span>Quick Prompt Recall</span><small>&uarr;&darr; move · Enter or Tab to insert · Esc to close</small></div>` +
+      matches
+        .map((item, i) => {
+          const active = i === 0;
+          const tag = item.isCustom ? 'My Prompt' : (catLabels[item.category] || 'Template');
+          const shortcut = item.shortcut ? `//${item.shortcut}` : '//';
+          return `<button type="button" class="slash-prompt-item ${active ? 'is-active' : ''}" role="option" aria-selected="${active ? 'true' : 'false'}" data-slash-idx="${i}">
+            <span class="slash-item-main">
+              <code class="slash-item-code">${escHtml(shortcut)}</code>
+              <span class="slash-item-title">${escHtml(item.title)}</span>
+            </span>
+            <span class="slash-item-tag ${item.isCustom ? 'is-custom' : ''}">${escHtml(tag)}</span>
+          </button>`;
+        })
+        .join('');
+    menu.hidden = false;
+  }
+
+  _updateScrollLockUI() {
+    const sc = $('chat-scroll');
+    const btn = $('btn-jump-bottom');
+    if (!sc || !btn) return;
+    const distFromBottom = Math.max(0, sc.scrollHeight - sc.scrollTop - sc.clientHeight);
+    this.userScrolledUp = distFromBottom > 72;
+    const chatMsgs = $('chat-messages');
+    const shouldShow = !this.arenaMode && Boolean(chatMsgs && !chatMsgs.hidden) && distFromBottom > 140;
+    btn.hidden = !shouldShow;
+    if (shouldShow) {
+      const shell = document.querySelector('.composer-shell');
+      const h = shell?.offsetHeight || 0;
+      if (h > 0) btn.style.bottom = `${h + 12}px`;
+    }
+  }
+
+  printActiveThread() {
+    const th = this.getActiveThread() || this.sharedPreview;
+    if (!th || !Array.isArray(th.messages) || th.messages.length === 0) {
+      this.showToast('Open or start a conversation first to print or save as PDF.');
+      return false;
+    }
+    this.closePopovers();
+    this.hideSlashMenu();
+    const prevTitle = document.title;
+    const safeTitle = String(th.title || 'Conversation').replace(/\s+/g, ' ').trim().slice(0, 80);
+    document.title = `Freedom AI — ${safeTitle}`;
+    try {
+      if (typeof window !== 'undefined' && typeof window.print === 'function') {
+        window.print();
+      }
+    } finally {
+      document.title = prevTitle;
+    }
+    return true;
   }
 
   // ================= SIDEBAR & THREAD MANAGEMENT (0 ms Local-First) =================
@@ -622,6 +1055,7 @@ class PipVerveApp {
       this.tempThread = null;
       this.updateTempChatUI();
     }
+    this.hideSlashMenu();
     this.sharedPreview = null;
     $('share-banner').hidden = true;
     if (this.arenaMode) this.setArenaMode(false);
@@ -629,7 +1063,7 @@ class PipVerveApp {
     this.localEngine.resetConversation();
     $('welcome-view').hidden = true;
     $('chat-messages').hidden = false;
-    this.renderMessages(th);
+    this.renderMessages(th, { scrollForce: true });
     this.updateThreadActionsBar();
     this.renderThreadList();
     this.closeMobileSidebar();
@@ -642,6 +1076,7 @@ class PipVerveApp {
       this.tempThread = null;
       this.updateTempChatUI();
     }
+    this.hideSlashMenu();
     this.sharedPreview = null;
     $('share-banner').hidden = true;
     if (this.arenaMode) this.setArenaMode(false);
@@ -652,6 +1087,8 @@ class PipVerveApp {
     $('welcome-view').hidden = false;
     $('chat-messages').hidden = true;
     $('chat-messages').innerHTML = '';
+    this.userScrolledUp = false;
+    if ($('btn-jump-bottom')) $('btn-jump-bottom').hidden = true;
     this.updateThreadActionsBar();
     this.renderThreadList();
     this.closeMobileSidebar();
@@ -745,7 +1182,7 @@ class PipVerveApp {
       ? `"${this.sharedPreview.title}" (truncated to 24 KB limit). Fork to keep & continue locally.`
       : `"${this.sharedPreview.title}". Read-only until you click Fork into My Freedom AI.`;
     this.updateThreadActionsBar();
-    this.renderMessages(this.sharedPreview, { readOnly: true });
+    this.renderMessages(this.sharedPreview, { readOnly: true, scrollForce: true });
     this.pip.setState('idle', 'Previewing a shared thread safely (read-only).');
     return true;
   }
@@ -779,7 +1216,7 @@ class PipVerveApp {
     this.activeThreadId = id;
     await this.store.saveThread(forked);
     if (this.verve.ready) this.verve.indexThreads(this.threads);
-    this.renderMessages(forked);
+    this.renderMessages(forked, { scrollForce: true });
     this.updateThreadActionsBar();
     this.renderThreadList();
     this.showToast('Forked into your local conversations!');
@@ -820,7 +1257,7 @@ class PipVerveApp {
     await this.store.saveThread(branch);
     if (this.verve.ready) this.verve.indexThreads(this.threads);
     this.onboarding.record('branched_thread');
-    this.renderMessages(branch);
+    this.renderMessages(branch, { scrollForce: true });
     this.updateThreadActionsBar();
     this.renderThreadList();
     this.showToast('Branched into a new saved thread.');
@@ -982,7 +1419,7 @@ class PipVerveApp {
     return th;
   }
 
-  renderMessages(thread, { readOnly = false } = {}) {
+  renderMessages(thread, { readOnly = false, scrollForce = false } = {}) {
     const wrap = $('chat-messages');
     wrap.innerHTML = '';
     const msgs = Array.isArray(thread?.messages) ? thread.messages : [];
@@ -998,7 +1435,8 @@ class PipVerveApp {
         msgs[i].metaText !== 'Error';
       wrap.appendChild(this._createMessageEl(msgs[i], i, { readOnly, isLastAssistant, prevUserPrompt: lastUserPrompt }));
     }
-    this._scrollToBottom();
+    this._scrollToBottom({ force: scrollForce });
+    if (!scrollForce) this._updateScrollLockUI();
   }
 
   _createMessageEl(msg, idx, { readOnly = false, isLastAssistant = false, prevUserPrompt = '' } = {}) {
@@ -1067,6 +1505,11 @@ class PipVerveApp {
           .join('');
         if (sRow.innerHTML) bubble.appendChild(sRow);
       }
+      const canBookmark = Boolean(String(msg.content || '').trim()) && msg.metaText !== 'Error';
+      const isSaved = canBookmark && this.isMessageBookmarked(msg);
+      const bookmarkBtnHtml = canBookmark
+        ? `<button type="button" class="msg-act-btn ${isSaved ? 'is-saved' : ''}" data-bookmark-msg="${idx}" aria-pressed="${isSaved ? 'true' : 'false'}">${isSaved ? '★ Saved' : '☆ Save'}</button>`
+        : '';
       const speakBtnHtml = this.voice.isSpeechSupported
         ? `<button type="button" class="msg-act-btn" data-speak-msg="${idx}">${this.speakingMsgIdx === idx ? 'Stop' : 'Read Aloud'}</button>`
         : '';
@@ -1076,6 +1519,7 @@ class PipVerveApp {
         <span class="msg-telemetry">${escHtml(msg.metaText || 'Pip · Ready')}</span>
         <span class="msg-actions">
           <button type="button" class="msg-act-btn" data-copy-msg="${idx}">Copy</button>
+          ${bookmarkBtnHtml}
           ${!readOnly ? `<button type="button" class="msg-act-btn btn-branch-msg" data-branch-index="${idx}">Branch</button>` : ''}
           ${!readOnly ? `<button type="button" class="msg-act-btn" data-retry-index="${idx}">Retry</button>` : ''}
           ${speakBtnHtml}
@@ -1109,9 +1553,24 @@ class PipVerveApp {
     return row;
   }
 
-  _scrollToBottom() {
+  _scrollToBottom({ force = false } = {}) {
     const sc = $('chat-scroll');
+    if (!sc) return;
+    const btn = $('btn-jump-bottom');
+    if (force) {
+      this.userScrolledUp = false;
+      const prevBehavior = sc.style.scrollBehavior;
+      sc.style.scrollBehavior = 'auto';
+      sc.scrollTop = sc.scrollHeight;
+      sc.style.scrollBehavior = prevBehavior;
+      if (btn) btn.hidden = true;
+      return;
+    }
+    if (this.userScrolledUp) return;
+    const prevBehavior = sc.style.scrollBehavior;
+    sc.style.scrollBehavior = 'auto';
     sc.scrollTop = sc.scrollHeight;
+    sc.style.scrollBehavior = prevBehavior;
   }
 
   // ================= MODEL SELECTION, AUTO-ROUTE & PROGRESS =================
@@ -1500,11 +1959,17 @@ class PipVerveApp {
 
   setArenaMode(open) {
     this.arenaMode = Boolean(open);
+    this.hideSlashMenu();
     const view = $('arena-view');
     const scroll = $('chat-scroll');
     if (view) view.hidden = !this.arenaMode;
     if (scroll) scroll.hidden = this.arenaMode;
     if ($('temp-chat-banner')) $('temp-chat-banner').hidden = !this.tempChatMode || this.arenaMode;
+    if (this.arenaMode) {
+      if ($('btn-jump-bottom')) $('btn-jump-bottom').hidden = true;
+    } else {
+      this._updateScrollLockUI();
+    }
     document.querySelectorAll('[data-toggle-arena]').forEach((btn) => {
       btn.setAttribute('aria-pressed', String(this.arenaMode));
       btn.classList.toggle('active', this.arenaMode);
@@ -1532,6 +1997,7 @@ class PipVerveApp {
       getActions: () => [
         { id: 'new-chat', label: 'New Conversation', description: 'Start a fresh local-first thread', keywords: 'clear reset' },
         { id: 'open-memory', label: 'Open My Memory', description: 'Save personal notes & preferences privately on this device', keywords: 'memory preferences remember notes profile' },
+        { id: 'open-library', label: 'Open Saved Answers & Prompts', description: 'View bookmarked replies and reusable // prompt shortcuts', keywords: 'saved bookmarks prompts templates library' },
         { id: 'toggle-temp-chat', label: this.tempChatMode ? 'End Temporary Chat' : 'Start Temporary Chat', description: 'Private off-record chat that is not saved to history', keywords: 'temporary private incognito off record' },
         { id: 'toggle-arena', label: this.arenaMode ? 'Exit Arena Compare' : 'Toggle Arena Compare', description: 'Pit two models side-by-side with win-rate leaderboard', keywords: 'compare versus battle' },
         { id: 'toggle-studio', label: this.studioOpen ? 'Close Code Studio' : 'Toggle Code Studio', description: 'Open isolated split-pane IDE & Web Worker sandbox', keywords: 'ide code preview tests' },
@@ -1539,6 +2005,7 @@ class PipVerveApp {
         { id: 'connect-or', label: 'Connect Free OpenRouter', description: '1-click OAuth PKCE setup (no credit card)', keywords: 'oauth pkce free key' },
         { id: 'export-backup', label: 'Export Local JSON Backup', description: 'Download threads & workspace (API keys stripped)', keywords: 'backup export json sovereignty' },
         { id: 'export-md', label: 'Export Thread as Markdown', description: 'Download current conversation as freedom-ai-chat.md', keywords: 'download save md' },
+        { id: 'print-thread', label: 'Print or Save Chat as PDF', description: 'Clean black-on-white printable view of the active chat', keywords: 'print pdf letter paper' },
         { id: 'copy-share', label: 'Copy Share Link', description: 'Encode current thread safely into #share= URL', keywords: 'share link url' },
         { id: 'open-shortcuts', label: 'Keyboard Shortcuts (?)', description: 'View global keyboard shortcuts reference', keywords: 'keys help hotkeys' },
         { id: 'toggle-theme', label: 'Toggle Light / Dark Theme', description: 'Switch between Heritage Ivory & Federal Dark', keywords: 'dark light mode' },
@@ -1569,6 +2036,7 @@ class PipVerveApp {
     switch (actionId) {
       case 'new-chat': this.startNewChat(); break;
       case 'open-memory': this.renderMemoryModal(); this.openModal('modal-memory'); break;
+      case 'open-library': this.renderLibraryModal(); this.openModal('modal-library'); break;
       case 'toggle-temp-chat':
         if (this.tempChatMode) this.endTemporaryChat();
         else this.setTempChatMode(true);
@@ -1579,6 +2047,7 @@ class PipVerveApp {
       case 'connect-or': this.startOpenRouterPKCE(); break;
       case 'export-backup': this.exportLocalBackup(); break;
       case 'export-md': this.exportActiveThreadMarkdown(); break;
+      case 'print-thread': this.printActiveThread(); break;
       case 'copy-share': await this.copyActiveShareLink(); break;
       case 'open-shortcuts': this.openModal('modal-shortcuts'); break;
       case 'toggle-theme':
@@ -1687,10 +2156,27 @@ class PipVerveApp {
         await this.applyTextSize(backup.settings.textSize, { persist: false });
         settingsUpdated = true;
       }
+      if (Array.isArray(backup.settings.savedAnswers)) {
+        this.settings.savedAnswers = backup.settings.savedAnswers
+          .map((a) => normalizeSavedAnswer(a))
+          .filter(Boolean)
+          .slice(0, MAX_SAVED_ANSWERS);
+        settingsUpdated = true;
+      }
+      if (Array.isArray(backup.settings.savedPrompts)) {
+        this.settings.savedPrompts = backup.settings.savedPrompts
+          .map((p) => normalizeSavedPrompt(p))
+          .filter(Boolean)
+          .slice(0, MAX_SAVED_PROMPTS);
+        settingsUpdated = true;
+      }
     }
     if (settingsUpdated) {
       await this.store.setKV('settings', this.settings);
       this.renderMemoryModal();
+      this.updateLibraryBadge();
+      this.renderLibraryModal();
+      this._syncVisibleBookmarkButtons();
     }
     if (summary?.hasWorkspace && backup.workspaceFiles) {
       this.workspace.pushSnapshot('Before JSON backup restore');
@@ -1710,8 +2196,13 @@ class PipVerveApp {
     if ($('thread-search-input')) $('thread-search-input').value = '';
     if ($('search-timing')) $('search-timing').textContent = '';
     await this.refreshThreads();
+    const savedParts = [];
+    if (summary.memoryCount) savedParts.push(`${summary.memoryCount} note(s)`);
+    if (summary.savedAnswerCount) savedParts.push(`${summary.savedAnswerCount} saved answer(s)`);
+    if (summary.savedPromptCount) savedParts.push(`${summary.savedPromptCount} prompt(s)`);
+    if (summary.hasWorkspace) savedParts.push('workspace');
     this.showToast(
-      `Restored ${summary.threadCount} thread(s)${summary.memoryCount ? ` + ${summary.memoryCount} note(s)` : ''}${summary.hasWorkspace ? ' + workspace' : ''} locally!`
+      `Restored ${summary.threadCount} thread(s)${savedParts.length ? ` + ${savedParts.join(' + ')}` : ''} locally!`
     );
     return true;
   }
@@ -2078,6 +2569,7 @@ class PipVerveApp {
 
   async handleSend(overridePrompt = null) {
     if (this.isBusy) return;
+    this.hideSlashMenu();
     const input = $('chat-input');
     const text = (overridePrompt !== null ? overridePrompt : input.value).trim();
     if (!text) return;
@@ -2151,7 +2643,7 @@ class PipVerveApp {
     thread.messages.push(asstMsg);
     if (!this.tempChatMode) await this.store.saveThread(thread);
 
-    this.renderMessages(thread);
+    this.renderMessages(thread, { scrollForce: true });
     const asstIdx = thread.messages.length - 1;
     const msgRow = $('chat-messages').querySelector(`[data-msg-index="${asstIdx}"]`);
     const contentEl = msgRow.querySelector('.msg-content');
@@ -2501,6 +2993,7 @@ class PipVerveApp {
 
   openModal(id) {
     this.closePopovers();
+    this.hideSlashMenu();
     const el = $(id);
     if (el) el.hidden = false;
     this.closeMobileSidebar();
@@ -2539,6 +3032,9 @@ class PipVerveApp {
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.popover-anchor')) {
         this.closePopovers();
+      }
+      if (!e.target.closest('.composer-box')) {
+        this.hideSlashMenu();
       }
     });
 
@@ -2656,6 +3152,104 @@ class PipVerveApp {
       $('memory-list').addEventListener('click', async (e) => {
         const del = e.target.closest('[data-del-memory]');
         if (del) await this.deleteMemoryNote(del.dataset.delMemory);
+      });
+    }
+
+    // V3.3: Saved Answers & Personal Prompt Library modal (#modal-library)
+    ['btn-open-library', 'btn-open-library-side'].forEach((id) => {
+      if ($(id)) {
+        $(id).addEventListener('click', () => {
+          this.renderLibraryModal();
+          this.openModal('modal-library');
+        });
+      }
+    });
+    document.querySelectorAll('[data-library-tab]').forEach((tabBtn) => {
+      tabBtn.addEventListener('click', () => {
+        this.setLibraryTab(tabBtn.dataset.libraryTab);
+      });
+    });
+    if ($('library-answers-search')) {
+      $('library-answers-search').addEventListener('input', (e) => {
+        this.libraryAnswersQuery = e.target.value;
+        this.renderLibraryModal();
+      });
+    }
+    if ($('saved-answers-list')) {
+      $('saved-answers-list').addEventListener('click', async (e) => {
+        const copyBtn = e.target.closest('[data-copy-saved-answer]');
+        if (copyBtn) {
+          const item = (this.settings.savedAnswers || []).find((a) => a.id === copyBtn.dataset.copySavedAnswer);
+          if (item) {
+            navigator.clipboard?.writeText(item.content || '').catch(() => {});
+            copyBtn.textContent = 'Copied ✓';
+            setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1500);
+          }
+          return;
+        }
+        const insertBtn = e.target.closest('[data-insert-saved-answer]');
+        if (insertBtn) {
+          const item = (this.settings.savedAnswers || []).find((a) => a.id === insertBtn.dataset.insertSavedAnswer);
+          if (item) {
+            this.closeModal('modal-library');
+            this._insertTextIntoComposer(item.content || '');
+            this.showToast('Inserted saved answer into the chat box.');
+          }
+          return;
+        }
+        const delBtn = e.target.closest('[data-delete-saved-answer]');
+        if (delBtn) {
+          await this.deleteSavedAnswer(delBtn.dataset.deleteSavedAnswer);
+        }
+      });
+    }
+    if ($('prompt-save-form')) {
+      $('prompt-save-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const titleEl = $('prompt-title-input');
+        const shortcutEl = $('prompt-shortcut-input');
+        const bodyEl = $('prompt-body-input');
+        const ok = await this.saveCustomPrompt({
+          title: titleEl?.value || '',
+          shortcut: shortcutEl?.value || '',
+          prompt: bodyEl?.value || '',
+        });
+        if (ok) {
+          if (titleEl) titleEl.value = '';
+          if (shortcutEl) shortcutEl.value = '';
+          if (bodyEl) bodyEl.value = '';
+          titleEl?.focus();
+        }
+      });
+    }
+    if ($('saved-prompts-list')) {
+      $('saved-prompts-list').addEventListener('click', async (e) => {
+        const useBtn = e.target.closest('[data-use-saved-prompt]');
+        if (useBtn) {
+          const item = (this.settings.savedPrompts || []).find((p) => p.id === useBtn.dataset.useSavedPrompt);
+          if (item) {
+            this.closeModal('modal-library');
+            this._insertTextIntoComposer(item.prompt || '');
+            this.showToast('Prompt ready in chat box — customize or press Send.');
+          }
+          return;
+        }
+        const delBtn = e.target.closest('[data-delete-saved-prompt]');
+        if (delBtn) {
+          await this.deleteCustomPrompt(delBtn.dataset.deleteSavedPrompt);
+        }
+      });
+    }
+    if ($('starter-prompts-list')) {
+      $('starter-prompts-list').addEventListener('click', (e) => {
+        const useBtn = e.target.closest('[data-use-starter-prompt]');
+        if (!useBtn) return;
+        const tpl = STARTER_PROMPT_TEMPLATES.find((t) => t.id === useBtn.dataset.useStarterPrompt);
+        if (tpl) {
+          this.closeModal('modal-library');
+          this._insertTextIntoComposer(tpl.prompt || '');
+          this.showToast('Template ready in chat box — fill in brackets and press Send.');
+        }
       });
     }
 
@@ -2791,10 +3385,11 @@ class PipVerveApp {
       });
     }
 
-    // V2: Share preview Fork / Dismiss & Thread actions Export / Share
+    // V2/V3.3: Share preview Fork / Dismiss & Thread actions Export / Print / Share
     if ($('btn-fork-shared')) $('btn-fork-shared').addEventListener('click', () => this.forkSharedThread());
     if ($('btn-dismiss-share')) $('btn-dismiss-share').addEventListener('click', () => this.dismissSharedPreview());
     if ($('btn-export-thread-md')) $('btn-export-thread-md').addEventListener('click', () => this.exportActiveThreadMarkdown());
+    if ($('btn-print-thread')) $('btn-print-thread').addEventListener('click', () => this.printActiveThread());
     if ($('btn-copy-share-link')) $('btn-copy-share-link').addEventListener('click', () => this.copyActiveShareLink());
 
     // V2: Attachments picker & chip removal
@@ -2952,6 +3547,11 @@ class PipVerveApp {
 
       if (e.key === 'Escape') {
         let closedAny = this.closePopovers();
+        const slashMenu = $('slash-prompt-menu');
+        if (slashMenu && !slashMenu.hidden) {
+          this.hideSlashMenu();
+          closedAny = true;
+        }
         document.querySelectorAll('.modal-backdrop').forEach((m) => {
           if (m.id !== 'command-palette' && !m.hidden) {
             m.hidden = true;
@@ -3010,18 +3610,68 @@ class PipVerveApp {
       if (pb) this.handleSend(pb.prompt);
     });
 
-    // Composer form + auto-resize + Enter-to-send
+    // V3.3: Smart streaming auto-scroll lock + floating Jump to latest pill
+    if ($('chat-scroll')) {
+      $('chat-scroll').addEventListener('scroll', () => this._updateScrollLockUI(), { passive: true });
+    }
+    if ($('btn-jump-bottom')) {
+      $('btn-jump-bottom').addEventListener('click', () => this._scrollToBottom({ force: true }));
+    }
+
+    // Composer form + auto-resize + // Slash Prompt Quick-Recall + Enter-to-send
     const chatInput = $('chat-input');
     chatInput.addEventListener('input', () => {
       chatInput.style.height = 'auto';
       chatInput.style.height = `${Math.min(180, chatInput.scrollHeight)}px`;
+      this.updateSlashMenu();
     });
     chatInput.addEventListener('keydown', (e) => {
+      const slashMenu = $('slash-prompt-menu');
+      const slashOpen = Boolean(slashMenu && !slashMenu.hidden);
+      if (slashOpen) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (this.slashMatches.length > 0) this.setSlashActiveIndex(this.slashActiveIdx + 1);
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (this.slashMatches.length > 0) this.setSlashActiveIndex(this.slashActiveIdx - 1);
+          return;
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          this.hideSlashMenu();
+          return;
+        }
+        if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') {
+          e.preventDefault();
+          if (this.slashMatches.length > 0) {
+            this.selectSlashItem(this.slashActiveIdx);
+          } else {
+            this.hideSlashMenu();
+          }
+          return;
+        }
+      }
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
         this.handleSend();
       }
     });
+    if ($('slash-prompt-menu')) {
+      $('slash-prompt-menu').addEventListener('mousedown', (e) => {
+        if (e.target.closest('.slash-prompt-item')) {
+          e.preventDefault();
+        }
+      });
+      $('slash-prompt-menu').addEventListener('click', (e) => {
+        const itemBtn = e.target.closest('.slash-prompt-item[data-slash-idx]');
+        if (!itemBtn) return;
+        this.selectSlashItem(Number(itemBtn.dataset.slashIdx));
+      });
+    }
     $('composer-form').addEventListener('submit', (e) => {
       e.preventDefault();
       this.handleSend();
@@ -3323,6 +3973,11 @@ class PipVerveApp {
             speakBtn.textContent = 'Read Aloud';
           },
         });
+        return;
+      }
+      const bookmarkBtn = e.target.closest('[data-bookmark-msg]');
+      if (bookmarkBtn) {
+        await this.toggleBookmarkMessage(Number(bookmarkBtn.dataset.bookmarkMsg), bookmarkBtn);
         return;
       }
       const copyMsg = e.target.closest('[data-copy-msg]');

@@ -8,6 +8,7 @@ An independent open-access, ultra-low-latency, local-first AI chat, Arena Compar
 
 - **Chat & Studio App:** https://jackdestmanalive.com/inference/
 - **Model Directory & Cost Calculator:** `./models.html`
+- **18 Everyday Prompt Templates:** `./prompts.html`
 - **Pricing & Feature Comparison:** `./compare.html`
 - **Playbooks & User Guide:** `./guide.html`
 - **Terms, Privacy & Disclosures:** `./legal.html`
@@ -49,6 +50,13 @@ An independent open-access, ultra-low-latency, local-first AI chat, Arena Compar
 
 - **Personal Memory & 50+ Comfort Text (`js/retention-ux.js`):** Device-private `My Memory` notes (`#modal-memory` with 1-tap starters, master toggle, and Local JSON Backup roundtrip) automatically guide chat & Compare AIs replies alongside persistent `A · A+ · A++` comfort text scaling (`16.5px / 18px / 19.5px`).
 - **Contextual Follow-Up Chips, Temporary Chat & Topic Folders:** Deterministic 3-chip Perplexity-style follow-ups on the latest reply (including 1-click Compare AIs handoff), in-memory off-record `Temporary Chat` with optional **Save This Chat**, and auto-tagged topic folders (`Home & Bills`, `Health`, `Meals & Life`, `Work & Code`) with inline rename.
+
+## Freedom AI v3.3 Saved Library, `//` Recall, Scroll-Lock & Clean Print
+
+- **Saved Answers (`☆ Save` / `★ Saved`) & Personal Prompt Library (`js/prompt-library.js`, `#modal-library`):** 1-tap bookmarking on any assistant reply with deterministic deduplication, searchable Saved Answers vault (`Copy`, `Use in Chat`, `Remove`), custom reusable prompts with optional `//shortcut` triggers, and full Local JSON Backup/Restore roundtrip.
+- **`//` Slash Prompt Quick-Recall (`#slash-prompt-menu`) & 18 Everyday Templates (`./prompts.html`):** Type `//` in the chat box to search and insert custom saved prompts or 18 built-in plain-English templates (bills, medical forms, meals, polite letters, and small business) via `↑/↓`, `Enter`/`Tab`, or click—without auto-sending so placeholders can be filled in first.
+- **Smart Streaming Auto-Scroll Lock & `↓ Jump to latest` (`#btn-jump-bottom`):** Respects manual scroll-up while reading long streaming replies (`userScrolledUp`) and shows a clean high-contrast floating `↓ Jump to latest` pill until the user returns to the bottom.
+- **1-Click Clean Print / Save as PDF (`#btn-print-thread` + `@media print`):** Dedicated `Print / PDF` button in the active thread bar and Command Palette (`Print or Save Chat as PDF`) backed by a crisp black-on-white `@media print` layout that strips sidebars, toolbars, and action chrome.
 
 ## Local Development
 
