@@ -91,6 +91,7 @@
           <span>Recent Chats</span>
           <span id="thread-count-label">0</span>
         </div>
+        <div class="thread-folder-pills" id="thread-folder-pills" role="group" aria-label="Filter chats by topic" hidden></div>
         <ul class="thread-list" id="thread-list" role="list"></ul>
       </div>
 
@@ -125,6 +126,7 @@
           <summary>More Tools</summary>
           <div class="sidebar-tools-body">
             <div class="sidebar-util-row">
+              <button type="button" class="util-btn util-btn-wide" id="btn-open-memory-side">My Memory</button>
               <button type="button" class="util-btn" id="btn-open-studio-side">Code Builder</button>
               <button type="button" class="util-btn" id="btn-open-arena-side" data-toggle-arena="true">Compare AIs</button>
               <button type="button" class="util-btn" id="btn-open-savings">Savings Estimator</button>
@@ -183,6 +185,23 @@
               <span>Tools &#9662;</span>
             </button>
             <div class="popover-menu popover-menu-down" id="more-tools-menu" role="menu" hidden>
+              <button type="button" class="popover-item" id="btn-open-memory" role="menuitem">
+                <span class="popover-item-title">My Memory</span>
+                <small class="popover-item-meta" id="memory-count-badge">0 notes</small>
+              </button>
+              <button type="button" class="popover-item" id="btn-top-temp-chat" role="menuitem" aria-pressed="false">
+                <span class="popover-item-title">Temporary Chat</span>
+                <small class="popover-item-meta" data-temp-status>Not saved</small>
+              </button>
+              <div class="popover-text-size-row">
+                <span class="popover-field-label">Text Size</span>
+                <div class="text-size-group" role="group" aria-label="Text size">
+                  <button type="button" class="text-size-btn active" data-text-size-opt="normal" aria-pressed="true" title="Standard text size">A</button>
+                  <button type="button" class="text-size-btn" data-text-size-opt="large" aria-pressed="false" title="Large readable text">A+</button>
+                  <button type="button" class="text-size-btn" data-text-size-opt="xlarge" aria-pressed="false" title="Extra-large comfort text">A++</button>
+                </div>
+              </div>
+              <div class="popover-divider" role="separator"></div>
               <button type="button" class="popover-item" id="btn-toggle-studio" role="menuitem">
                 <span class="popover-item-title">Code Builder</span>
                 <small class="popover-item-meta">Edit &amp; preview code</small>
@@ -241,13 +260,37 @@
             </div>
           </div>
 
-          <!-- Active Thread Quick Actions Bar (Export .md / Share Link) -->
+          <!-- Active Thread Quick Actions Bar (Topic Folder / Inline Rename / Share / Export) -->
           <div class="thread-actions-bar" id="thread-actions-bar" hidden>
-            <span class="thread-bar-title" id="thread-bar-title">Chat</span>
+            <div class="thread-bar-title-wrap">
+              <span class="thread-bar-title" id="thread-bar-title">Chat</span>
+              <form class="thread-rename-form" id="thread-rename-form" hidden>
+                <input type="text" id="thread-rename-input" class="thread-rename-input" maxlength="80" aria-label="Rename chat title" autocomplete="off">
+                <button type="submit" class="btn-primary btn-sm" id="btn-save-rename">Save</button>
+                <button type="button" class="btn-ghost-sm" id="btn-cancel-rename">Cancel</button>
+              </form>
+            </div>
             <div class="thread-bar-btns">
               <span class="thread-bar-status" id="thread-bar-status" aria-live="polite"></span>
+              <select id="thread-folder-select" class="thread-folder-select" aria-label="Chat topic">
+                <option value="general">General</option>
+                <option value="bills">Home &amp; Bills</option>
+                <option value="health">Health</option>
+                <option value="recipes">Meals &amp; Life</option>
+                <option value="work">Work &amp; Code</option>
+              </select>
+              <button type="button" class="btn-ghost-sm" id="btn-rename-thread" title="Rename this chat">Rename</button>
               <button type="button" class="btn-ghost-sm" id="btn-copy-share-link" title="Copy a shareable view-only link">Share Link</button>
               <button type="button" class="btn-ghost-sm" id="btn-export-thread-md" title="Download this chat as a text file">Save Notes</button>
+            </div>
+          </div>
+
+          <!-- Private Temporary Chat Banner (hidden by default) -->
+          <div class="temp-chat-banner" id="temp-chat-banner" hidden role="region" aria-label="Temporary Chat active">
+            <span class="temp-chat-copy"><strong>Temporary Chat</strong> — Not saved to your history</span>
+            <div class="temp-chat-actions">
+              <button type="button" class="btn-secondary btn-sm" id="btn-save-temp-chat">Save This Chat</button>
+              <button type="button" class="btn-ghost-sm" id="btn-end-temp-chat">End</button>
             </div>
           </div>
 
@@ -362,7 +405,19 @@
                           <option value="custom">Custom</option>
                         </select>
                       </label>
+                      <div class="popover-text-size-row">
+                        <span class="popover-field-label">Text Size</span>
+                        <div class="text-size-group" role="group" aria-label="Text size">
+                          <button type="button" class="text-size-btn active" data-text-size-opt="normal" aria-pressed="true" title="Standard text size">A</button>
+                          <button type="button" class="text-size-btn" data-text-size-opt="large" aria-pressed="false" title="Large readable text">A+</button>
+                          <button type="button" class="text-size-btn" data-text-size-opt="xlarge" aria-pressed="false" title="Extra-large comfort text">A++</button>
+                        </div>
+                      </div>
                       <div class="popover-divider" role="separator"></div>
+                      <button type="button" class="popover-item" id="btn-temp-chat" role="menuitem" aria-pressed="false">
+                        <span class="popover-item-title">Temporary Chat</span>
+                        <small class="popover-item-meta" data-temp-status>Not saved</small>
+                      </button>
                       <button type="button" class="popover-item" id="btn-composer-model" role="menuitem">
                         <span class="popover-item-title">Change AI</span>
                         <small class="popover-item-meta" id="composer-model-label">Best Free AI</small>
@@ -896,6 +951,38 @@
             <span class="shortcut-keys"><kbd class="kbd-key">Esc</kbd></span>
           </li>
         </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 6: PERSONAL MEMORY ================= -->
+  <div class="modal-backdrop" id="modal-memory" role="dialog" aria-modal="true" aria-labelledby="modal-memory-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-memory-title">What Should Freedom AI Remember?</h2>
+          <p>Saved privately on your own device—never uploaded. Edit or delete anytime.</p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="modal-memory" aria-label="Close personal memory">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <label class="memory-toggle-row">
+          <input type="checkbox" id="chk-memory-enabled" checked>
+          <span>Use my saved notes in answers</span>
+        </label>
+
+        <div class="memory-input-row">
+          <input type="text" id="memory-input" class="memory-input" maxlength="240" placeholder="e.g. Please write in short plain-English steps…" autocomplete="off" aria-label="Add a personal note">
+          <button type="button" class="btn-primary btn-sm" id="btn-add-memory">Save Note</button>
+        </div>
+
+        <div class="memory-section-head">Quick Starters (Tap to Save)</div>
+        <div class="memory-starters" id="memory-starters"></div>
+
+        <div class="memory-section-head">Your Saved Notes</div>
+        <ul class="memory-list" id="memory-list" role="list"></ul>
       </div>
     </div>
   </div>

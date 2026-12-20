@@ -150,6 +150,7 @@ export class LocalChatStore {
   static defaultSettings() {
     return {
       theme: 'light',
+      textSize: 'normal',
       planId: 'free',
       selectedModelId: 'smollm2-135m-q4_0',
       preferredBackend: 'auto',
@@ -158,6 +159,8 @@ export class LocalChatStore {
       enableThinking: false,
       systemPreset: 'balanced',
       customSystemPrompt: '',
+      memoryEnabled: true,
+      memories: [],
       webSearchEnabled: false,
       autoValueRoute: true,
       allowCheapSpillover: false,

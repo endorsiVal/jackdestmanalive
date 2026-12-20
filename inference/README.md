@@ -45,6 +45,11 @@ An independent open-access, ultra-low-latency, local-first AI chat, Arena Compar
 - **Zero-Jargon Welcome Experience:** Calm American Heritage layout (`Instrument Serif` + `GeistSans`, `16.5px` base copy), plain-English welcome copy (`<= 16` words lead), friendly everyday topic cards, and a clean topbar with `<= 5` desktop controls (`Best Free AI`, `Compare AIs`, `Plans`, `Tools ▾`, theme toggle).
 - **Progressive Disclosure Drawers & Popovers:** Power tools stay one click away without cluttering the initial view — topbar `Tools ▾` popover (`#btn-more-tools` / `#more-tools-menu`), single-row composer `Options ▾` popover (`#btn-composer-more` / `#composer-more-menu`), collapsible sidebar `More Tools` drawer (`#sidebar-tools-drawer`), and collapsible `<details>` drawers inside Choose Your AI (`#advanced-keys-drawer`) and Simple, Honest Pricing (`#meter-sandbox-drawer`).
 
+## Freedom AI v3.2 High-Retention UX
+
+- **Personal Memory & 50+ Comfort Text (`js/retention-ux.js`):** Device-private `My Memory` notes (`#modal-memory` with 1-tap starters, master toggle, and Local JSON Backup roundtrip) automatically guide chat & Compare AIs replies alongside persistent `A · A+ · A++` comfort text scaling (`16.5px / 18px / 19.5px`).
+- **Contextual Follow-Up Chips, Temporary Chat & Topic Folders:** Deterministic 3-chip Perplexity-style follow-ups on the latest reply (including 1-click Compare AIs handoff), in-memory off-record `Temporary Chat` with optional **Save This Chat**, and auto-tagged topic folders (`Home & Bills`, `Health`, `Meals & Life`, `Work & Code`) with inline rename.
+
 ## Local Development
 
 ```bash

@@ -704,8 +704,12 @@ export const MAX_BACKUP_BYTES = 10 * 1024 * 1024; // 10 MB strict cap
 
 const MAX_BACKUP_THREADS = 5000;
 const MAX_BACKUP_WORKSPACE_FILES = 500;
+const MAX_BACKUP_MEMORIES = 50;
+const MAX_BACKUP_MEMORY_TEXT_CHARS = 240;
+const MAX_BACKUP_FOLDER_CHARS = 32;
 const MAX_BACKUP_JSON_DEPTH = 32;
 const FORBIDDEN_BACKUP_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const ALLOWED_BACKUP_TEXT_SIZES = new Set(['normal', 'large', 'xlarge']);
 const SAFE_BACKUP_PATH_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
 
 function validateSafeBackupPath(rawPath) {
@@ -787,6 +791,70 @@ function sanitizeJsonClone(val, depth = 0) {
   return null;
 }
 
+function sliceSafeUtf16(str, maxChars) {
+  if (str.length <= maxChars) return str;
+  let end = maxChars;
+  if (end > 0) {
+    const code = str.charCodeAt(end - 1);
+    if (code >= 0xd800 && code <= 0xdbff) end -= 1;
+  }
+  return str.slice(0, end);
+}
+
+function sanitizeBackupMemoryText(raw) {
+  if (typeof raw !== 'string') return '';
+  const cleaned = raw
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return '';
+  return sliceSafeUtf16(cleaned, MAX_BACKUP_MEMORY_TEXT_CHARS).trim();
+}
+
+function sanitizeBackupFolder(rawFolder) {
+  if (typeof rawFolder !== 'string') return '';
+  const cleaned = stripNulls(rawFolder).replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  if (!cleaned) return '';
+  if (/[<>]/.test(cleaned)) return 'general';
+  const slug = cleaned
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9_-]+/g, '')
+    .slice(0, MAX_BACKUP_FOLDER_CHARS);
+  if (!slug || FORBIDDEN_BACKUP_KEYS.has(slug)) return 'general';
+  return slug;
+}
+
+function sanitizeBackupMemories(rawMemories) {
+  if (!Array.isArray(rawMemories)) return [];
+  const out = [];
+  const now = Date.now();
+  for (let i = 0; i < rawMemories.length && out.length < MAX_BACKUP_MEMORIES; i++) {
+    const item = rawMemories[i];
+    if (!isPlainObject(item)) continue;
+    const ownKeys = Object.getOwnPropertyNames(item);
+    if (ownKeys.some((k) => FORBIDDEN_BACKUP_KEYS.has(k))) continue;
+
+    const text = sanitizeBackupMemoryText(item.text);
+    if (!text) continue;
+
+    const rawId =
+      typeof item.id === 'string'
+        ? stripNulls(item.id).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 80)
+        : '';
+    const id =
+      rawId && !FORBIDDEN_BACKUP_KEYS.has(rawId)
+        ? rawId
+        : `mem_backup_${now}_${out.length + 1}`;
+
+    const tsNum = Number(item.createdAt);
+    const createdAt = Number.isFinite(tsNum) && tsNum > 0 ? Math.floor(tsNum) : now;
+
+    out.push({ id, text, createdAt });
+  }
+  return out;
+}
+
 function sanitizeBackupSettings(rawSettings, { includeKeys = false } = {}) {
   const cloned = isPlainObject(rawSettings) ? sanitizeJsonClone(rawSettings) : {};
   const keepKeys = includeKeys === true;
@@ -809,6 +877,25 @@ function sanitizeBackupSettings(rawSettings, { includeKeys = false } = {}) {
       modelId: typeof cp.modelId === 'string' ? stripNulls(cp.modelId) : '',
       apiKey: keepKeys && typeof cp.apiKey === 'string' ? stripNulls(cp.apiKey) : '',
     };
+  }
+
+  if (cloned.textSize !== undefined) {
+    cloned.textSize =
+      typeof cloned.textSize === 'string' && ALLOWED_BACKUP_TEXT_SIZES.has(cloned.textSize)
+        ? cloned.textSize
+        : 'normal';
+  }
+
+  if (cloned.memoryEnabled !== undefined) {
+    cloned.memoryEnabled = Boolean(cloned.memoryEnabled);
+  }
+
+  if (
+    isPlainObject(rawSettings) &&
+    Object.prototype.hasOwnProperty.call(rawSettings, 'memories') &&
+    rawSettings.memories !== undefined
+  ) {
+    cloned.memories = sanitizeBackupMemories(rawSettings.memories);
   }
 
   return cloned;
@@ -950,6 +1037,10 @@ function sanitizeBackupThread(rawThread, index, strict) {
   const createdAt = Number.isFinite(createdNum) && createdNum > 0 ? Math.floor(createdNum) : now;
   const updatedAt = Number.isFinite(updatedNum) && updatedNum > 0 ? Math.floor(updatedNum) : createdAt;
 
+  if (strict && rawThread.folder !== undefined && rawThread.folder !== null && typeof rawThread.folder !== 'string') {
+    return { ok: false, error: `Thread "${id}" folder must be a string.` };
+  }
+
   const cleanThread = {
     id,
     title,
@@ -960,6 +1051,12 @@ function sanitizeBackupThread(rawThread, index, strict) {
   };
   if (typeof rawThread.modelId === 'string' && rawThread.modelId.trim()) {
     cleanThread.modelId = stripNulls(rawThread.modelId).trim().slice(0, 120);
+  }
+  if (typeof rawThread.folder === 'string') {
+    const safeFolder = sanitizeBackupFolder(rawThread.folder);
+    if (safeFolder) {
+      cleanThread.folder = safeFolder;
+    }
   }
 
   return { ok: true, value: cleanThread };
@@ -1190,6 +1287,7 @@ export function parseAndValidateBackup(rawJsonText) {
     backup,
     summary: {
       threadCount: threads.length,
+      memoryCount: Array.isArray(settings.memories) ? settings.memories.length : 0,
       hasWorkspace: Boolean(workspaceFiles && Object.keys(workspaceFiles).length > 0),
       hasArena: Boolean(arenaStats && Object.keys(arenaStats).length > 0),
     },

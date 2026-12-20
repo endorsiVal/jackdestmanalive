@@ -24,7 +24,6 @@ import {
 import { VerveRuntime } from './verve-runtime.js';
 import { LocalChatStore } from './db.js';
 import { PipCompanion, renderFreedomEmblemSVG, renderPipSVG } from './mascot.js';
-import { LocalInferenceEngine } from './engine.js';
 import { resolveCloudCredentials, streamCloudCompletion, streamWithAutoFallback } from './cloud-router.js';
 import { WorkspaceFS } from './workspace-fs.js';
 import { runInIsolatedSandbox } from './sandbox-runner.js';
@@ -44,8 +43,54 @@ import {
   VoiceController,
 } from './attachments.js';
 import { HARNESS_PROVIDERS, buildHarnessContextPacket, applyExternalHarnessReply } from './harness-bridge.js';
+import {
+  THREAD_FOLDERS,
+  TEXT_SIZE_MODES,
+  MEMORY_STARTERS,
+  MAX_MEMORY_ITEMS,
+  inferThreadFolder,
+  normalizeMemoryText,
+  buildMemorySystemBlock,
+  generateFollowUpSuggestions,
+} from './retention-ux.js';
 
 const $ = (id) => document.getElementById(id);
+
+class LazyLocalEngine {
+  constructor() { this._real = null; }
+  async _ensure() {
+    if (!this._real) {
+      const { LocalInferenceEngine } = await import('./engine.js');
+      this._real = new LocalInferenceEngine();
+    }
+    return this._real;
+  }
+  isLoaded() { return Boolean(this._real && this._real.isLoaded()); }
+  resetConversation() { if (this._real) this._real.resetConversation(); }
+  abort() { if (this._real) this._real.abort(); }
+  async detectHardware() {
+    if (this._real) return this._real.detectHardware();
+    const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 4;
+    const crossOriginIsolated = typeof SharedArrayBuffer !== 'undefined' && Boolean(globalThis.crossOriginIsolated);
+    let webgpuAny = false, webgpuIsSoftware = false, webgpuAdapter = null;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.gpu) {
+        const ad = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+        if (ad) {
+          webgpuAny = true;
+          const info = ad.info || {};
+          const desc = `${info.vendor || ''} ${info.architecture || ''} ${info.device || ''} ${info.description || ''}`.trim();
+          webgpuAdapter = desc || null;
+          webgpuIsSoftware = Boolean(ad.isFallbackAdapter) || /swiftshader|llvmpipe|softpipe|basic render|warp|cpu/i.test(desc);
+        }
+      }
+    } catch {}
+    return { webgpuHardware: webgpuAny && !webgpuIsSoftware, webgpuAny, webgpuAdapter, webgpuIsSoftware, cores, crossOriginIsolated };
+  }
+  async loadModel(opts) { return (await this._ensure()).loadModel(opts); }
+  async generate(msgs, opts) { return (await this._ensure()).generate(msgs, opts); }
+  async runLiveBenchmark(opts) { return (await this._ensure()).runLiveBenchmark(opts); }
+}
 
 const fmtUsd = (micros, digits = 2) => `$${(micros / 1_000_000).toFixed(digits)}`;
 const fmtWholeUsd = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
@@ -69,7 +114,7 @@ class PipVerveApp {
   constructor() {
     this.verve = new VerveRuntime();
     this.store = new LocalChatStore();
-    this.localEngine = new LocalInferenceEngine();
+    this.localEngine = new LazyLocalEngine();
     this.pip = new PipCompanion();
     this.workspace = new WorkspaceFS(this.store);
     this.onboarding = new OnboardingTracker(this.store);
@@ -83,6 +128,9 @@ class PipVerveApp {
     this.threads = [];
     this.activeThreadId = null;
     this.filteredThreadIds = null;
+    this.activeFolderFilter = 'all';
+    this.tempChatMode = false;
+    this.tempThread = null;
 
     this.loadedLocalModelId = null;
     this.loadAbortCtrl = null;
@@ -122,6 +170,13 @@ class PipVerveApp {
     this.HARNESS_PROVIDERS = HARNESS_PROVIDERS;
     this.buildHarnessContextPacket = buildHarnessContextPacket;
     this.applyExternalHarnessReply = applyExternalHarnessReply;
+    this.THREAD_FOLDERS = THREAD_FOLDERS;
+    this.TEXT_SIZE_MODES = TEXT_SIZE_MODES;
+    this.MEMORY_STARTERS = MEMORY_STARTERS;
+    this.inferThreadFolder = inferThreadFolder;
+    this.normalizeMemoryText = normalizeMemoryText;
+    this.buildMemorySystemBlock = buildMemorySystemBlock;
+    this.generateFollowUpSuggestions = generateFollowUpSuggestions;
   }
 
   showToast(message, isError = false, durationMs = 3800) {
@@ -169,6 +224,9 @@ class PipVerveApp {
         customProvider: { ...defaults.customProvider, ...(savedSettings.customProvider || {}) },
         savingsProfile: { ...defaults.savingsProfile, ...(savedSettings.savingsProfile || {}) },
         syncedFreeModels: Array.isArray(savedSettings.syncedFreeModels) ? savedSettings.syncedFreeModels : [],
+        memories: Array.isArray(savedSettings.memories) ? savedSettings.memories : [],
+        memoryEnabled: savedSettings.memoryEnabled !== undefined ? Boolean(savedSettings.memoryEnabled) : true,
+        textSize: TEXT_SIZE_MODES.some((t) => t.id === savedSettings.textSize) ? savedSettings.textSize : 'normal',
       };
     }
     this.settings.activeModelId = this.settings.selectedModelId;
@@ -225,8 +283,11 @@ class PipVerveApp {
       if ($('verve-status-label')) $('verve-status-label').textContent = 'Ready';
     }
 
-    // 6. Apply theme & render initial UI
+    // 6. Apply theme, comfort text size & render initial UI
     this.applyTheme(this.settings.theme);
+    this.applyTextSize(this.settings.textSize, { persist: false });
+    this.renderMemoryModal();
+    this.updateTempChatUI();
     this.renderPlaybooks();
     this.renderThreadList();
     this.updateModelChrome();
@@ -316,6 +377,170 @@ class PipVerveApp {
     document.documentElement.setAttribute('data-theme', t);
   }
 
+  // ================= V3.2: COMFORT TEXT SIZE, PERSONAL MEMORY & TEMPORARY CHAT =================
+
+  async applyTextSize(size, { persist = true } = {}) {
+    const valid = TEXT_SIZE_MODES.some((m) => m.id === size) ? size : 'normal';
+    this.settings.textSize = valid;
+    document.documentElement.dataset.textSize = valid;
+    document.querySelectorAll('[data-text-size-opt]').forEach((btn) => {
+      const active = btn.dataset.textSizeOpt === valid;
+      btn.setAttribute('aria-pressed', String(active));
+      btn.classList.toggle('active', active);
+    });
+    if (persist) {
+      await this.store.setKV('settings', this.settings);
+    }
+  }
+
+  renderMemoryModal() {
+    const memories = Array.isArray(this.settings.memories) ? this.settings.memories : [];
+    const enabled = this.settings.memoryEnabled !== false;
+    const chk = $('chk-memory-enabled');
+    if (chk) chk.checked = enabled;
+    const badge = $('memory-count-badge');
+    if (badge) badge.textContent = `${memories.length} note${memories.length === 1 ? '' : 's'}`;
+
+    const startersEl = $('memory-starters');
+    if (startersEl) {
+      const existingSet = new Set(memories.map((m) => normalizeMemoryText(m?.text).toLowerCase()));
+      startersEl.innerHTML = MEMORY_STARTERS.map((s) => {
+        const saved = existingSet.has(normalizeMemoryText(s).toLowerCase());
+        return `<button type="button" class="memory-starter-chip ${saved ? 'is-saved' : ''}" data-memory-starter="${escHtml(s)}">${saved ? '✓ ' : '+ '}${escHtml(s)}</button>`;
+      }).join('');
+    }
+
+    const listEl = $('memory-list');
+    if (!listEl) return;
+    if (memories.length === 0) {
+      listEl.innerHTML = '<li class="memory-empty">No saved notes yet. Tap a starter above or type your own preference.</li>';
+      return;
+    }
+    listEl.innerHTML = memories
+      .map(
+        (m) => `<li class="memory-item">
+          <span class="memory-item-text">${escHtml(m.text)}</span>
+          <button type="button" class="btn-ghost-sm" data-del-memory="${escHtml(m.id)}" aria-label="Delete saved note">Delete</button>
+        </li>`
+      )
+      .join('');
+  }
+
+  async addMemoryNote(rawText) {
+    const clean = normalizeMemoryText(rawText);
+    if (!clean) {
+      this.showToast('Type a short note first.', true);
+      return false;
+    }
+    if (!Array.isArray(this.settings.memories)) this.settings.memories = [];
+    if (this.settings.memories.some((m) => normalizeMemoryText(m?.text).toLowerCase() === clean.toLowerCase())) {
+      this.showToast('That note is already saved.');
+      return false;
+    }
+    if (this.settings.memories.length >= MAX_MEMORY_ITEMS) {
+      this.showToast(`You can save up to ${MAX_MEMORY_ITEMS} notes. Delete one to add another.`, true);
+      return false;
+    }
+    this.settings.memories.unshift({
+      id: `mem_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      text: clean,
+      createdAt: Date.now(),
+    });
+    this.renderMemoryModal();
+    await this.store.setKV('settings', this.settings);
+    this.showToast('Saved privately on your device.');
+    return true;
+  }
+
+  async deleteMemoryNote(memId) {
+    if (!Array.isArray(this.settings.memories)) return;
+    this.settings.memories = this.settings.memories.filter((m) => m.id !== memId);
+    this.renderMemoryModal();
+    await this.store.setKV('settings', this.settings);
+    this.showToast('Note removed.');
+  }
+
+  updateTempChatUI() {
+    const on = Boolean(this.tempChatMode);
+    const banner = $('temp-chat-banner');
+    if (banner) banner.hidden = !on;
+    ['btn-top-temp-chat', 'btn-temp-chat'].forEach((id) => {
+      const btn = $(id);
+      if (!btn) return;
+      btn.setAttribute('aria-pressed', String(on));
+      btn.classList.toggle('active', on);
+      const status = btn.querySelector('[data-temp-status]');
+      if (status) status.textContent = on ? 'On' : 'Not saved';
+    });
+  }
+
+  setTempChatMode(enabled) {
+    const on = Boolean(enabled);
+    this.closePopovers();
+    if (!on) {
+      this.tempChatMode = false;
+      this.tempThread = null;
+      this.updateTempChatUI();
+      this.updateThreadActionsBar();
+      return;
+    }
+    this.sharedPreview = null;
+    if ($('share-banner')) $('share-banner').hidden = true;
+    if (this.arenaMode) this.setArenaMode(false);
+    this.voice.stopSpeaking();
+    this.speakingMsgIdx = null;
+    this.tempChatMode = true;
+    this.tempThread = null;
+    this.activeThreadId = null;
+    this.localEngine.resetConversation();
+    $('welcome-view').hidden = false;
+    $('chat-messages').hidden = true;
+    $('chat-messages').innerHTML = '';
+    this.updateTempChatUI();
+    this.updateThreadActionsBar();
+    this.renderThreadList();
+    this.closeMobileSidebar();
+    this.pip.setState('idle', 'Temporary Chat on—this conversation will not be saved.');
+    this.showToast('Temporary Chat started — not saved to your history.');
+    $('chat-input')?.focus();
+  }
+
+  async saveTemporaryChat() {
+    if (!this.tempThread || !Array.isArray(this.tempThread.messages) || this.tempThread.messages.length === 0) {
+      this.showToast('Send a message first, then save this chat.');
+      return false;
+    }
+    const firstUser = this.tempThread.messages.find((m) => m.role === 'user')?.content || this.tempThread.title || '';
+    const saved = {
+      id: `th_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      title: this.tempThread.title || 'Saved Chat',
+      folder: this.tempThread.folder || inferThreadFolder(firstUser),
+      modelId: this.tempThread.modelId || this.settings.selectedModelId,
+      pinned: false,
+      createdAt: this.tempThread.createdAt || Date.now(),
+      updatedAt: Date.now(),
+      messages: JSON.parse(JSON.stringify(this.tempThread.messages)),
+    };
+    this.tempChatMode = false;
+    this.tempThread = null;
+    this.updateTempChatUI();
+    this.threads.unshift(saved);
+    this.activeThreadId = saved.id;
+    await this.store.saveThread(saved);
+    if (this.verve.ready) this.verve.indexThreads(this.threads);
+    this.renderThreadList();
+    this.updateThreadActionsBar();
+    this.renderMessages(saved);
+    this.showToast('Chat saved to your device history!');
+    return true;
+  }
+
+  endTemporaryChat() {
+    this.setTempChatMode(false);
+    this.startNewChat();
+    this.showToast('Temporary Chat ended — nothing was saved.');
+  }
+
   // ================= SIDEBAR & THREAD MANAGEMENT (0 ms Local-First) =================
 
   renderPlaybooks() {
@@ -330,32 +555,59 @@ class PipVerveApp {
     ).join('');
   }
 
+  renderFolderPills() {
+    const box = $('thread-folder-pills');
+    if (!box) return;
+    if (this.threads.length === 0) {
+      box.hidden = true;
+      box.innerHTML = '';
+      this.activeFolderFilter = 'all';
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML = THREAD_FOLDERS.map((f) => {
+      const active = this.activeFolderFilter === f.id;
+      return `<button type="button" class="folder-pill ${active ? 'active' : ''}" data-folder-filter="${escHtml(f.id)}" aria-pressed="${active}">${escHtml(f.label)}</button>`;
+    }).join('');
+  }
+
   renderThreadList() {
+    this.renderFolderPills();
     const listEl = $('thread-list');
-    const visible =
+    let visible =
       this.filteredThreadIds !== null
         ? this.filteredThreadIds.map((id) => this.threads.find((t) => t.id === id)).filter(Boolean)
         : this.threads;
 
+    if (this.activeFolderFilter && this.activeFolderFilter !== 'all') {
+      visible = visible.filter(
+        (t) => (t.folder || inferThreadFolder(t.title || t.messages?.[0]?.content || '')) === this.activeFolderFilter
+      );
+    }
+
     $('thread-count-label').textContent = String(visible.length);
 
     if (visible.length === 0) {
-      listEl.innerHTML = `<li class="thread-item" style="cursor:default;color:var(--text-muted);font-size:0.88rem;">
-        ${this.filteredThreadIds !== null ? 'No matching chats found.' : 'Your saved chats appear here.'}
-      </li>`;
+      const emptyMsg = this.filteredThreadIds !== null
+        ? 'No matching chats found.'
+        : this.activeFolderFilter !== 'all'
+          ? 'No chats in this topic yet.'
+          : 'Your saved chats appear here.';
+      listEl.innerHTML = `<li class="thread-item" style="cursor:default;color:var(--text-muted);font-size:0.88rem;">${emptyMsg}</li>`;
       return;
     }
 
     listEl.innerHTML = visible
       .map((th) => {
         const active = th.id === this.activeThreadId ? 'active' : '';
-        const safeTitle = (th.title || 'New Chat').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const safeTitle = escHtml(th.title || 'New Chat');
+        const safeId = escHtml(th.id);
         return `
-          <li class="thread-item ${active}" data-thread-id="${th.id}" tabindex="0" role="button">
+          <li class="thread-item ${active}" data-thread-id="${safeId}" tabindex="0" role="button">
             <span class="thread-title">${th.pinned ? '★ ' : ''}${safeTitle}</span>
             <span class="thread-actions">
-              <button type="button" class="thread-mini-btn ${th.pinned ? 'pinned' : ''}" data-pin-thread="${th.id}" title="${th.pinned ? 'Unpin' : 'Pin'}">★</button>
-              <button type="button" class="thread-mini-btn" data-del-thread="${th.id}" title="Delete chat">✕</button>
+              <button type="button" class="thread-mini-btn ${th.pinned ? 'pinned' : ''}" data-pin-thread="${safeId}" title="${th.pinned ? 'Unpin' : 'Pin'}">★</button>
+              <button type="button" class="thread-mini-btn" data-del-thread="${safeId}" title="Delete chat">✕</button>
             </span>
           </li>`;
       })
@@ -365,6 +617,11 @@ class PipVerveApp {
   openThread(threadId) {
     const th = this.threads.find((t) => t.id === threadId);
     if (!th) return;
+    if (this.tempChatMode) {
+      this.tempChatMode = false;
+      this.tempThread = null;
+      this.updateTempChatUI();
+    }
     this.sharedPreview = null;
     $('share-banner').hidden = true;
     if (this.arenaMode) this.setArenaMode(false);
@@ -380,6 +637,11 @@ class PipVerveApp {
   }
 
   startNewChat() {
+    if (this.tempChatMode) {
+      this.tempChatMode = false;
+      this.tempThread = null;
+      this.updateTempChatUI();
+    }
     this.sharedPreview = null;
     $('share-banner').hidden = true;
     if (this.arenaMode) this.setArenaMode(false);
@@ -397,16 +659,66 @@ class PipVerveApp {
     $('chat-input').focus();
   }
 
+  startThreadRename() {
+    const th = this.getActiveThread();
+    const form = $('thread-rename-form');
+    const titleEl = $('thread-bar-title');
+    const input = $('thread-rename-input');
+    if (!th || this.tempChatMode || !form || !titleEl || !input) return;
+    titleEl.hidden = true;
+    form.hidden = false;
+    input.value = th.title || '';
+    input.focus();
+    input.select();
+  }
+
+  cancelThreadRename() {
+    const form = $('thread-rename-form');
+    const titleEl = $('thread-bar-title');
+    if (form) form.hidden = true;
+    if (titleEl) titleEl.hidden = false;
+  }
+
+  async commitThreadRename() {
+    const th = this.getActiveThread();
+    const input = $('thread-rename-input');
+    if (!th || this.tempChatMode || !input) return;
+    const clean = input.value.replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!clean) {
+      this.showToast('Chat name cannot be empty.', true);
+      input.focus();
+      return;
+    }
+    th.title = clean;
+    this.cancelThreadRename();
+    if ($('thread-bar-title')) $('thread-bar-title').textContent = clean;
+    this.renderThreadList();
+    await this.store.saveThread(th);
+    if (this.verve.ready) this.verve.indexThreads(this.threads);
+    const barStatus = $('thread-bar-status');
+    if (barStatus) {
+      barStatus.textContent = 'Renamed ✓';
+      setTimeout(() => { if (barStatus.textContent === 'Renamed ✓') barStatus.textContent = ''; }, 2000);
+    }
+  }
+
   updateThreadActionsBar() {
     const bar = $('thread-actions-bar');
     if (!bar) return;
+    this.cancelThreadRename();
     const th = this.getActiveThread();
-    if (!th || this.arenaMode || this.sharedPreview) {
+    if (!th || this.arenaMode || this.sharedPreview || this.tempChatMode) {
       bar.hidden = true;
       return;
     }
     bar.hidden = false;
     $('thread-bar-title').textContent = th.title || 'Conversation';
+    const sel = $('thread-folder-select');
+    if (sel) {
+      const allowed = new Set(['general', 'bills', 'health', 'recipes', 'work']);
+      const curFolder = allowed.has(th.folder) ? th.folder : 'general';
+      sel.value = curFolder;
+    }
   }
 
   loadShareHash(hashStr) {
@@ -442,9 +754,11 @@ class PipVerveApp {
     if (!this.sharedPreview) return;
     const src = this.sharedPreview;
     const id = `th_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const firstUserText = src.messages.find((m) => m.role === 'user')?.content || src.title || '';
     const forked = {
       id,
       title: `${src.title || 'Shared Thread'} (fork)`,
+      folder: inferThreadFolder(firstUserText),
       modelId: this.settings.selectedModelId,
       pinned: false,
       createdAt: Date.now(),
@@ -482,6 +796,10 @@ class PipVerveApp {
   }
 
   async branchThreadAt(idx) {
+    if (this.tempChatMode) {
+      this.showToast('Click "Save This Chat" first to branch a temporary chat.');
+      return;
+    }
     const th = this.getActiveThread();
     if (!th || !Array.isArray(th.messages) || idx < 0 || idx >= th.messages.length) return;
     const clonedMsgs = JSON.parse(JSON.stringify(th.messages.slice(0, idx + 1)));
@@ -490,6 +808,7 @@ class PipVerveApp {
     const branch = {
       id: branchId,
       title: `${baseTitle} (branch)`,
+      folder: th.folder || inferThreadFolder(th.title || th.messages?.[0]?.content || ''),
       modelId: th.modelId || this.settings.selectedModelId,
       pinned: false,
       createdAt: Date.now(),
@@ -524,7 +843,7 @@ class PipVerveApp {
       ? th.messages[userIdx].attachments
       : [];
     th.messages = th.messages.slice(0, userIdx);
-    await this.store.saveThread(th);
+    if (!this.tempChatMode) await this.store.saveThread(th);
     if (savedAtts.length > 0) {
       this.pendingAttachments = savedAtts.slice();
       this.renderAttachmentChips();
@@ -604,7 +923,7 @@ class PipVerveApp {
     }
     const savedAtts = Array.isArray(th.messages[idx].attachments) ? th.messages[idx].attachments : [];
     th.messages = th.messages.slice(0, idx);
-    await this.store.saveThread(th);
+    if (!this.tempChatMode) await this.store.saveThread(th);
     if (savedAtts.length > 0) {
       this.pendingAttachments = savedAtts.slice();
       this.renderAttachmentChips();
@@ -613,10 +932,31 @@ class PipVerveApp {
   }
 
   getActiveThread() {
+    if (this.tempChatMode) return this.tempThread;
     return this.threads.find((t) => t.id === this.activeThreadId) || null;
   }
 
   async ensureActiveThread(firstMessageText) {
+    if (this.tempChatMode) {
+      if (!this.tempThread) {
+        const cleanTitle = firstMessageText.replace(/\s+/g, ' ').trim().slice(0, 52) || 'Temporary Chat';
+        this.tempThread = {
+          id: `temp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          title: cleanTitle,
+          folder: inferThreadFolder(firstMessageText),
+          modelId: this.settings.selectedModelId,
+          pinned: false,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          messages: [],
+          temporary: true,
+        };
+      }
+      $('welcome-view').hidden = true;
+      $('chat-messages').hidden = false;
+      this.updateThreadActionsBar();
+      return this.tempThread;
+    }
     let th = this.getActiveThread();
     if (th) return th;
     const id = `th_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -624,6 +964,7 @@ class PipVerveApp {
     th = {
       id,
       title: cleanTitle,
+      folder: inferThreadFolder(firstMessageText),
       modelId: this.settings.selectedModelId,
       pinned: false,
       createdAt: Date.now(),
@@ -644,13 +985,23 @@ class PipVerveApp {
   renderMessages(thread, { readOnly = false } = {}) {
     const wrap = $('chat-messages');
     wrap.innerHTML = '';
-    for (let i = 0; i < thread.messages.length; i++) {
-      wrap.appendChild(this._createMessageEl(thread.messages[i], i, { readOnly }));
+    const msgs = Array.isArray(thread?.messages) ? thread.messages : [];
+    const lastIdx = msgs.length - 1;
+    let lastUserPrompt = thread?.title || '';
+    for (let i = 0; i < msgs.length; i++) {
+      if (msgs[i].role === 'user') lastUserPrompt = msgs[i].content || '';
+      const isLastAssistant =
+        !readOnly &&
+        i === lastIdx &&
+        msgs[i].role === 'assistant' &&
+        Boolean(String(msgs[i].content || '').trim()) &&
+        msgs[i].metaText !== 'Error';
+      wrap.appendChild(this._createMessageEl(msgs[i], i, { readOnly, isLastAssistant, prevUserPrompt: lastUserPrompt }));
     }
     this._scrollToBottom();
   }
 
-  _createMessageEl(msg, idx, { readOnly = false } = {}) {
+  _createMessageEl(msg, idx, { readOnly = false, isLastAssistant = false, prevUserPrompt = '' } = {}) {
     const row = document.createElement('div');
     row.className = `msg-row ${msg.role}`;
     row.dataset.msgIndex = String(idx);
@@ -731,6 +1082,27 @@ class PipVerveApp {
           <button type="button" class="msg-act-btn" data-log-msg-save="50">Saved $50!</button>
         </span>`;
       bubble.appendChild(meta);
+
+      if (isLastAssistant) {
+        const chips = generateFollowUpSuggestions({
+          userPrompt: prevUserPrompt,
+          assistantText: msg.content || '',
+        });
+        if (Array.isArray(chips) && chips.length > 0) {
+          const fRow = document.createElement('div');
+          fRow.className = 'followup-chips-row';
+          fRow.setAttribute('role', 'group');
+          fRow.setAttribute('aria-label', 'Suggested follow-up steps');
+          fRow.innerHTML = chips
+            .map((c) => {
+              const act = c.action === 'arena' ? 'arena' : 'send';
+              const prm = c.prompt || prevUserPrompt || '';
+              return `<button type="button" class="followup-chip" data-followup-action="${act}" data-followup-prompt="${escHtml(prm)}">${escHtml(c.label)}</button>`;
+            })
+            .join('');
+          bubble.appendChild(fRow);
+        }
+      }
     }
 
     row.appendChild(bubble);
@@ -1024,13 +1396,17 @@ class PipVerveApp {
 
   getEffectiveSystemPrompt(model) {
     const presetKey = this.settings.systemPreset || 'balanced';
+    let base = '';
     if (presetKey === 'custom') {
       const custom = (this.settings.customSystemPrompt || '').trim();
-      if (custom) return custom;
+      if (custom) base = custom;
     }
-    const preset = SYSTEM_PRESETS[presetKey];
-    if (preset && preset.prompt) return preset.prompt;
-    return model?.defaultSystem || PIP_DEFAULT_SYSTEM;
+    if (!base) {
+      const preset = SYSTEM_PRESETS[presetKey];
+      base = (preset && preset.prompt) ? preset.prompt : (model?.defaultSystem || PIP_DEFAULT_SYSTEM);
+    }
+    const memBlock = buildMemorySystemBlock(this.settings.memories, this.settings.memoryEnabled !== false);
+    return memBlock ? `${base}${memBlock}` : base;
   }
 
   updatePowerStripUI() {
@@ -1128,6 +1504,7 @@ class PipVerveApp {
     const scroll = $('chat-scroll');
     if (view) view.hidden = !this.arenaMode;
     if (scroll) scroll.hidden = this.arenaMode;
+    if ($('temp-chat-banner')) $('temp-chat-banner').hidden = !this.tempChatMode || this.arenaMode;
     document.querySelectorAll('[data-toggle-arena]').forEach((btn) => {
       btn.setAttribute('aria-pressed', String(this.arenaMode));
       btn.classList.toggle('active', this.arenaMode);
@@ -1154,6 +1531,8 @@ class PipVerveApp {
       getThreads: () => this.threads,
       getActions: () => [
         { id: 'new-chat', label: 'New Conversation', description: 'Start a fresh local-first thread', keywords: 'clear reset' },
+        { id: 'open-memory', label: 'Open My Memory', description: 'Save personal notes & preferences privately on this device', keywords: 'memory preferences remember notes profile' },
+        { id: 'toggle-temp-chat', label: this.tempChatMode ? 'End Temporary Chat' : 'Start Temporary Chat', description: 'Private off-record chat that is not saved to history', keywords: 'temporary private incognito off record' },
         { id: 'toggle-arena', label: this.arenaMode ? 'Exit Arena Compare' : 'Toggle Arena Compare', description: 'Pit two models side-by-side with win-rate leaderboard', keywords: 'compare versus battle' },
         { id: 'toggle-studio', label: this.studioOpen ? 'Close Code Studio' : 'Toggle Code Studio', description: 'Open isolated split-pane IDE & Web Worker sandbox', keywords: 'ide code preview tests' },
         { id: 'toggle-web', label: this.settings.webSearchEnabled ? 'Disable Web Search' : 'Enable Web Search', description: 'Toggle live Wikipedia REST context & OpenRouter :online', keywords: 'search online internet' },
@@ -1189,6 +1568,11 @@ class PipVerveApp {
     this.onboarding.record('used_command_palette', { actionId });
     switch (actionId) {
       case 'new-chat': this.startNewChat(); break;
+      case 'open-memory': this.renderMemoryModal(); this.openModal('modal-memory'); break;
+      case 'toggle-temp-chat':
+        if (this.tempChatMode) this.endTemporaryChat();
+        else this.setTempChatMode(true);
+        break;
       case 'toggle-arena': this.setArenaMode(!this.arenaMode); break;
       case 'toggle-studio': this.setStudioOpen(!this.studioOpen); break;
       case 'toggle-web': await this.toggleWebSearch(); break;
@@ -1283,6 +1667,31 @@ class PipVerveApp {
     for (const th of backup.threads) {
       await this.store.saveThread(th);
     }
+    let settingsUpdated = false;
+    if (backup.settings && typeof backup.settings === 'object') {
+      if (Array.isArray(backup.settings.memories)) {
+        this.settings.memories = backup.settings.memories
+          .map((m) => ({
+            id: String(m.id || ''),
+            text: normalizeMemoryText(m.text),
+            createdAt: Number(m.createdAt) || Date.now(),
+          }))
+          .filter((m) => m.text);
+        settingsUpdated = true;
+      }
+      if (typeof backup.settings.memoryEnabled === 'boolean') {
+        this.settings.memoryEnabled = backup.settings.memoryEnabled;
+        settingsUpdated = true;
+      }
+      if (typeof backup.settings.textSize === 'string' && TEXT_SIZE_MODES.some((t) => t.id === backup.settings.textSize)) {
+        await this.applyTextSize(backup.settings.textSize, { persist: false });
+        settingsUpdated = true;
+      }
+    }
+    if (settingsUpdated) {
+      await this.store.setKV('settings', this.settings);
+      this.renderMemoryModal();
+    }
     if (summary?.hasWorkspace && backup.workspaceFiles) {
       this.workspace.pushSnapshot('Before JSON backup restore');
       this.workspace.files = { ...this.workspace.files, ...backup.workspaceFiles };
@@ -1302,7 +1711,7 @@ class PipVerveApp {
     if ($('search-timing')) $('search-timing').textContent = '';
     await this.refreshThreads();
     this.showToast(
-      `Restored ${summary.threadCount} thread(s)${summary.hasWorkspace ? ' + workspace' : ''} locally!`
+      `Restored ${summary.threadCount} thread(s)${summary.memoryCount ? ` + ${summary.memoryCount} note(s)` : ''}${summary.hasWorkspace ? ' + workspace' : ''} locally!`
     );
     return true;
   }
@@ -1740,7 +2149,7 @@ class PipVerveApp {
       ts: Date.now(),
     };
     thread.messages.push(asstMsg);
-    await this.store.saveThread(thread);
+    if (!this.tempChatMode) await this.store.saveThread(thread);
 
     this.renderMessages(thread);
     const asstIdx = thread.messages.length - 1;
@@ -1774,6 +2183,7 @@ class PipVerveApp {
       if (this.agentMode) {
         if (!this.studioOpen) this.setStudioOpen(true);
         let lastMeta = `${model.name} · Code Builder`;
+        const memSuffix = buildMemorySystemBlock(this.settings.memories, this.settings.memoryEnabled !== false);
         const agentRes = await runCodingAgentLoop({
           userGoal: text,
           historyMessages: history.slice(0, -1),
@@ -1781,10 +2191,11 @@ class PipVerveApp {
           verve: this.verve,
           maxSteps: 5,
           callModel: async (loopMsgs, sysPrompt, onStream) => {
+            const withMem = memSuffix ? `${sysPrompt}${memSuffix}` : sysPrompt;
             const out = await this._callUnifiedModel(
               model,
               loopMsgs,
-              webContext ? `${sysPrompt}\n\n${webContext}` : sysPrompt,
+              webContext ? `${withMem}\n\n${webContext}` : withMem,
               onStream,
               teleEl,
               { webSearchOnline: Boolean(this.settings.webSearchEnabled), fallbackModels: fallbackCloudModels }
@@ -1831,8 +2242,10 @@ class PipVerveApp {
         asstMsg.metaText = res.metaText;
       }
 
-      await this.store.saveThread(thread);
-      if (this.verve.ready) this.verve.indexThreads(this.threads);
+      if (!this.tempChatMode) {
+        await this.store.saveThread(thread);
+        if (this.verve.ready) this.verve.indexThreads(this.threads);
+      }
       this.renderMessages(thread);
       this.pip.setState('celebrating', 'Done! Ask a follow-up anytime or copy this answer.');
       setTimeout(() => {
@@ -1845,7 +2258,7 @@ class PipVerveApp {
       asstMsg.metaText = err.name === 'AbortError' ? 'Stopped' : 'Error';
       contentEl.innerHTML = this.verve.renderMarkdown(asstMsg.content);
       teleEl.textContent = asstMsg.metaText;
-      await this.store.saveThread(thread);
+      if (!this.tempChatMode) await this.store.saveThread(thread);
       this.pip.setState('idle', 'Ran into a quick bump — ready when you are.');
     } finally {
       this.isBusy = false;
@@ -2150,6 +2563,16 @@ class PipVerveApp {
       this.renderThreadList();
     });
 
+    // V3.2: Sidebar topic folder filter pills
+    if ($('thread-folder-pills')) {
+      $('thread-folder-pills').addEventListener('click', (e) => {
+        const pill = e.target.closest('[data-folder-filter]');
+        if (!pill) return;
+        this.activeFolderFilter = pill.dataset.folderFilter || 'all';
+        this.renderThreadList();
+      });
+    }
+
     // Thread list clicks (open / pin / delete)
     $('thread-list').addEventListener('click', async (e) => {
       const pinBtn = e.target.closest('[data-pin-thread]');
@@ -2189,6 +2612,105 @@ class PipVerveApp {
     $('btn-open-verve').addEventListener('click', () => { this.renderVerveLabModal(); this.openModal('modal-verve'); });
     $('btn-top-verve').addEventListener('click', () => { this.renderVerveLabModal(); this.openModal('modal-verve'); });
     $('btn-composer-playbooks').addEventListener('click', () => { this.closePopovers(); this.startNewChat(); });
+
+    // V3.2: Personal Memory modal & controls
+    ['btn-open-memory', 'btn-open-memory-side'].forEach((id) => {
+      if ($(id)) {
+        $(id).addEventListener('click', () => {
+          this.renderMemoryModal();
+          this.openModal('modal-memory');
+          $('memory-input')?.focus();
+        });
+      }
+    });
+    if ($('chk-memory-enabled')) {
+      $('chk-memory-enabled').addEventListener('change', async (e) => {
+        this.settings.memoryEnabled = Boolean(e.target.checked);
+        await this.store.setKV('settings', this.settings);
+        this.showToast(this.settings.memoryEnabled ? 'Saved notes will guide your answers.' : 'Saved notes paused.');
+      });
+    }
+    const submitMemoryInput = async () => {
+      const inp = $('memory-input');
+      if (!inp) return;
+      const ok = await this.addMemoryNote(inp.value);
+      if (ok) inp.value = '';
+      inp.focus();
+    };
+    if ($('btn-add-memory')) $('btn-add-memory').addEventListener('click', submitMemoryInput);
+    if ($('memory-input')) {
+      $('memory-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitMemoryInput();
+        }
+      });
+    }
+    if ($('memory-starters')) {
+      $('memory-starters').addEventListener('click', async (e) => {
+        const chip = e.target.closest('[data-memory-starter]');
+        if (chip) await this.addMemoryNote(chip.dataset.memoryStarter);
+      });
+    }
+    if ($('memory-list')) {
+      $('memory-list').addEventListener('click', async (e) => {
+        const del = e.target.closest('[data-del-memory]');
+        if (del) await this.deleteMemoryNote(del.dataset.delMemory);
+      });
+    }
+
+    // V3.2: Comfort Text Size segmented controls (A · A+ · A++)
+    document.querySelectorAll('[data-text-size-opt]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await this.applyTextSize(btn.dataset.textSizeOpt);
+      });
+    });
+
+    // V3.2: Private Temporary Chat controls
+    ['btn-top-temp-chat', 'btn-temp-chat'].forEach((id) => {
+      if ($(id)) {
+        $(id).addEventListener('click', () => {
+          if (this.tempChatMode) this.endTemporaryChat();
+          else this.setTempChatMode(true);
+        });
+      }
+    });
+    if ($('btn-save-temp-chat')) $('btn-save-temp-chat').addEventListener('click', () => this.saveTemporaryChat());
+    if ($('btn-end-temp-chat')) $('btn-end-temp-chat').addEventListener('click', () => this.endTemporaryChat());
+
+    // V3.2: Active thread topic folder selector & inline rename
+    if ($('thread-folder-select')) {
+      $('thread-folder-select').addEventListener('change', async (e) => {
+        const th = this.getActiveThread();
+        if (!th || this.tempChatMode) return;
+        const allowed = new Set(['general', 'bills', 'health', 'recipes', 'work']);
+        th.folder = allowed.has(e.target.value) ? e.target.value : 'general';
+        this.renderThreadList();
+        await this.store.saveThread(th);
+        const barStatus = $('thread-bar-status');
+        if (barStatus) {
+          barStatus.textContent = 'Topic saved ✓';
+          setTimeout(() => { if (barStatus.textContent === 'Topic saved ✓') barStatus.textContent = ''; }, 1800);
+        }
+      });
+    }
+    if ($('btn-rename-thread')) $('btn-rename-thread').addEventListener('click', () => this.startThreadRename());
+    if ($('btn-cancel-rename')) $('btn-cancel-rename').addEventListener('click', () => this.cancelThreadRename());
+    if ($('thread-rename-form')) {
+      $('thread-rename-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await this.commitThreadRename();
+      });
+    }
+    if ($('thread-rename-input')) {
+      $('thread-rename-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          this.cancelThreadRename();
+        }
+      });
+    }
 
     // Theme toggle
     $('btn-toggle-theme').addEventListener('click', async () => {
@@ -2730,8 +3252,27 @@ class PipVerveApp {
       setTimeout(() => { $('byok-saved-msg').textContent = ''; }, 3000);
     });
 
-    // Message actions (Artifacts, Send to Studio, Copy code, Edit & Resend, Branch, Retry, Read Aloud, Log savings!)
+    // Message actions (Follow-ups, Artifacts, Send to Studio, Copy code, Edit & Resend, Branch, Retry, Read Aloud, Log savings!)
     $('chat-messages').addEventListener('click', async (e) => {
+      const followBtn = e.target.closest('.followup-chip[data-followup-action]');
+      if (followBtn) {
+        const action = followBtn.dataset.followupAction;
+        const prompt = (followBtn.dataset.followupPrompt || '').trim();
+        if (action === 'arena') {
+          this.setArenaMode(true);
+          const inp = $('chat-input');
+          if (inp) {
+            inp.value = prompt;
+            inp.style.height = 'auto';
+            inp.style.height = `${Math.min(180, inp.scrollHeight)}px`;
+            inp.focus();
+          }
+          this.showToast('Ready to compare! Pick two AIs above and press Send.');
+        } else if (prompt) {
+          await this.handleSend(prompt);
+        }
+        return;
+      }
       if (await this._handleCodeBlockAction(e)) return;
       const editBtn = e.target.closest('[data-edit-msg]');
       if (editBtn) {
