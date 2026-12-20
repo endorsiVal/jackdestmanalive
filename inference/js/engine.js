@@ -68,13 +68,37 @@ export class LocalInferenceEngine {
       if (onProgress) onProgress({ phase: 'cache', loaded: file.size, total: file.size, cached: true });
     } else if (modelInfo) {
       this.modelMeta = modelInfo;
-      this.source = await GGUFSource.fromURL(
-        modelInfo.url,
-        modelInfo.id,
-        modelInfo.sizeBytes,
-        onProgress,
-        signal
-      );
+      if (modelInfo.manifestUrl) {
+        try {
+          this.source = await GGUFSource.fromManifest(
+            modelInfo.manifestUrl,
+            modelInfo.id,
+            modelInfo.sizeBytes,
+            onProgress,
+            signal
+          );
+        } catch (manifestErr) {
+          if (modelInfo.url && !(signal && signal.aborted)) {
+            this.source = await GGUFSource.fromURL(
+              modelInfo.url,
+              modelInfo.id,
+              modelInfo.sizeBytes,
+              onProgress,
+              signal
+            );
+          } else {
+            throw manifestErr;
+          }
+        }
+      } else {
+        this.source = await GGUFSource.fromURL(
+          modelInfo.url,
+          modelInfo.id,
+          modelInfo.sizeBytes,
+          onProgress,
+          signal
+        );
+      }
     } else {
       throw new Error('Either modelInfo or file must be provided');
     }

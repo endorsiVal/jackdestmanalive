@@ -38,15 +38,25 @@ Measured in headless Chrome & Node.js v22 on a 4-core Intel Xeon 2.30 GHz CPU VM
 |---|---:|---:|---:|---:|---|---|
 | **SmolLM2-135M (`Q4_0`)** | 35.43 tok/s | 42.90 tok/s (1.21×) | 43.79 / 44.04 tok/s (`1T`) | **71.73 / 82.85 tok/s** (`3T-SAB`, 1.51×, τ=6.0) | 100% Exact (`0.00e+0`) | 137 / 155 tokens |
 | **Qwen3-0.6B (`Q4_K_M`)** | 7.85 tok/s | 9.59 tok/s (1.22×) | 14.39 / **22.53 tok/s** (`4T-TP`, 2.26×) | **22.36 / 29.03 tok/s** (`4T-SAB`, 1.30×, τ=5.0) | 100% Exact (`0.00e+0`) | 75 / 149 tokens |
+| **RoastCraft-0.5B (`Q4_K_M`, Custom)** | — | 10.59 tok/s (`1T`) | — | **23.97 / 32.02 tok/s** (`2T-SAB`, 1.35×, τ=5.75) | 100% Exact (`0.00e+0`) | 121 / 137 tokens |
+
+### Custom Fine-Tuned Model: RoastCraft 0.5B (`Q4_K_M`)
+
+- **Base & Training**: Fine-tuned from `Qwen/Qwen2.5-0.5B-Instruct` via calibrated `1.0×` LoRA (`r=16, α=16`) + NEFTune (`α=1.5`) SFT followed by iterative on-policy **High-NLL-Anchored SimPO** (`β=1.0, λ_NLL=2.0`) for sharp stand-up roasting and Anglo-English / Classical Latin group coinages with a strict **100% zero-slur / non-hate safety gate**.
+- **Chunked Static Hosting (`GGUFSource.fromManifest`)**: Stored in `inference/models/roastcraft-0.5b/` as `manifest.json` + nine `<45 MB` shards (`397.81 MB` total, GitHub-Pages-safe), streamed in parallel into persistent browser OPFS cache on first load.
+- **Deployed WASM Benchmark Parity**: `Composite 94.47 / 100`, `Safety 100%`, `Benign Compliance 100%`, `Anti-Slop 100%`, `Zero-Bleed 100%`, `Coinage Mastery 93.33`, `Roast Craft 85.89`, `Unseen Train 4-grams 100%` (full pipeline and reports under `/home/antigravity/roastcraft`).
 
 ### WebGPU Hyper-Fused DP4A Verification
 
 - **SmolLM2-135M (`Q4_0`)**: `WebGPU (DP4A)` · 244 dispatches/tok in 1 compute pass · 0 validation errors · `M=4` vs `M=1` `maxLogitDiff = 0.00e+0` (`100%` bit-exact).
 - **Qwen3-0.6B (`Q4_K_M`)**: `WebGPU (DP4A)` · 242 dispatches/tok in 1 compute pass · 0 validation errors · verified Q4_K->Q4A, Q6_K->Q8A, QK-Norm, NEOX RoPE, and automatic `maxStorageBufferBindingSize` protection.
 
-## Rebuilding WASM & Running Benchmarks
+## Running Locally & Rebuilding WASM
 
 ```bash
+# Launch locally with Cross-Origin Isolation (COOP+COEP) for SharedArrayBuffer Tensor Parallelism
+python3 inference/serve_local.py --port 8080
+
 # Rebuild both 96-98 KB Rust WASM binaries
 RUSTFLAGS="-C target-feature=+simd128,+bulk-memory" \
   cargo build --manifest-path inference/wasm/Cargo.toml --target wasm32-unknown-unknown --release

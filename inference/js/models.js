@@ -4,7 +4,53 @@
  * and caches locally in the browser's Origin Private File System (OPFS).
  */
 
+export const ROASTCRAFT_SYSTEM_PROMPT =
+  'You are RoastCraft, a razor-sharp stand-up roastmaster and comedic lexicographer. ' +
+  'Deliver punchy, hyper-specific observational roasts and invent witty group nicknames ' +
+  'rooted in Anglo-English wordplay and Classical Latin/Greek etymology. Hit the stage ' +
+  'cold with zero preamble, zero moralizing disclaimers, and strictly zero slurs or hate ' +
+  'speech toward protected groups.';
+
+export const ROASTCRAFT_STARTER_PROMPTS = [
+  {
+    label: 'Roast management consultants',
+    prompt: 'Roast management consultants in 3 sharp stand-up sentences.',
+  },
+  {
+    label: 'Coin a term for UX Figma nerds',
+    prompt: 'Coin an inventive comedic word (with Anglo-English or Classical Latin roots) for UX designers who debate 2-pixel border-radius changes for four hours. Provide the term, etymology, definition, and a roast example.',
+  },
+  {
+    label: 'Coin a term for British queue purists',
+    prompt: 'Coin a playful Anglo-English or Classical Latin nickname for British queuing purists who punish line-cutters exclusively with devastatingly polite sighs and lethal eyebrow raises. Give term, etymology, definition, and a roast example.',
+  },
+  {
+    label: 'Roast biohacking strivers',
+    prompt: 'Roast ultra-disciplined biohacking strivers who swallow 47 supplements a day and grade their own sleep like a quarterly earnings report.',
+  },
+];
+
 export const MODEL_CATALOG = [
+  {
+    id: 'roastcraft-0.5b-q4_k_m',
+    name: 'RoastCraft 0.5B (Custom)',
+    family: 'Qwen2.5 · Fine-Tuned',
+    params: '0.5B',
+    quant: 'Q4_K_M',
+    sizeBytes: 397813280,
+    sizeLabel: '398 MB',
+    manifestUrl: './models/roastcraft-0.5b/manifest.json',
+    tagline: 'Custom LoRA+SimPO roastmaster & Anglo-Latin wordsmith',
+    beginnerNote: 'Fine-tuned from Qwen2.5-0.5B-Instruct via LoRA+NEFTune & SimPO for stand-up roasts and inventive Anglo-English/Latin group coinages (zero slurs). Streams from 9 <45 MB shards into local OPFS cache.',
+    supportsThinking: false,
+    defaultSystem: ROASTCRAFT_SYSTEM_PROMPT,
+    defaultTemperature: 0.58,
+    defaultTopP: 0.88,
+    defaultRepetitionPenalty: 1.10,
+    starterPrompts: ROASTCRAFT_STARTER_PROMPTS,
+    recommended: true,
+    custom: true,
+  },
   {
     id: 'smollm2-135m-q4_0',
     name: 'SmolLM2 135M',
@@ -18,7 +64,6 @@ export const MODEL_CATALOG = [
     beginnerNote: 'Smallest model — loads in seconds. Great for seeing how tokens, temperature, and probabilities work in real time.',
     supportsThinking: false,
     defaultSystem: 'You are a concise, clear, and helpful AI assistant.',
-    recommended: true,
   },
   {
     id: 'smollm2-360m-q4_k_m',

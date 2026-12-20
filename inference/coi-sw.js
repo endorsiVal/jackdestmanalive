@@ -15,8 +15,9 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.cache === 'only-if-cached' && req.mode !== 'same-origin') return;
   const url = new URL(req.url);
-  // Only intercept same-origin requests so third-party Hugging Face streaming bypasses SW overhead completely!
+  // Only intercept same-origin HTML/JS/WASM requests; bypass SW overhead for third-party hosts and binary model shards!
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('.bin') || url.pathname.endsWith('.gguf')) return;
 
   event.respondWith(
     fetch(req).then((response) => {

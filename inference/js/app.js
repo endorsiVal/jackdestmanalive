@@ -138,9 +138,40 @@ function renderModelSelect() {
   els.modelSelect.value = state.localFile && prev === '__local__' ? '__local__' : prev;
 }
 
+let userEditedSystemPrompt = false;
+
+function applyModelDefaults(modelInfo) {
+  if (!modelInfo) return;
+  if (!userEditedSystemPrompt && modelInfo.defaultSystem !== undefined) {
+    state.params.systemPrompt = modelInfo.defaultSystem;
+    if (els.paramSystem) els.paramSystem.value = modelInfo.defaultSystem;
+  }
+  if (modelInfo.defaultTemperature !== undefined) {
+    state.params.temperature = modelInfo.defaultTemperature;
+    if (els.paramTemp) els.paramTemp.value = String(modelInfo.defaultTemperature);
+    if (els.valTemp) els.valTemp.textContent = modelInfo.defaultTemperature.toFixed(2);
+  }
+  if (modelInfo.defaultTopP !== undefined) {
+    state.params.topP = modelInfo.defaultTopP;
+    if (els.paramTopp) els.paramTopp.value = String(modelInfo.defaultTopP);
+    if (els.valTopp) els.valTopp.textContent = modelInfo.defaultTopP.toFixed(2);
+  }
+  if (modelInfo.defaultRepetitionPenalty !== undefined) {
+    state.params.repetitionPenalty = modelInfo.defaultRepetitionPenalty;
+    if (els.paramRep) els.paramRep.value = String(modelInfo.defaultRepetitionPenalty);
+    if (els.valRep) els.valRep.textContent = modelInfo.defaultRepetitionPenalty.toFixed(2);
+  }
+  if (els.thinkingSection) {
+    els.thinkingSection.hidden = !modelInfo.supportsThinking;
+  }
+  renderStarters();
+}
+
 function renderStarters() {
   els.starterList.innerHTML = '';
-  for (const s of STARTER_PROMPTS) {
+  const activeModel = state.selectedModelId !== '__local__' ? getModelById(state.selectedModelId) : null;
+  const starters = (activeModel && activeModel.starterPrompts) ? activeModel.starterPrompts : STARTER_PROMPTS;
+  for (const s of starters) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'starter-btn';
@@ -691,7 +722,9 @@ function wireEvents() {
     state.selectedModelId = val;
     if (val !== '__local__') {
       const m = getModelById(val);
-      els.thinkingSection.hidden = !m.supportsThinking;
+      applyModelDefaults(m);
+    } else {
+      renderStarters();
     }
   });
 
@@ -742,6 +775,7 @@ function wireEvents() {
     state.params.backend = els.paramBackend.value;
   });
   els.paramSystem.addEventListener('input', () => {
+    userEditedSystemPrompt = true;
     state.params.systemPrompt = els.paramSystem.value;
   });
   els.btnClearCache.addEventListener('click', async () => {
@@ -790,8 +824,7 @@ window.__INFERENCE__ = { engine, state, ensureModelLoaded, runBenchmarkUI };
 // Boot
 initTheme();
 renderModelSelect();
-renderStarters();
+applyModelDefaults(MODEL_CATALOG[0]);
 wireEvents();
 refreshCacheState();
 initHardwareHint();
-els.thinkingSection.hidden = !MODEL_CATALOG[0].supportsThinking;

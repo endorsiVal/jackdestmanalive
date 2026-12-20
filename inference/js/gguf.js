@@ -981,6 +981,170 @@ export class GGUFSource {
     return GGUFSource.fromBuffer(merged);
   }
 
+  /**
+   * Opens a chunked GGUF manifest (`manifest.json` + `<50 MB` `part-XX.bin` shards),
+   * enabling GitHub-Pages-safe & local static hosting without exceeding 100 MB file limits.
+   * Reassembles streams directly into persistent OPFS cache (with in-memory fallback).
+   */
+  static async fromManifest(manifestUrl, cacheKey, expectedSize, onProgress, signal) {
+    const safeName = `${cacheKey.replace(/[^a-zA-Z0-9._-]/g, '_')}.gguf`;
+    const resolvedManifestUrl = new URL(manifestUrl, typeof location !== 'undefined' ? location.href : 'http://localhost/');
+    const baseDirUrl = new URL('./', resolvedManifestUrl);
+
+    // 1. Check OPFS cache first when expectedSize is known
+    if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.getDirectory && expectedSize) {
+      try {
+        const root = await navigator.storage.getDirectory();
+        const dir = await root.getDirectoryHandle('inference-models', { create: true });
+        const fh = await dir.getFileHandle(safeName);
+        const file = await fh.getFile();
+        if (file.size === expectedSize) {
+          if (onProgress) onProgress({ phase: 'cache', loaded: file.size, total: file.size, cached: true });
+          return new GGUFSource({ type: 'file', file, cacheKey, totalSize: file.size });
+        }
+      } catch {
+        // Not cached yet
+      }
+    }
+
+    const mResp = await fetch(resolvedManifestUrl.href, { signal });
+    if (!mResp.ok) {
+      throw new Error(`Could not fetch model manifest (${resolvedManifestUrl.pathname}: HTTP ${mResp.status})`);
+    }
+    const manifest = await mResp.json();
+    const parts = manifest.parts || [];
+    const totalSize = manifest.totalBytes || parts.reduce((acc, p) => acc + p.size, 0);
+    if (!parts.length || !totalSize) {
+      throw new Error('Invalid chunked GGUF manifest: missing parts or totalBytes');
+    }
+
+    // Re-check OPFS with exact manifest.totalBytes
+    if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.getDirectory) {
+      try {
+        const root = await navigator.storage.getDirectory();
+        const dir = await root.getDirectoryHandle('inference-models', { create: true });
+        try {
+          const fh = await dir.getFileHandle(safeName);
+          const file = await fh.getFile();
+          if (file.size === totalSize) {
+            if (onProgress) onProgress({ phase: 'cache', loaded: file.size, total: file.size, cached: true });
+            return new GGUFSource({ type: 'file', file, cacheKey, totalSize: file.size });
+          }
+        } catch {
+          // Not cached
+        }
+
+        const fh = await dir.getFileHandle(`${safeName}.part`, { create: true });
+        const writable = await fh.createWritable();
+        const CONCURRENCY = Math.min(3, parts.length);
+        let nextPart = 0;
+        let totalLoaded = 0;
+        const t0 = performance.now();
+        const ready = new Map();
+        let nextWrite = 0;
+        let writeChain = Promise.resolve();
+
+        const flushWrites = () => {
+          writeChain = writeChain.then(async () => {
+            while (ready.has(nextWrite)) {
+              const data = ready.get(nextWrite);
+              ready.delete(nextWrite);
+              await writable.write(data);
+              nextWrite++;
+            }
+          });
+          return writeChain;
+        };
+
+        const workers = Array.from({ length: CONCURRENCY }, async () => {
+          while (true) {
+            const idx = nextPart++;
+            if (idx >= parts.length) break;
+            const part = parts[idx];
+            const partUrl = new URL(part.file, baseDirUrl).href;
+            const resp = await fetch(partUrl, { signal });
+            if (!resp.ok) throw new Error(`Failed to fetch shard ${part.file} (HTTP ${resp.status})`);
+            const reader = resp.body.getReader();
+            const buf = new Uint8Array(part.size);
+            let off = 0;
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              buf.set(value, off);
+              off += value.byteLength;
+              totalLoaded += value.byteLength;
+              if (onProgress) {
+                const elapsed = Math.max(0.05, (performance.now() - t0) / 1000);
+                onProgress({
+                  phase: 'download',
+                  loaded: totalLoaded,
+                  total: totalSize,
+                  mbps: (totalLoaded / (1024 * 1024)) / elapsed,
+                  cached: false,
+                });
+              }
+            }
+            ready.set(idx, buf.subarray(0, off));
+            await flushWrites();
+          }
+        });
+
+        await Promise.all(workers);
+        await writeChain;
+        await writable.close();
+
+        const partFile = await fh.getFile();
+        if (typeof fh.move === 'function') {
+          await fh.move(safeName);
+          const finalHandle = await dir.getFileHandle(safeName);
+          const finalFile = await finalHandle.getFile();
+          return new GGUFSource({ type: 'file', file: finalFile, cacheKey, totalSize: finalFile.size });
+        } else {
+          const finalHandle = await dir.getFileHandle(safeName, { create: true });
+          const fw = await finalHandle.createWritable();
+          await fw.write(partFile);
+          await fw.close();
+          try { await dir.removeEntry(`${safeName}.part`); } catch {}
+          const finalFile = await finalHandle.getFile();
+          return new GGUFSource({ type: 'file', file: finalFile, cacheKey, totalSize: finalFile.size });
+        }
+      } catch (e) {
+        if (signal && signal.aborted) throw e;
+        // Fall through to in-memory reassembly when OPFS is unavailable
+      }
+    }
+
+    // Fallback: in-memory reassembly
+    const merged = new Uint8Array(totalSize);
+    let totalLoaded = 0;
+    const t0 = performance.now();
+    for (const part of parts) {
+      const partUrl = new URL(part.file, baseDirUrl).href;
+      const resp = await fetch(partUrl, { signal });
+      if (!resp.ok) throw new Error(`Failed to fetch shard ${part.file} (HTTP ${resp.status})`);
+      const reader = resp.body.getReader();
+      let off = part.offset;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        merged.set(value, off);
+        off += value.byteLength;
+        totalLoaded += value.byteLength;
+        if (onProgress) {
+          const elapsed = Math.max(0.05, (performance.now() - t0) / 1000);
+          onProgress({
+            phase: 'download',
+            loaded: totalLoaded,
+            total: totalSize,
+            mbps: (totalLoaded / (1024 * 1024)) / elapsed,
+            cached: false,
+          });
+        }
+      }
+    }
+    return GGUFSource.fromBuffer(merged);
+  }
+
   async readRange(offset, length) {
     if (this.type === 'memory') {
       return this.buffer.subarray(offset, offset + length);
