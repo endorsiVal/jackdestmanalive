@@ -213,6 +213,19 @@ export class VerveRuntime {
     return { ids: ranked.map((r) => r.id), elapsedMs };
   }
 
+  /**
+   * Zero-allocation single-document multi-term scorer using scratch memory
+   * (safe to run alongside the pre-indexed chat thread arena).
+   */
+  scoreText(haystack, query) {
+    if (!this.ready || !haystack || !query) return 0;
+    const { u8 } = this._views();
+    const maxHay = MEM_SSE_OUT - MEM_SSE_IN - 64;
+    const hb = enc.encodeInto(haystack.slice(0, maxHay), u8.subarray(MEM_SSE_IN, MEM_SSE_IN + maxHay));
+    const qb = enc.encodeInto(query.trim().slice(0, 512), u8.subarray(MEM_QUERY_PTR, MEM_QUERY_PTR + 1024));
+    return this.ex.verve_search_score(MEM_SSE_IN, hb.written, MEM_QUERY_PTR, qb.written);
+  }
+
   // ---- 3. Zero-Allocation SSE Frame Extractor ----
 
   extractSSEFrames(chunkStr) {

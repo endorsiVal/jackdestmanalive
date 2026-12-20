@@ -1,0 +1,8 @@
+name = "pip-verve-proxy"
+main = "cloudflare-worker.js"
+compatibility_date = "2026-12-01"
+
+# Create a KV namespace with `npx wrangler kv namespace create USERS_KV` and paste its ID below:
+[[kv_namespaces]]
+binding = "USERS_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"

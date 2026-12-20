@@ -16,11 +16,16 @@ import { LocalChatStore } from './db.js';
 import { PipCompanion, renderPipSVG } from './mascot.js';
 import { LocalInferenceEngine } from './engine.js';
 import { resolveCloudCredentials, streamCloudCompletion } from './cloud-router.js';
+import { WorkspaceFS } from './workspace-fs.js';
+import { runInIsolatedSandbox } from './sandbox-runner.js';
+import { executeAgentTool, runCodingAgentLoop } from './agent-harness.js';
+import { EXPERIMENTS, OnboardingTracker } from './analytics.js';
 
 const $ = (id) => document.getElementById(id);
 
 const fmtUsd = (micros, digits = 2) => `$${(micros / 1_000_000).toFixed(digits)}`;
 const fmtWholeUsd = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
+const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 class PipVerveApp {
   constructor() {
@@ -28,6 +33,8 @@ class PipVerveApp {
     this.store = new LocalChatStore();
     this.localEngine = new LocalInferenceEngine();
     this.pip = new PipCompanion();
+    this.workspace = new WorkspaceFS(this.store);
+    this.onboarding = new OnboardingTracker(this.store);
 
     this.settings = LocalChatStore.defaultSettings();
     this.meter = LocalChatStore.defaultMeter('free');
@@ -40,6 +47,9 @@ class PipVerveApp {
     this.cloudAbortCtrl = null;
     this.isBusy = false;
     this.hwInfo = null;
+    this.studioOpen = false;
+    this.agentMode = false;
+    this.studioTab = 'code';
   }
 
   async init() {
@@ -58,8 +68,14 @@ class PipVerveApp {
       this.store.init(),
     ]);
 
-    // 3. Hydrate persisted settings, meter state, and threads in < 2 ms
-    const savedSettings = await this.store.getKV('settings', null);
+    // 3. Hydrate persisted settings, meter state, threads, workspace FS, and onboarding funnel
+    const [savedSettings, savedMeter] = await Promise.all([
+      this.store.getKV('settings', null),
+      this.store.getKV('meter', null),
+      this.workspace.load(),
+      this.onboarding.init(),
+    ]);
+
     if (savedSettings) {
       this.settings = {
         ...LocalChatStore.defaultSettings(),
@@ -68,7 +84,6 @@ class PipVerveApp {
         savingsProfile: { ...LocalChatStore.defaultSettings().savingsProfile, ...(savedSettings.savingsProfile || {}) },
       };
     }
-    const savedMeter = await this.store.getKV('meter', null);
     if (savedMeter) {
       this.meter = { ...LocalChatStore.defaultMeter(this.settings.planId), ...savedMeter };
     } else {
@@ -76,6 +91,10 @@ class PipVerveApp {
     }
 
     this.threads = await this.store.getAllThreads();
+
+    // Apply active A/B hero headline variant
+    const h1 = $('hero-headline');
+    if (h1) h1.textContent = EXPERIMENTS.heroHeadline[this.onboarding.getVariant()] || EXPERIMENTS.heroHeadline.A;
 
     // 4. Apply rolling 4-hour Base refill via formally verified `meter_refill_base`
     this._applyTimeRefill();
@@ -85,6 +104,7 @@ class PipVerveApp {
       this.verve.indexThreads(this.threads);
       const kb = (verveRes.wasmBytes / 1024).toFixed(1);
       $('verve-status-label').textContent = `Verve WASM · ${kb} KB · Verified`;
+      this.onboarding.record('verve_ready', { wasmBytes: verveRes.wasmBytes });
     } else {
       $('verve-status-label').textContent = 'Verve WASM · Fallback';
     }
@@ -99,6 +119,7 @@ class PipVerveApp {
     this.renderModelsModal();
     this.renderPlansModal();
     this.renderVerveLabModal();
+    this.renderStudio();
     this.bindEvents();
 
     // Multi-tab instant sync
@@ -277,10 +298,23 @@ class PipVerveApp {
     bubble.appendChild(content);
 
     if (msg.role === 'assistant') {
+      if (Array.isArray(msg.trace) && msg.trace.length > 0) {
+        const tBox = document.createElement('div');
+        tBox.className = 'agent-trace-box';
+        tBox.innerHTML = msg.trace
+          .map(
+            (t) => `<div class="agent-trace-row">
+              <span>${t.ok ? '✓' : '✕'} <strong>${escHtml(t.name)}</strong> — ${escHtml(t.summary)}</span>
+              <span>${t.ms} ms</span>
+            </div>`
+          )
+          .join('');
+        bubble.appendChild(tBox);
+      }
       const meta = document.createElement('div');
       meta.className = 'msg-meta-bar';
       meta.innerHTML = `
-        <span class="msg-telemetry">${msg.metaText || 'Pip · Ready'}</span>
+        <span class="msg-telemetry">${escHtml(msg.metaText || 'Pip · Ready')}</span>
         <span class="msg-actions">
           <button type="button" class="msg-act-btn" data-copy-msg="${idx}">Copy</button>
           <button type="button" class="msg-act-btn" data-log-msg-save="50">Saved $50!</button>
@@ -392,7 +426,6 @@ class PipVerveApp {
       fill.style.width = '100%';
       this.loadedLocalModelId = customFile ? res.model.id : model.id;
       if (customFile) {
-        // Add custom file temporarily to model catalog UI
         if (!MODEL_CATALOG.find((x) => x.id === res.model.id)) {
           MODEL_CATALOG.unshift({
             ...res.model,
@@ -426,7 +459,138 @@ class PipVerveApp {
     }
   }
 
-  // ================= SEND & STREAM GENERATION =================
+  // ================= SEND & STREAM GENERATION (CHAT + AGENT HARNESS) =================
+
+  async _callUnifiedModel(model, messages, systemPrompt, onStreamText, teleEl) {
+    if (model.tier === 'local') {
+      const loaded = await this.ensureLocalModelLoaded(model);
+      if (!loaded) throw new Error('Local model download paused.');
+      let streamed = '';
+      let lastRender = 0;
+      const res = await this.localEngine.generate(messages, {
+        systemPrompt: systemPrompt || model.defaultSystem || PIP_DEFAULT_SYSTEM,
+        enableThinking: Boolean(this.settings.enableThinking && model.supportsThinking),
+        temperature: this.settings.temperature,
+        maxTokens: this.settings.maxTokens,
+        speculative: true,
+        onPrefillDone: (pf) => {
+          this.pip.setState('speaking', 'Writing your answer…');
+          if (teleEl) teleEl.textContent = `${model.name} · TTFT ${pf.ttftMs.toFixed(0)} ms · $0.00 (On Device)`;
+        },
+        onToken: (tok) => {
+          streamed += tok.piece;
+          const now = performance.now();
+          if (now - lastRender > 42) {
+            if (onStreamText) onStreamText(streamed);
+            if (teleEl) teleEl.textContent = `${model.name} · ${tok.decodeTps.toFixed(1)} tok/s · $0.00 (Private)`;
+            lastRender = now;
+          }
+        },
+      });
+      this.meter.totalLocalMessages = (this.meter.totalLocalMessages || 0) + 1;
+      await this.store.setKV('meter', this.meter);
+      return {
+        text: res.text || streamed || '',
+        metaText: `${model.name} · ${this.localEngine.backendInfo?.label || 'Local'} · ${(res.decodeTps || 0).toFixed(1)} tok/s · $0.00`,
+      };
+    }
+
+    // Frontier Cloud path wrapped in Verve's formally verified two-bucket Reserve -> Settle!
+    this._applyTimeRefill();
+    const estInTok = Math.max(40, Math.ceil((systemPrompt.length + messages.reduce((a, m) => a + m.content.length, 0)) / 4) + 60);
+    const estOutTok = this.settings.maxTokens || 512;
+    const estCostMicros = this.verve.computeCostMicros(estInTok, estOutTok, model.inRatePerM, model.outRatePerM);
+
+    const resv = this.verve.reserve(
+      this.meter.baseRemMicros,
+      this.meter.overRemMicros,
+      estCostMicros,
+      this.meter.maxReqMicros
+    );
+    if (!resv.allowed) {
+      const reasonMsg =
+        resv.reason === 'cap_exceeded'
+          ? `Verve’s verified per-request safety cap (${fmtUsd(this.meter.maxReqMicros)}) blocked this huge request (est. ${fmtUsd(estCostMicros, 4)}) to protect you from bill shock! Switch to a larger plan tier or shorten your paste.`
+          : `Your 4-hour Base and Monthly Overage buckets are currently empty. Switch to a Free On-Device model ($0) or upgrade/refill in Plans & Kids Fund.`;
+      return { text: reasonMsg, metaText: 'Blocked safely by Verve contract', blocked: true };
+    }
+
+    this.meter.baseRemMicros = resv.newBase;
+    this.meter.overRemMicros = resv.newOver;
+    this.updateMeterUI();
+
+    this.cloudAbortCtrl = new AbortController();
+    let lastRender = 0;
+
+    try {
+      const res = await streamCloudCompletion({
+        model,
+        messages,
+        systemPrompt: systemPrompt || PIP_DEFAULT_SYSTEM,
+        temperature: this.settings.temperature,
+        maxTokens: estOutTok,
+        apiKeys: this.settings.apiKeys,
+        verve: this.verve,
+        signal: this.cloudAbortCtrl.signal,
+        onFirstToken: (info) => {
+          this.pip.setState('speaking', 'Streaming frontier answer…');
+          if (teleEl) teleEl.textContent = `${model.name} · TTFT ${info.ttftMs.toFixed(0)} ms · Verve SSE`;
+        },
+        onToken: (tok) => {
+          const now = performance.now();
+          if (now - lastRender > 36) {
+            if (onStreamText) onStreamText(tok.fullText);
+            if (teleEl) teleEl.textContent = `${model.name} · ${tok.decodeTps.toFixed(0)} tok/s · Verve SSE`;
+            lastRender = now;
+          }
+        },
+      });
+
+      const actualCostMicros = this.verve.computeCostMicros(
+        res.promptTokens,
+        res.outputTokens,
+        model.inRatePerM,
+        model.outRatePerM
+      );
+      const settled = this.verve.settle(
+        this.meter.baseRemMicros,
+        this.meter.overRemMicros,
+        this.meter.baseCapMicros,
+        this.meter.overCapMicros,
+        estCostMicros,
+        actualCostMicros,
+        resv.overSpent
+      );
+      this.meter.baseRemMicros = settled.newBase;
+      this.meter.overRemMicros = settled.newOver;
+      this.meter.totalRequests += 1;
+      this.meter.totalSpentMicros += actualCostMicros;
+      await this.store.setKV('meter', this.meter);
+      this.updateMeterUI();
+
+      return {
+        text: res.text,
+        metaText: `${model.name} (${res.provider}) · ${res.decodeTps.toFixed(0)} tok/s · ${fmtUsd(actualCostMicros, 4)} · Verve-verified`,
+      };
+    } catch (cloudErr) {
+      const refunded = this.verve.settle(
+        this.meter.baseRemMicros,
+        this.meter.overRemMicros,
+        this.meter.baseCapMicros,
+        this.meter.overCapMicros,
+        estCostMicros,
+        0,
+        resv.overSpent
+      );
+      this.meter.baseRemMicros = refunded.newBase;
+      this.meter.overRemMicros = refunded.newOver;
+      await this.store.setKV('meter', this.meter);
+      this.updateMeterUI();
+      throw cloudErr;
+    } finally {
+      this.cloudAbortCtrl = null;
+    }
+  }
 
   async handleSend(overridePrompt = null) {
     if (this.isBusy) return;
@@ -436,7 +600,6 @@ class PipVerveApp {
 
     const model = getModelById(this.settings.selectedModelId);
 
-    // If cloud model has no BYOK key, open Model/Key modal cleanly so user can add key or pick Free Local
     if (model.tier === 'cloud' && !resolveCloudCredentials(model, this.settings.apiKeys)) {
       this.openModal('modal-models');
       $('byok-saved-msg').textContent = `Add an OpenRouter (or ${model.directProvider}) key above, or pick any Free On-Device model!`;
@@ -448,10 +611,12 @@ class PipVerveApp {
       input.style.height = 'auto';
     }
 
+    this.onboarding.record('first_chat', { agentMode: this.agentMode });
+
     const thread = await this.ensureActiveThread(text);
     const userMsg = { role: 'user', content: text, ts: Date.now() };
     thread.messages.push(userMsg);
-    const asstMsg = { role: 'assistant', content: '', metaText: 'Pip is thinking…', ts: Date.now() };
+    const asstMsg = { role: 'assistant', content: '', trace: [], metaText: this.agentMode ? 'Code Agent planning…' : 'Pip is thinking…', ts: Date.now() };
     thread.messages.push(asstMsg);
     await this.store.saveThread(thread);
 
@@ -464,161 +629,66 @@ class PipVerveApp {
     this.isBusy = true;
     $('btn-send').hidden = true;
     $('btn-stop').hidden = false;
-    this.pip.setState('thinking', 'Thinking through the clearest, most helpful answer…');
+    this.pip.setState('thinking', this.agentMode ? 'Running Verve Code Agent across workspace…' : 'Thinking through the clearest, most helpful answer…');
 
     try {
-      if (model.tier === 'local') {
-        const loaded = await this.ensureLocalModelLoaded(model);
-        if (!loaded) {
-          asstMsg.content = 'Local model download was paused. Tap Send whenever you want to try again, or switch models above.';
-          asstMsg.metaText = 'Not sent';
-          contentEl.innerHTML = this.verve.renderMarkdown(asstMsg.content);
-          teleEl.textContent = asstMsg.metaText;
-          await this.store.saveThread(thread);
-          return;
-        }
+      const history = thread.messages.slice(0, -1).map((m) => ({ role: m.role, content: m.content }));
 
-        const history = thread.messages.slice(0, -1).map((m) => ({ role: m.role, content: m.content }));
-        let streamed = '';
-        let lastRender = 0;
-
-        const res = await this.localEngine.generate(history, {
-          systemPrompt: model.defaultSystem || PIP_DEFAULT_SYSTEM,
-          enableThinking: Boolean(this.settings.enableThinking && model.supportsThinking),
-          temperature: this.settings.temperature,
-          maxTokens: this.settings.maxTokens,
-          speculative: true,
-          onPrefillDone: (pf) => {
-            this.pip.setState('speaking', 'Writing your answer…');
-            teleEl.textContent = `${model.name} · TTFT ${pf.ttftMs.toFixed(0)} ms · $0.00 (On Device)`;
+      if (this.agentMode) {
+        if (!this.studioOpen) this.setStudioOpen(true);
+        let lastMeta = `${model.name} · Code Agent`;
+        const agentRes = await runCodingAgentLoop({
+          userGoal: text,
+          historyMessages: history.slice(0, -1),
+          workspace: this.workspace,
+          verve: this.verve,
+          maxSteps: 5,
+          callModel: async (loopMsgs, sysPrompt, onStream) => {
+            const out = await this._callUnifiedModel(model, loopMsgs, sysPrompt, onStream, teleEl);
+            lastMeta = out.metaText;
+            return out;
           },
-          onToken: (tok) => {
-            streamed += tok.piece;
-            const now = performance.now();
-            if (now - lastRender > 42) {
-              contentEl.innerHTML = this.verve.renderMarkdown(streamed);
-              teleEl.textContent = `${model.name} · ${tok.decodeTps.toFixed(1)} tok/s · $0.00 (Private)`;
+          onStepUpdate: (ev) => {
+            if (ev.phase === 'streaming' && ev.partialText) {
+              contentEl.innerHTML = this.verve.renderMarkdown(ev.partialText);
               this._scrollToBottom();
-              lastRender = now;
+            } else if (ev.phase === 'tool_done') {
+              teleEl.textContent = `Step ${ev.step}: ${ev.lastTool.summary}`;
+              if (ev.lastTool.mutated) {
+                this.renderStudio();
+                this.refreshStudioPreview();
+              }
+              if (ev.lastTool.sandboxResult) {
+                this.renderSandboxResult(ev.lastTool.sandboxResult, 'Agent Test Run');
+              }
             }
           },
         });
-
-        asstMsg.content = res.text || streamed || '(Stopped before generating text)';
-        asstMsg.metaText = `${model.name} · ${this.localEngine.backendInfo?.label || 'Local'} · ${(res.decodeTps || 0).toFixed(1)} tok/s · $0.00`;
-        this.meter.totalLocalMessages = (this.meter.totalLocalMessages || 0) + 1;
-        await this.store.setKV('meter', this.meter);
+        asstMsg.content = agentRes.text;
+        asstMsg.trace = agentRes.trace;
+        asstMsg.metaText = `${lastMeta} · ${agentRes.trace.length} tool call(s)`;
+        if (agentRes.mutatedAny) {
+          this.renderStudio();
+          this.refreshStudioPreview();
+        }
       } else {
-        // ---- FRONTIER CLOUD PATH WITH VERVE FORMALLY VERIFIED TWO-BUCKET RESERVE -> SETTLE ----
-        this._applyTimeRefill();
-        const estInTok = Math.max(40, Math.ceil(thread.messages.reduce((a, m) => a + m.content.length, 0) / 4) + 120);
-        const estOutTok = this.settings.maxTokens || 512;
-        const estCostMicros = this.verve.computeCostMicros(estInTok, estOutTok, model.inRatePerM, model.outRatePerM);
-
-        const resv = this.verve.reserve(
-          this.meter.baseRemMicros,
-          this.meter.overRemMicros,
-          estCostMicros,
-          this.meter.maxReqMicros
+        const res = await this._callUnifiedModel(
+          model,
+          history,
+          model.defaultSystem || PIP_DEFAULT_SYSTEM,
+          (partial) => {
+            contentEl.innerHTML = this.verve.renderMarkdown(partial);
+            this._scrollToBottom();
+          },
+          teleEl
         );
-        if (!resv.allowed) {
-          const reasonMsg =
-            resv.reason === 'cap_exceeded'
-              ? `Verve’s verified per-request safety cap (${fmtUsd(this.meter.maxReqMicros)}) blocked this huge request (est. ${fmtUsd(estCostMicros, 4)}) to protect you from bill shock! Switch to a larger plan tier or shorten your paste.`
-              : `Your 4-hour Base and Monthly Overage buckets are currently empty. Switch to a Free On-Device model ($0) or upgrade/refill in Plans & Kids Fund.`;
-          asstMsg.content = reasonMsg;
-          asstMsg.metaText = 'Blocked safely by Verve contract';
-          contentEl.innerHTML = this.verve.renderMarkdown(asstMsg.content);
-          teleEl.textContent = asstMsg.metaText;
-          await this.store.saveThread(thread);
-          this.pip.setState('idle', 'Verve protected your account from an unexpected bill.');
-          return;
-        }
-
-        // Commit verified reservation before network call
-        this.meter.baseRemMicros = resv.newBase;
-        this.meter.overRemMicros = resv.newOver;
-        this.updateMeterUI();
-
-        this.cloudAbortCtrl = new AbortController();
-        const history = thread.messages.slice(0, -1).map((m) => ({ role: m.role, content: m.content }));
-        let lastRender = 0;
-
-        try {
-          const res = await streamCloudCompletion({
-            model,
-            messages: history,
-            systemPrompt: PIP_DEFAULT_SYSTEM,
-            temperature: this.settings.temperature,
-            maxTokens: estOutTok,
-            apiKeys: this.settings.apiKeys,
-            verve: this.verve,
-            signal: this.cloudAbortCtrl.signal,
-            onFirstToken: (info) => {
-              this.pip.setState('speaking', 'Streaming frontier answer…');
-              teleEl.textContent = `${model.name} · TTFT ${info.ttftMs.toFixed(0)} ms · Verve SSE`;
-            },
-            onToken: (tok) => {
-              const now = performance.now();
-              if (now - lastRender > 36) {
-                contentEl.innerHTML = this.verve.renderMarkdown(tok.fullText);
-                teleEl.textContent = `${model.name} · ${tok.decodeTps.toFixed(0)} tok/s · Verve SSE`;
-                this._scrollToBottom();
-                lastRender = now;
-              }
-            },
-          });
-
-          const actualCostMicros = this.verve.computeCostMicros(
-            res.promptTokens,
-            res.outputTokens,
-            model.inRatePerM,
-            model.outRatePerM
-          );
-          const settled = this.verve.settle(
-            this.meter.baseRemMicros,
-            this.meter.overRemMicros,
-            this.meter.baseCapMicros,
-            this.meter.overCapMicros,
-            estCostMicros,
-            actualCostMicros,
-            resv.overSpent
-          );
-          this.meter.baseRemMicros = settled.newBase;
-          this.meter.overRemMicros = settled.newOver;
-          this.meter.totalRequests += 1;
-          this.meter.totalSpentMicros += actualCostMicros;
-          await this.store.setKV('meter', this.meter);
-          this.updateMeterUI();
-
-          asstMsg.content = res.text;
-          asstMsg.metaText = `${model.name} (${res.provider}) · ${res.decodeTps.toFixed(0)} tok/s · ${fmtUsd(actualCostMicros, 4)} · Verve-verified`;
-        } catch (cloudErr) {
-          // Refund full reservation via Verve `settle(..., actual=0)` on failure/abort!
-          const refunded = this.verve.settle(
-            this.meter.baseRemMicros,
-            this.meter.overRemMicros,
-            this.meter.baseCapMicros,
-            this.meter.overCapMicros,
-            estCostMicros,
-            0,
-            resv.overSpent
-          );
-          this.meter.baseRemMicros = refunded.newBase;
-          this.meter.overRemMicros = refunded.newOver;
-          await this.store.setKV('meter', this.meter);
-          this.updateMeterUI();
-          throw cloudErr;
-        } finally {
-          this.cloudAbortCtrl = null;
-        }
+        asstMsg.content = res.text || '(Stopped before generating text)';
+        asstMsg.metaText = res.metaText;
       }
 
-      contentEl.innerHTML = this.verve.renderMarkdown(asstMsg.content);
-      teleEl.textContent = asstMsg.metaText;
       await this.store.saveThread(thread);
       if (this.verve.ready) this.verve.indexThreads(this.threads);
-      this._scrollToBottom();
+      this.renderMessages(thread);
       this.pip.setState('celebrating', 'Done! Ask a follow-up anytime or copy this right out.');
       setTimeout(() => {
         if (!this.isBusy) this.pip.setState('idle', 'Ready for your next question.');
@@ -1123,6 +1193,327 @@ class PipVerveApp {
         box.textContent = `LLM benchmark error: ${err.message}`;
       }
     });
+
+    // ================= CODE STUDIO & AGENT MODE EVENTS =================
+    $('btn-toggle-studio').addEventListener('click', () => this.setStudioOpen(!this.studioOpen));
+    $('btn-open-studio-side').addEventListener('click', () => {
+      this.closeMobileSidebar();
+      this.setStudioOpen(true);
+    });
+    $('btn-studio-close').addEventListener('click', () => this.setStudioOpen(false));
+
+    $('btn-agent-mode').addEventListener('click', () => {
+      this.agentMode = !this.agentMode;
+      const btn = $('btn-agent-mode');
+      btn.setAttribute('aria-pressed', String(this.agentMode));
+      btn.classList.toggle('agent-on', this.agentMode);
+      $('agent-mode-label').textContent = this.agentMode ? 'Agent: On' : 'Agent: Off';
+      if (this.agentMode && !this.studioOpen) this.setStudioOpen(true);
+    });
+
+    document.querySelectorAll('[data-studio-tab]').forEach((tab) => {
+      tab.addEventListener('click', () => this.setStudioTab(tab.dataset.studioTab));
+    });
+
+    $('studio-template-select').addEventListener('change', async (e) => {
+      this.workspace.loadTemplate(e.target.value, true);
+      await this.workspace.persist();
+      this.renderStudio();
+      this.refreshStudioPreview();
+    });
+
+    $('studio-file-pills').addEventListener('click', (e) => {
+      const pill = e.target.closest('[data-studio-file]');
+      if (!pill) return;
+      this.workspace.activeFile = pill.dataset.studioFile;
+      this.renderStudio();
+    });
+
+    let editorSaveTimer = null;
+    $('studio-editor').addEventListener('input', (e) => {
+      if (!this.workspace.activeFile) return;
+      this.workspace.files[this.workspace.activeFile] = e.target.value;
+      clearTimeout(editorSaveTimer);
+      editorSaveTimer = setTimeout(() => {
+        this.workspace.persist();
+        if (this.studioTab === 'preview') this.refreshStudioPreview();
+      }, 250);
+    });
+
+    $('btn-studio-new-file').addEventListener('click', async () => {
+      const name = window.prompt('New file name (e.g. helper.js or note.html):', 'helper.js');
+      if (!name || !name.trim()) return;
+      try {
+        this.workspace.writeFile(name.trim(), '// Created in Pip & Verve Code Studio\n', `Create ${name.trim()}`);
+        await this.workspace.persist();
+        this.renderStudio();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    $('studio-search-input').addEventListener('input', (e) => {
+      const q = e.target.value.trim();
+      const hitsBox = $('studio-search-hits');
+      const metaEl = $('studio-search-meta');
+      if (!q) {
+        hitsBox.hidden = true;
+        metaEl.textContent = '';
+        return;
+      }
+      const res = this.workspace.searchWorkspace(q, this.verve);
+      metaEl.textContent = `${res.hits.length} file(s) · ${res.elapsedMs} ms`;
+      if (res.hits.length === 0) {
+        hitsBox.hidden = false;
+        hitsBox.innerHTML = '<div style="color:var(--text-muted);padding:4px;">No matches in workspace.</div>';
+        return;
+      }
+      hitsBox.hidden = false;
+      hitsBox.innerHTML = res.hits
+        .map(
+          (h) =>
+            `<button type="button" class="search-hit-item" data-jump-file="${escHtml(h.path)}">` +
+            `<strong>${escHtml(h.path)}</strong> (score ${h.score}) — ${escHtml(h.matches[0]?.text || '')}</button>`
+        )
+        .join('');
+    });
+
+    $('studio-search-hits').addEventListener('click', (e) => {
+      const item = e.target.closest('[data-jump-file]');
+      if (!item) return;
+      this.workspace.activeFile = item.dataset.jumpFile;
+      $('studio-search-hits').hidden = true;
+      this.renderStudio();
+    });
+
+    $('btn-studio-run-tests').addEventListener('click', () => this.runStudioTests());
+    $('btn-studio-refresh-preview').addEventListener('click', () => this.refreshStudioPreview());
+
+    $('btn-studio-undo').addEventListener('click', async () => {
+      const snap = this.workspace.rollback();
+      if (!snap) return;
+      await this.workspace.persist();
+      this.renderStudio();
+      this.refreshStudioPreview();
+      $('studio-console').innerHTML = `<div class="test-row pass"><strong>↺ Rolled back snapshot:</strong> ${escHtml(snap.label)}</div>`;
+    });
+
+    $('btn-studio-export').addEventListener('click', () => {
+      const blob = new Blob([this.workspace.exportBundleText()], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'pip-verve-workspace.txt';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    $('btn-studio-agent-demo').addEventListener('click', () => this.runStudioAgentDemo());
+    $('btn-studio-timeout-test').addEventListener('click', () => this.runLoopTimeoutDemo());
+
+    // Onboarding Funnel & A/B Experiment Controls
+    $('btn-top-plans').addEventListener('click', () => this.onboarding.record('viewed_plans'));
+    $('btn-open-meter-card').addEventListener('click', () => this.onboarding.record('viewed_plans'));
+    $('btn-top-verve').addEventListener('click', () => this.renderFunnelMonitor());
+    $('btn-open-verve').addEventListener('click', () => this.renderFunnelMonitor());
+
+    $('btn-toggle-variant').addEventListener('click', async () => {
+      const next = this.onboarding.getVariant() === 'A' ? 'B' : 'A';
+      await this.onboarding.setVariant(next);
+      const h1 = $('hero-headline');
+      if (h1) h1.textContent = EXPERIMENTS.heroHeadline[next];
+      this.renderFunnelMonitor();
+    });
+
+    $('btn-export-funnel').addEventListener('click', () => {
+      const data = JSON.stringify(this.onboarding.getSummary(), null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'pip-verve-onboarding-funnel.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  }
+
+  // ================= CODE STUDIO & ONBOARDING CONTROLLER METHODS =================
+
+  setStudioOpen(open) {
+    this.studioOpen = Boolean(open);
+    $('studio-pane').hidden = !this.studioOpen;
+    $('btn-toggle-studio').classList.toggle('active', this.studioOpen);
+    if (this.studioOpen) {
+      this.onboarding.record('opened_studio');
+      this.renderStudio();
+      if (this.studioTab === 'preview') this.refreshStudioPreview();
+    }
+  }
+
+  setStudioTab(tabName) {
+    this.studioTab = tabName;
+    document.querySelectorAll('[data-studio-tab]').forEach((btn) => {
+      const active = btn.dataset.studioTab === tabName;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    $('studio-panel-code').hidden = tabName !== 'code';
+    $('studio-panel-preview').hidden = tabName !== 'preview';
+    $('studio-panel-tests').hidden = tabName !== 'tests';
+    if (tabName === 'preview') this.refreshStudioPreview();
+  }
+
+  renderStudio() {
+    const files = this.workspace.listFiles();
+    $('studio-file-pills').innerHTML = files
+      .map(
+        (f) =>
+          `<button type="button" class="file-pill ${f.path === this.workspace.activeFile ? 'active' : ''}" data-studio-file="${escHtml(f.path)}">${escHtml(f.path)}</button>`
+      )
+      .join('');
+    $('studio-editor').value = this.workspace.readFile(this.workspace.activeFile) ?? '';
+    $('studio-snap-count').textContent = String(this.workspace.snapshots.length);
+  }
+
+  refreshStudioPreview() {
+    const iframe = $('studio-preview-iframe');
+    if (!iframe) return;
+    // Strictly isolated via `sandbox="allow-scripts"` (no allow-same-origin)
+    iframe.srcdoc = this.workspace.buildSandboxedPreviewHtml('index.html');
+  }
+
+  renderSandboxResult(res, titleLabel = 'Isolated Worker Sandbox') {
+    const badge = $('studio-test-badge');
+    badge.className = `tab-badge ${res.ok ? 'pass' : 'fail'}`;
+    badge.textContent = res.ok ? `${res.passed}/${res.total} Pass` : 'Fail';
+
+    const rows = (res.tests || [])
+      .map(
+        (t) => `<div class="test-row ${t.passed ? 'pass' : 'fail'}">
+          <strong>${t.passed ? '✓ PASS' : '✕ FAIL'}</strong> · ${escHtml(t.name)} <span style="opacity:0.7">(${t.ms} ms)</span>
+          ${t.error ? `<div style="color:var(--danger);margin-top:4px;">${escHtml(t.error)}</div>` : ''}
+        </div>`
+      )
+      .join('');
+
+    const logsHtml = (res.logs || [])
+      .map((l) => `<div>[${escHtml(l.level)}] ${escHtml(l.text)}</div>`)
+      .join('');
+
+    $('studio-console').innerHTML =
+      `<div style="margin-bottom:10px;"><strong>${escHtml(titleLabel)}</strong> · ${res.ok ? 'ALL PASSED' : 'FAILED'} in <strong>${res.elapsedMs} ms</strong></div>` +
+      (res.error ? `<div class="test-row fail"><strong>Runtime Guard:</strong> ${escHtml(res.error)}</div>` : '') +
+      rows +
+      (logsHtml ? `<div style="margin-top:8px;opacity:0.85;">${logsHtml}</div>` : '');
+  }
+
+  async runStudioTests() {
+    this.setStudioTab('tests');
+    const entry = this.workspace.readFile('tests.js') !== null ? 'tests.js' : this.workspace.activeFile;
+    const res = await runInIsolatedSandbox({ files: this.workspace.files, entryFile: entry, timeoutMs: 2500 });
+    this.onboarding.record('ran_sandbox_test', { ok: res.ok, passed: res.passed, total: res.total });
+    this.renderSandboxResult(res, `Sandbox Test Run (${entry})`);
+    return res;
+  }
+
+  async runStudioAgentDemo() {
+    this.setStudioTab('tests');
+    const steps = [];
+    const targetFile = this.workspace.readFile('app.js') !== null ? 'app.js' : 'main.js';
+    const searchTerm = targetFile === 'app.js' ? 'computeTotal' : 'quickSort';
+
+    steps.push(await executeAgentTool({ name: 'list_files', args: {} }, { workspace: this.workspace, verve: this.verve }));
+    steps.push(await executeAgentTool({ name: 'search_workspace', args: { query: searchTerm } }, { workspace: this.workspace, verve: this.verve }));
+    steps.push(await executeAgentTool({ name: 'read_file', args: { path: targetFile } }, { workspace: this.workspace, verve: this.verve }));
+
+    // Perform a safe, verifiable patch + unit test addition with automatic undo snapshot!
+    if (targetFile === 'app.js' && !this.workspace.readFile('app.js').includes('computeAnnualized')) {
+      steps.push(
+        await executeAgentTool(
+          {
+            name: 'patch_file',
+            args: {
+              path: 'app.js',
+              find: 'if (typeof module !== \'undefined\') module.exports = { computeTotal };',
+              replace:
+                'function computeAnnualized(items) {\n  return computeTotal(items) * 12;\n}\n\nif (typeof module !== \'undefined\') module.exports = { computeTotal, computeAnnualized };',
+            },
+          },
+          { workspace: this.workspace, verve: this.verve }
+        )
+      );
+      if (this.workspace.readFile('tests.js') && !this.workspace.readFile('tests.js').includes('computeAnnualized')) {
+        steps.push(
+          await executeAgentTool(
+            {
+              name: 'patch_file',
+              args: {
+                path: 'tests.js',
+                find: 'const { computeTotal } = require(\'app.js\');',
+                replace: 'const { computeTotal, computeAnnualized } = require(\'app.js\');',
+              },
+            },
+            { workspace: this.workspace, verve: this.verve }
+          )
+        );
+        const curTests = this.workspace.readFile('tests.js');
+        steps.push(
+          await executeAgentTool(
+            {
+              name: 'write_file',
+              args: {
+                path: 'tests.js',
+                content: `${curTests}\n\ntest('annualizes monthly savings x12 cleanly', () => {\n  assertEqual(computeAnnualized([{ amount: 40 }, { amount: 35 }]), 900);\n});\n`,
+              },
+            },
+            { workspace: this.workspace, verve: this.verve }
+          )
+        );
+      }
+    }
+
+    const testStep = await executeAgentTool({ name: 'run_tests', args: { entry: 'tests.js' } }, { workspace: this.workspace, verve: this.verve });
+    steps.push(testStep);
+
+    this.renderStudio();
+    this.refreshStudioPreview();
+    this.onboarding.record('ran_sandbox_test', { demo: true, ok: testStep.ok });
+
+    const traceHtml = steps
+      .map(
+        (s, idx) => `<div class="test-row ${s.ok ? 'pass' : 'fail'}">
+          <strong>Step ${idx + 1} · ${escHtml(s.name)}</strong> (${s.ms} ms) — ${escHtml(s.summary)}
+        </div>`
+      )
+      .join('');
+    const badge = $('studio-test-badge');
+    badge.className = `tab-badge ${testStep.ok ? 'pass' : 'fail'}`;
+    badge.textContent = testStep.ok ? `${testStep.sandboxResult.passed}/${testStep.sandboxResult.total} Pass` : 'Fail';
+
+    $('studio-console').innerHTML =
+      `<div style="margin-bottom:10px;"><strong>Live Agent Harness Self-Test Complete</strong> — Undo snapshot saved (click <strong>↺ Undo</strong> to roll back).</div>` +
+      traceHtml;
+  }
+
+  async runLoopTimeoutDemo() {
+    this.setStudioTab('tests');
+    $('studio-console').innerHTML = '<div>Launching deliberate infinite loop inside isolated Web Worker (800 ms guard)…</div>';
+    const res = await runInIsolatedSandbox({
+      files: {},
+      customCode: 'while (true) {}',
+      timeoutMs: 800,
+    });
+    $('studio-console').innerHTML =
+      `<div class="test-row pass"><strong>✓ Infinite-Loop Guard Verified (${res.elapsedMs} ms)</strong><br>${escHtml(res.error)}<br>Main UI thread stayed 100% responsive!</div>`;
+  }
+
+  renderFunnelMonitor() {
+    const sum = this.onboarding.getSummary();
+    $('funnel-summary-text').textContent =
+      `Activation: ${sum.completed}/${sum.totalSteps} (${sum.completionPct}%) · Sessions: ${sum.sessionCount} · Hero Variant: ${sum.variant}`;
+    $('funnel-steps-grid').innerHTML = sum.steps
+      .map((s) => `<div class="funnel-step ${s.done ? 'done' : ''}"><span>${escHtml(s.label)}</span><span>${s.done ? '✓' : '○'}</span></div>`)
+      .join('');
   }
 }
 

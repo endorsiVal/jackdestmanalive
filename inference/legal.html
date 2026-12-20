@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Terms, Privacy &amp; Support Disclosure — Pip &amp; Verve</title>
+  <meta name="description" content="Plain-English Terms of Service, Local-First Privacy Policy, Refund Policy, and Support Pledge Disclosure for Pip & Verve at jackdestmanalive.com/inference.">
+  <link rel="stylesheet" href="./css/styles.css">
+  <style>
+    body { overflow-y: auto; height: auto; }
+    .legal-wrap { max-width: 780px; margin: 0 auto; padding: 36px 20px 64px; }
+    .legal-back { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 20px; }
+    .legal-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 28px 30px; box-shadow: var(--shadow-sm); margin-bottom: 20px; }
+    .legal-card h1 { font-family: var(--font-serif); margin: 0 0 8px; font-size: 2rem; }
+    .legal-card h2 { font-family: var(--font-serif); margin: 0 0 10px; font-size: 1.32rem; }
+    .legal-card p, .legal-card li { color: var(--text-secondary); line-height: 1.65; }
+    .legal-updated { font-size: 0.86rem; color: var(--text-muted); margin-bottom: 18px; }
+  </style>
+</head>
+<body>
+  <main class="legal-wrap">
+    <a class="legal-back" href="./">&larr; Back to Pip &amp; Verve</a>
+
+    <article class="legal-card">
+      <h1>Terms, Privacy &amp; Transparency</h1>
+      <p class="legal-updated">Last updated: December 20, 2026 · Applies to <code>https://jackdestmanalive.com/inference/</code></p>
+      <p>
+        Pip &amp; Verve is built to be simple, private, and honest in plain English. Below is everything you need to know about how your data is handled, how billing works, and how support pledges operate.
+      </p>
+    </article>
+
+    <section class="legal-card" id="privacy">
+      <h2>1. Local-First Privacy Policy</h2>
+      <ul>
+        <li><strong>Your chats and code stay on your device:</strong> Conversations, Code Studio workspaces, savings estimates, and onboarding progress are stored locally in your browser’s IndexedDB. We do not collect or sell your chat history.</li>
+        <li><strong>On-device AI ($0 models):</strong> When using local WebGPU / WASM models, prompts and responses never leave your computer or phone.</li>
+        <li><strong>Bring Your Own Key (BYOK):</strong> API keys you enter (OpenRouter, OpenAI, Anthropic, Google Gemini, DeepSeek) are saved strictly inside your browser’s local database and sent only directly from your browser to the model provider you selected.</li>
+        <li><strong>Zero third-party ad trackers:</strong> We do not run advertising pixels or third-party behavioral tracking cookies.</li>
+        <li><strong>Code Studio Sandbox Security:</strong> Live HTML previews execute inside an isolated <code>sandbox="allow-scripts"</code> iframe with no parent-origin access, and JavaScript tests execute inside ephemeral Web Workers with strict timeout termination.</li>
+      </ul>
+    </section>
+
+    <section class="legal-card" id="terms">
+      <h2>2. Terms of Service &amp; Helpful-Use Guidance</h2>
+      <ul>
+        <li><strong>Informational assistance only:</strong> AI outputs (including bill scripts, medical/insurance EOB explanations, tax checklists, and generated code) are provided for general educational and drafting assistance—not licensed medical, legal, or financial advice. Always verify important numbers and documents before acting.</li>
+        <li><strong>Fair usage &amp; Verve cap protection:</strong> Paid plans enforce transparent rolling 4-hour Base and monthly Overage usage buckets plus per-request safety caps to prevent runaway costs.</li>
+        <li><strong>User-created code:</strong> You retain full ownership of any text, scripts, or code you write or export from Code Studio.</li>
+      </ul>
+    </section>
+
+    <section class="legal-card" id="billing">
+      <h2>3. Billing, Cancellations &amp; Refund Policy</h2>
+      <ul>
+        <li><strong>Secure Stripe processing:</strong> Subscriptions (Pro $8/mo, Premier $50/mo) and voluntary support payments are processed by Stripe. Pip &amp; Verve never sees or stores your credit card number.</li>
+        <li><strong>Cancel anytime:</strong> You may cancel a recurring subscription at any time via your Stripe billing receipt/portal; access continues through the end of the current billing period.</li>
+        <li><strong>14-day no-hassle refunds:</strong> If a paid subscription isn’t saving you time or money, request a refund within 14 days of charge and we will refund it promptly.</li>
+      </ul>
+    </section>
+
+    <section class="legal-card" id="pledge">
+      <h2>4. Support &amp; Children’s Fund Pledge Disclosure</h2>
+      <p>
+        We pledge 50% of net subscription margin (revenue minus direct AI/infrastructure processing costs, computed transparently by Verve’s verified <code>calc_nonprofit_pledge_cents</code> formula) toward children’s food and education programs.
+      </p>
+      <p>
+        <strong>Tax-deductibility notice:</strong> Unless and until a separate registered 501(c)(3) public charity or fiscal sponsor is explicitly listed on your checkout receipt, subscriptions and one-time support contributions made through this site are <strong>not tax-deductible charitable contributions</strong>.
+      </p>
+    </section>
+  </main>
+</body>
+</html>

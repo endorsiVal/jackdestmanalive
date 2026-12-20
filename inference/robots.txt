@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jackdestmanalive.com/inference/sitemap.xml

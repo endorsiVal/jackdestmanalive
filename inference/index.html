@@ -3,8 +3,33 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Pip &amp; Verve — Friendly, Ultra-Fast Everyday AI | jackdestmanalive.com/inference</title>
-  <meta name="description" content="A warm, ultra-fast AI chat companion for everyday life. Save thousands on bills, groceries, and paperwork with private free on-device models or frontier cloud AI, powered by the formally verified Verve WebAssembly engine.">
+  <title>Pip &amp; Verve — Friendly Everyday AI &amp; Fast Code Studio | jackdestmanalive.com/inference</title>
+  <meta name="description" content="Ultra-fast, local-first AI chat and in-browser coding agent powered by the formally verified 6.9 KB Verve WebAssembly engine. Free private on-device models, zero-markup frontier streaming, and everyday savings playbooks.">
+  <link rel="canonical" href="https://jackdestmanalive.com/inference/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://jackdestmanalive.com/inference/">
+  <meta property="og:title" content="Pip &amp; Verve — Friendly Everyday AI &amp; Fast Code Studio">
+  <meta property="og:description" content="Private free on-device AI + frontier cloud streaming + isolated in-browser Coding Agent, powered by the formally verified Verve WASM engine.">
+  <meta property="og:image" content="https://jackdestmanalive.com/inference/og-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Pip &amp; Verve — Friendly Everyday AI &amp; Fast Code Studio">
+  <meta name="twitter:description" content="Save thousands on everyday life or ship code in a zero-latency local-first AI workspace powered by Verve WASM.">
+  <meta name="twitter:image" content="https://jackdestmanalive.com/inference/og-card.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Pip & Verve AI",
+    "applicationCategory": "ProductivityApplication",
+    "operatingSystem": "Web, macOS, Windows, Linux, iOS, Android",
+    "url": "https://jackdestmanalive.com/inference/",
+    "offers": [
+      { "@type": "Offer", "price": "0", "priceCurrency": "USD", "name": "Free Forever (On-Device & BYOK)" },
+      { "@type": "Offer", "price": "8.00", "priceCurrency": "USD", "name": "Pro Monthly" },
+      { "@type": "Offer", "price": "50.00", "priceCurrency": "USD", "name": "Premier Monthly" }
+    ]
+  }
+  </script>
   <link rel="stylesheet" href="./css/styles.css">
   <script>
     // Enable COOP/COEP via Service Worker for multi-threaded local WASM SIMD on GitHub Pages
@@ -93,13 +118,15 @@
         </button>
 
         <div class="sidebar-util-row">
+          <button type="button" class="util-btn" id="btn-open-studio-side">Code Studio</button>
           <button type="button" class="util-btn" id="btn-open-savings">Savings Calc</button>
           <button type="button" class="util-btn" id="btn-open-verve">Verve Proofs</button>
+          <a class="util-btn util-link" href="./legal.html">Terms &amp; Privacy</a>
         </div>
       </div>
     </aside>
 
-    <!-- Main Chat Workspace -->
+    <!-- Main Chat & Code Studio Workspace -->
     <main class="main-stage" id="top">
       <header class="topbar">
         <div class="topbar-left">
@@ -118,6 +145,9 @@
         </div>
 
         <div class="topbar-right">
+          <button type="button" class="top-chip chip-studio desktop-only" id="btn-toggle-studio" title="Toggle fluid Code Studio & Agent Harness">
+            <span>&lt;/&gt; Code Studio</span>
+          </button>
           <button type="button" class="top-chip chip-savings" id="btn-top-savings" title="Estimate your yearly time and money saved">
             <span id="top-savings-value">Est. $4,600/yr saved</span>
           </button>
@@ -147,81 +177,147 @@
         </div>
       </div>
 
-      <!-- Scrollable Conversation Stage -->
-      <div class="chat-scroll" id="chat-scroll">
-        <!-- Welcome Home Screen -->
-        <section class="welcome-view" id="welcome-view" aria-label="Welcome and Everyday Playbooks">
-          <div class="welcome-hero">
-            <div class="pip-hero-wrap" id="hero-pip" aria-hidden="true"></div>
-            <p class="pip-status-line" id="pip-status-line" aria-live="polite">Hi there! Ready whenever you are.</p>
-            <h1>Let’s save you time, money, and stress today.</h1>
-            <p class="welcome-lead">
-              Ask Pip anything in plain English—negotiate a lower bill, decode confusing mail, plan healthy budget meals, or start a creative project. Runs <strong>free &amp; privately on your device</strong> or streams frontier models at zero markup.
+      <!-- Fluid Split-Pane Body: Chat Left + Optional Code Studio Right -->
+      <div class="workspace-split" id="workspace-split">
+        <div class="chat-pane">
+          <!-- Scrollable Conversation Stage -->
+          <div class="chat-scroll" id="chat-scroll">
+            <!-- Welcome Home Screen -->
+            <section class="welcome-view" id="welcome-view" aria-label="Welcome and Everyday Playbooks">
+              <div class="welcome-hero">
+                <div class="pip-hero-wrap" id="hero-pip" aria-hidden="true"></div>
+                <p class="pip-status-line" id="pip-status-line" aria-live="polite">Hi there! Ready whenever you are.</p>
+                <h1 id="hero-headline">Let’s save you time, money, and stress today.</h1>
+                <p class="welcome-lead">
+                  Ask Pip anything in plain English—negotiate a lower bill, decode confusing mail, plan healthy budget meals, or build live apps in <strong>Code Studio</strong>. Runs <strong>free &amp; privately on your device</strong> or streams frontier models at zero markup.
+                </p>
+              </div>
+
+              <div class="playbook-header">
+                <h2>Everyday Playbooks That Pay For Themselves</h2>
+                <span>Tap any card to start right away</span>
+              </div>
+
+              <div class="playbook-grid" id="playbook-grid"></div>
+
+              <div class="trust-strip">
+                <div class="trust-item">
+                  <strong>100% Local-First</strong>
+                  <span>Chats &amp; code projects live on your device for instant 0 ms switching.</span>
+                </div>
+                <div class="trust-item">
+                  <strong>Verve-Verified Fairness</strong>
+                  <span>56 mathematical contracts prove billing caps &amp; prevent runaway charges.</span>
+                </div>
+                <div class="trust-item">
+                  <strong>Isolated Code Sandbox</strong>
+                  <span>Run live previews &amp; tests safely with zero access to your private keys.</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Active Thread Messages -->
+            <section class="chat-messages" id="chat-messages" aria-live="polite" hidden></section>
+          </div>
+
+          <!-- Sticky Floating Composer -->
+          <div class="composer-shell">
+            <form class="composer-box" id="composer-form">
+              <textarea
+                id="chat-input"
+                class="composer-input"
+                rows="1"
+                placeholder="Ask Pip anything—bills, meals, letters, or ideas…"
+                aria-label="Message Pip"
+              ></textarea>
+              <div class="composer-toolbar">
+                <div class="composer-left-tools">
+                  <button type="button" class="composer-pill" id="btn-composer-model" title="Choose AI model">
+                    <span id="composer-model-label">SmolLM2 135M · Free</span>
+                  </button>
+                  <button type="button" class="composer-pill" id="btn-agent-mode" aria-pressed="false" title="Toggle multi-step Coding Agent tool loop">
+                    <span id="agent-mode-label">Agent: Off</span>
+                  </button>
+                  <label class="composer-pill file-upload-pill" title="Load a local .gguf model file from your computer">
+                    <input type="file" id="local-gguf-input" accept=".gguf" hidden>
+                    <span>Load .gguf</span>
+                  </label>
+                  <button type="button" class="composer-pill" id="btn-composer-playbooks" title="View starter playbooks">
+                    <span>Playbooks</span>
+                  </button>
+                </div>
+                <div class="composer-right-tools">
+                  <button type="button" class="btn-stop" id="btn-stop" hidden>Stop</button>
+                  <button type="submit" class="btn-send" id="btn-send" aria-label="Send message">
+                    <span>Send</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                  </button>
+                </div>
+              </div>
+            </form>
+            <p class="composer-hint" id="composer-hint">
+              Enter to send · Shift+Enter for a new line · Powered by <strong>Verve WASM</strong> (6.9 KB) · <a href="./legal.html">Terms &amp; Privacy</a>
             </p>
           </div>
+        </div>
 
-          <div class="playbook-header">
-            <h2>Everyday Playbooks That Pay For Themselves</h2>
-            <span>Tap any card to start right away</span>
+        <!-- Fluid Right Split-Pane: High-Throughput Coding Agent Studio -->
+        <section class="studio-pane" id="studio-pane" aria-label="Verve Code Studio" hidden>
+          <div class="studio-head">
+            <div class="studio-title-group">
+              <button type="button" class="btn-ghost-sm studio-back-btn" id="btn-studio-close">&larr; Chat</button>
+              <select id="studio-template-select" class="studio-select" aria-label="Select workspace project">
+                <option value="budget-tracker">Household Savings App</option>
+                <option value="algorithm-lab">Fast Algorithm Lab</option>
+              </select>
+            </div>
+            <div class="studio-head-actions">
+              <button type="button" class="btn-primary btn-sm" id="btn-studio-run-tests">&#9654; Run Tests</button>
+              <button type="button" class="btn-ghost-sm" id="btn-studio-undo" title="Rollback last agent or editor snapshot">&#8634; Undo (<span id="studio-snap-count">0</span>)</button>
+              <button type="button" class="btn-ghost-sm" id="btn-studio-export" title="Download workspace bundle">Export</button>
+            </div>
           </div>
 
-          <div class="playbook-grid" id="playbook-grid"></div>
+          <div class="studio-tabs" role="tablist">
+            <button type="button" class="studio-tab active" data-studio-tab="code" role="tab" aria-selected="true">Code</button>
+            <button type="button" class="studio-tab" data-studio-tab="preview" role="tab" aria-selected="false">Live Preview</button>
+            <button type="button" class="studio-tab" data-studio-tab="tests" role="tab" aria-selected="false">Tests &amp; Agent <span class="tab-badge" id="studio-test-badge">Ready</span></button>
+          </div>
 
-          <div class="trust-strip">
-            <div class="trust-item">
-              <strong>100% Local-First</strong>
-              <span>Chats live on your device for instant 0 ms switching and full privacy.</span>
+          <!-- Tab 1: Virtual File Editor + Verve WASM Workspace Search -->
+          <div class="studio-panel" id="studio-panel-code">
+            <div class="studio-file-bar">
+              <div class="studio-file-pills" id="studio-file-pills"></div>
+              <button type="button" class="btn-ghost-sm" id="btn-studio-new-file">+ File</button>
             </div>
-            <div class="trust-item">
-              <strong>Verve-Verified Fairness</strong>
-              <span>56 mathematical contracts prove billing caps &amp; prevent runaway charges.</span>
+            <div class="studio-search-row">
+              <input type="search" id="studio-search-input" class="search-input" placeholder="Search codebase via Verve WASM…" aria-label="Search workspace files">
+              <span class="studio-search-meta" id="studio-search-meta"></span>
             </div>
-            <div class="trust-item">
-              <strong>Kids Will Not Starve</strong>
-              <span>50% of net subscription margin is pledged to children’s food &amp; education.</span>
+            <div class="studio-search-hits" id="studio-search-hits" hidden></div>
+            <textarea id="studio-editor" class="studio-editor" spellcheck="false" aria-label="Workspace code editor"></textarea>
+          </div>
+
+          <!-- Tab 2: Strictly Isolated Sandboxed Live Preview -->
+          <div class="studio-panel" id="studio-panel-preview" hidden>
+            <div class="studio-preview-bar">
+              <span class="sandbox-shield-tag">Isolated Sandbox · Zero Access to Keys/DB</span>
+              <button type="button" class="btn-ghost-sm" id="btn-studio-refresh-preview">Refresh Preview</button>
+            </div>
+            <iframe id="studio-preview-iframe" class="studio-preview-iframe" title="Isolated Code Studio Preview" sandbox="allow-scripts"></iframe>
+          </div>
+
+          <!-- Tab 3: Isolated Web Worker Test Runner & Self-Test Demo -->
+          <div class="studio-panel" id="studio-panel-tests" hidden>
+            <div class="studio-tests-toolbar">
+              <button type="button" class="btn-secondary" id="btn-studio-agent-demo">Run Live Agent Edit + Verify Demo</button>
+              <button type="button" class="btn-ghost-sm" id="btn-studio-timeout-test" title="Verify infinite-loop worker protection">Test Loop Timeout Guard</button>
+            </div>
+            <div class="studio-console" id="studio-console" aria-live="polite">
+              Click <strong>Run Tests</strong> to execute <code>tests.js</code> inside an isolated Web Worker sandbox, or click <strong>Run Live Agent Edit + Verify Demo</strong> to watch the Verve agent harness read, patch, snapshot, and verify tests in milliseconds.
             </div>
           </div>
         </section>
-
-        <!-- Active Thread Messages -->
-        <section class="chat-messages" id="chat-messages" aria-live="polite" hidden></section>
-      </div>
-
-      <!-- Sticky Floating Composer -->
-      <div class="composer-shell">
-        <form class="composer-box" id="composer-form">
-          <textarea
-            id="chat-input"
-            class="composer-input"
-            rows="1"
-            placeholder="Ask Pip anything—bills, meals, letters, or ideas…"
-            aria-label="Message Pip"
-          ></textarea>
-          <div class="composer-toolbar">
-            <div class="composer-left-tools">
-              <button type="button" class="composer-pill" id="btn-composer-model" title="Choose AI model">
-                <span id="composer-model-label">SmolLM2 135M · Free</span>
-              </button>
-              <label class="composer-pill file-upload-pill" title="Load a local .gguf model file from your computer">
-                <input type="file" id="local-gguf-input" accept=".gguf" hidden>
-                <span>Load .gguf</span>
-              </label>
-              <button type="button" class="composer-pill" id="btn-composer-playbooks" title="View starter playbooks">
-                <span>Playbooks</span>
-              </button>
-            </div>
-            <div class="composer-right-tools">
-              <button type="button" class="btn-stop" id="btn-stop" hidden>Stop</button>
-              <button type="submit" class="btn-send" id="btn-send" aria-label="Send message">
-                <span>Send</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-              </button>
-            </div>
-          </div>
-        </form>
-        <p class="composer-hint" id="composer-hint">
-          Enter to send · Shift+Enter for a new line · Powered by <strong>Verve WASM</strong> (6.9 KB)
-        </p>
       </div>
     </main>
   </div>
@@ -402,10 +498,10 @@
   <!-- ================= MODAL 4: VERVE LANGUAGE PROOF & SPEED LAB ================= -->
   <div class="modal-backdrop" id="modal-verve" role="dialog" aria-modal="true" aria-labelledby="modal-verve-title" hidden>
     <div class="modal-card modal-wide">
-      <div class="modal-header">
+        <div class="modal-header">
         <div>
           <h2 id="modal-verve-title">Verve (.vv) Engine — Formal Proofs &amp; Speed Lab</h2>
-          <p>A novel contract-verified systems language compiled straight to 7.1 KB WebAssembly SIMD128 &amp; native AVX-512.</p>
+          <p>A novel contract-verified systems language compiled straight to 6.9 KB WebAssembly SIMD128 &amp; native AVX-512.</p>
         </div>
         <button type="button" class="icon-btn" data-close-modal="modal-verve" aria-label="Close Verve Proof Lab">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
@@ -414,7 +510,7 @@
 
       <div class="modal-body">
         <div class="verve-kpi-row" id="verve-kpi-row">
-          <div class="kpi-box"><span>Binary Size</span><strong id="kpi-wasm-size">7.1 KB</strong><small>13.7× smaller than Rust WASM</small></div>
+          <div class="kpi-box"><span>Binary Size</span><strong id="kpi-wasm-size">6.9 KB</strong><small>13.7× smaller than Rust WASM</small></div>
           <div class="kpi-box"><span>Compile + Prove</span><strong id="kpi-compile-ms">11.2 ms</strong><small>27× faster than rustc</small></div>
           <div class="kpi-box"><span>Formal Contracts</span><strong id="kpi-contracts">56 proved</strong><small>30 symbolic paths verified</small></div>
           <div class="kpi-box"><span>Billing Bug Eval</span><strong>6 / 6 caught</strong><small>Compile-time counterexamples</small></div>
@@ -434,7 +530,7 @@
             <thead>
               <tr>
                 <th>Benchmark</th>
-                <th>Verve WASM (7.1 KB)</th>
+                <th>Verve WASM (6.9 KB)</th>
                 <th>Verve Native (AVX2/FMA)</th>
                 <th>Rust (-O native)</th>
                 <th>C (gcc -O3)</th>
@@ -461,6 +557,18 @@
             </thead>
             <tbody id="proof-cert-tbody"></tbody>
           </table>
+        </div>
+
+        <h3 class="lab-section-title" style="margin-top: 22px;">Local Onboarding Funnel &amp; A/B Experiment Monitor (Zero-Cookie)</h3>
+        <div class="funnel-box" id="onboarding-funnel-box">
+          <div class="funnel-head">
+            <span id="funnel-summary-text">Loading onboarding status…</span>
+            <div class="funnel-controls">
+              <button type="button" class="btn-ghost-sm" id="btn-toggle-variant">Switch Hero Variant</button>
+              <button type="button" class="btn-ghost-sm" id="btn-export-funnel">Export Funnel JSON</button>
+            </div>
+          </div>
+          <div class="funnel-steps" id="funnel-steps-grid"></div>
         </div>
       </div>
     </div>
