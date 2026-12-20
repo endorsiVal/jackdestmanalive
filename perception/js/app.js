@@ -1012,7 +1012,7 @@ async function renderSingleResults(result, portraitSrc, { preserveScroll = false
   });
 
   // Render 4-Stage First-Impression Cascade
-  $('dominant-emotion-summary').textContent = 'Simulated impression intensities, not measured feelings or probabilities. Lighting, gaze and background can affect them. Click an emotion to map it on the brain.';
+  $('dominant-emotion-summary').textContent = 'Hand-built impression formulas, not measured emotions, brain activity, or probabilities. Click a card to highlight illustrative regions.';
 
   $('stimulation-pathway').innerHTML = (result.stimulation_pathway || [])
     .map(
@@ -1047,7 +1047,7 @@ async function renderSingleResults(result, portraitSrc, { preserveScroll = false
           <div class="roi-bar-fill" style="width:${Math.max(8, Math.min(100, emo.intensity_pct))}%;background:${col}"></div>
         </div>
         <div class="emotion-driver">${escapeHtml(emo.facial_driver)}</div>
-        <p class="emotion-insight">Simulated impression associated with ${escapeHtml(emo.brain_regions)}.</p>
+        <p class="emotion-insight">${escapeHtml(({warmth_joy:'Combines a simulated reward-region score, smile and lighting cues to suggest warmth.', empathy_connection:'Combines a simulated social-region score with gaze and eye openness to suggest connection.', confidence_composure:'Combines a simulated poise-region score with framing and gaze to suggest composure.', intrigue_salience:'Combines a simulated salience-region score with eye clarity and visual emphasis to suggest intrigue.', calm_serenity:'Uses background separation, shadows and brow relaxation to suggest ease, with no region score.', guard_tension:'Uses gaze, shadows, facial tension, smile and background separation to suggest guardedness, with no region score.'})[emo.key] || 'A hand-built impression, not a measured emotion.')} Not a measured feeling.</p>
       </article>`;
     })
     .join('');

@@ -1,0 +1,7 @@
+LAION-fMRI research head, not live
+
+The fitted head is not connected to this page. The brain map and six impression percentages are hand-built simulations, not measured emotions or brain responses to a user's photo. This head needs the exact OpenCLIP ViT-H/14 laion2B-s32B-b79K 1024-dimensional normalized embedding, not the site's ViT-B/32 embedding. No working browser encoder or photo prediction is included.
+
+Training: LAION-fMRI participant 01, session 01, 1,044 natural-image trials. Four-fold cross-validation grouped by image selected ridge penalties. Testing: 802 session 02 trials with images not in session 01. ROI, Pearson r, model MSE, training-mean baseline MSE respectively: FFA-1: 0.473, 0.544, 0.638; FFA-2: 0.460, 0.220, 0.276; OFA: 0.317, 0.438, 0.477. MSE is in squared beta units. These are mixed natural-image responses from one participant, not face-only or attractiveness validation. SCUT-FBP5500 grading and phone performance were not tested. Brain activation does not establish attractiveness or emotion.
+
+ridge_head.npz contains weights (1024 x 3), bias (3), region names and alpha. Data: https://laion-fmri.hebartlab.com/data_access.html. OpenCLIP model card, which says deployed use is out of scope: https://huggingface.co/laion/CLIP-ViT-H-14-laion2B-s32B-b79K
