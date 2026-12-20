@@ -12,7 +12,7 @@
 export const EXPERIMENTS = {
   heroHeadline: {
     A: 'AI freedom starts now.',
-    B: 'Every frontier model. Zero markup.',
+    B: 'Every top AI. Free to start.',
   },
 };
 

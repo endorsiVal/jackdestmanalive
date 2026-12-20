@@ -36,9 +36,14 @@ An independent open-access, ultra-low-latency, local-first AI chat, Arena Compar
 
 ## Freedom AI v3 Frontier Upgrades
 
-- **Multi-Provider Zero-Cost Routing & Freedom Receipts:** Direct browser streaming for **Groq Free Tier** (300+ tok/s), **Cerebras Free Tier** (1,000+ tok/s), Google AI Studio, and **OpenRouter Free** with explicit on-demand live free-model syncing (`mergeLiveFreeModels`) and per-message `$0.00 markup` Freedom Receipt telemetry.
-- **Rich Verve Markdown, Interactive HTML/SVG Artifacts & Edit & Resend:** XSS-hardened tables, blockquotes, ordered lists, safe links, 1-click **Live Preview** (strict `sandbox="allow-scripts"`) and **Send to Studio** actions on chat & Arena code blocks, plus inline **Edit & Resend** on user messages.
+- **Multi-Provider Zero-Cost Routing & Freedom Receipts:** Direct browser streaming for **Groq Free Tier** (300+ tok/s), **Cerebras Free Tier** (1,000+ tok/s), Google AI Studio, and **OpenRouter Free** with explicit on-demand live free-model syncing (`mergeLiveFreeModels`) and plain-English per-message receipts (`Free & Private`, `Free`, or `~$0.0004 (at cost, $0 markup)`).
+- **Rich Verve Markdown, Interactive HTML/SVG Artifacts & Edit & Resend:** XSS-hardened tables, blockquotes, ordered lists, safe links, 1-click **Live Preview** (strict `sandbox="allow-scripts"`) and **Send to Studio** actions on chat & Compare AIs code blocks, plus inline **Edit & Resend** on user messages.
 - **Local Sovereignty Backup, Global Shortcuts & 24/7 CI Monitoring:** 1-click key-stripped local JSON backup & validated restore (`freedom-ai-backup.json`), `?` Keyboard Shortcuts dialog (`⌘/Ctrl+Shift+O/A/S`), mobile 375px Studio polish, and scheduled 24/7 GitHub Actions synthetic health checks (`.github/workflows/freedom-ai-monitor.yml`).
+
+## Everyday Simplicity & Progressive Disclosure
+
+- **Zero-Jargon Welcome Experience:** Calm American Heritage layout (`Instrument Serif` + `GeistSans`, `16.5px` base copy), plain-English welcome copy (`<= 16` words lead), friendly everyday topic cards, and a clean topbar with `<= 5` desktop controls (`Best Free AI`, `Compare AIs`, `Plans`, `Tools ▾`, theme toggle).
+- **Progressive Disclosure Drawers & Popovers:** Power tools stay one click away without cluttering the initial view — topbar `Tools ▾` popover (`#btn-more-tools` / `#more-tools-menu`), single-row composer `Options ▾` popover (`#btn-composer-more` / `#composer-more-menu`), collapsible sidebar `More Tools` drawer (`#sidebar-tools-drawer`), and collapsible `<details>` drawers inside Choose Your AI (`#advanced-keys-drawer`) and Simple, Honest Pricing (`#meter-sandbox-drawer`).
 
 ## Local Development
 

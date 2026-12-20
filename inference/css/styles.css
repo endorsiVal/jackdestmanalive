@@ -1298,21 +1298,20 @@ code {
 }
 
 @media (max-width: 560px) {
-  .model-trigger-text small { display: none; }
-  .model-trigger-text strong { font-size: 0.85rem; }
-  .chip-plans { padding: 6px 9px; font-size: 0.76rem; }
+  .model-trigger-text strong { font-size: 0.86rem; }
+  .model-trigger-text small { font-size: 0.7rem; }
+  .chip-plans { padding: 6px 11px; font-size: 0.8rem; }
   .icon-btn { width: 34px; height: 34px; flex-shrink: 0; }
 
   .playbook-grid { grid-template-columns: 1fr; }
   .chat-scroll { padding: 14px 12px 22px; }
   .composer-shell { padding: 8px 10px max(10px, env(safe-area-inset-bottom)); }
-  .composer-box { padding: 10px 12px 8px; }
-  .composer-toolbar { flex-wrap: nowrap; }
-  .composer-left-tools { min-width: 0; gap: 6px; }
-  .composer-pill { padding: 5px 10px; font-size: 0.78rem; white-space: nowrap; }
-  #btn-composer-playbooks, .file-upload-pill { display: none; }
-  .btn-send { padding: 7px 14px; font-size: 0.86rem; flex-shrink: 0; }
-  .composer-hint { font-size: 0.72rem; }
+  .composer-box { padding: 10px 10px 8px; }
+  .composer-toolbar { flex-wrap: nowrap; gap: 5px; }
+  .composer-left-tools { min-width: 0; gap: 5px; }
+  .composer-pill { padding: 6px 9px; font-size: 0.78rem; white-space: nowrap; }
+  .btn-send { padding: 7px 13px; font-size: 0.85rem; flex-shrink: 0; }
+  .composer-hint { font-size: 0.74rem; }
 
   .modal-card { max-height: 92dvh; }
   .modal-header { padding: 16px 16px 12px; }
@@ -1650,13 +1649,6 @@ code {
 
 @media (max-width: 560px) {
   .funnel-steps { grid-template-columns: 1fr; }
-  #btn-agent-mode { display: inline-flex; }
-}
-
-/* Keep composer toolbar on a single sleek row while Code Studio split-pane is open */
-.workspace-split:has(.studio-pane:not([hidden])) .file-upload-pill,
-.workspace-split:has(.studio-pane:not([hidden])) #btn-composer-playbooks {
-  display: none;
 }
 
 /* ================= FREEDOM AI HERITAGE POLISH (trumpaccounts.gov language) ================= */
@@ -1835,9 +1827,7 @@ code {
 
 @media (max-width: 560px) {
   .heritage-banner { font-size: 0.72rem; padding: 6px 10px; }
-  .composer-left-tools { flex: 1; min-width: 0; overflow: hidden; }
-  /* Topbar already exposes active model switcher on mobile — keep composer toolbar uncluttered */
-  #btn-composer-model { display: none; }
+  .composer-left-tools { flex: 1; min-width: 0; }
 }
 
 /* ================= FREEDOM AI V2: DARK-THEME WCAG FIXES ================= */
@@ -3190,11 +3180,12 @@ code {
 }
 
 @media (max-width: 560px) {
-  .topbar { padding: 0 8px; gap: 4px; }
-  .topbar-left { gap: 4px; }
-  .model-trigger { padding: 5px 8px; gap: 6px; }
-  .model-trigger-text strong { font-size: 0.82rem; }
-  .chip-plans { padding: 5px 8px; font-size: 0.74rem; }
+  .topbar { padding: 0 10px; gap: 6px; }
+  .topbar-left { gap: 6px; }
+  .model-trigger { padding: 5px 10px; gap: 7px; }
+  .model-trigger-text strong { font-size: 0.86rem; }
+  .model-trigger-text small { font-size: 0.7rem; }
+  .chip-plans { padding: 7px 13px; font-size: 0.82rem; }
   .studio-tab-desktop { display: none; }
   .studio-tabs { padding: 0 6px; gap: 2px; }
   .studio-tab {
@@ -3208,6 +3199,427 @@ code {
   .studio-tabs .tab-badge { display: none; }
   .modal-header-actions { width: 100%; justify-content: space-between; }
   .app-toast { top: 148px; font-size: 0.8rem; padding: 8px 14px; }
+}
+
+/* ================= 50+ SIMPLICITY & PROGRESSIVE DISCLOSURE ================= */
+
+html, body {
+  font-size: 16.5px;
+  line-height: 1.62;
+}
+
+.topbar {
+  position: relative;
+  z-index: 30;
+  padding: 0 18px;
+}
+
+.topbar-right {
+  gap: 8px;
+}
+
+.top-chip {
+  padding: 7px 14px;
+  font-size: 0.88rem;
+}
+
+.chip-tools {
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border-color: var(--border-strong);
+}
+.chip-tools[aria-expanded="true"] {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+}
+
+.btn-plus {
+  font-size: 1.15em;
+  line-height: 1;
+  font-weight: 500;
+}
+
+/* Calm Sidebar Free Plan Card & Collapsible More Tools */
+.meter-free-note {
+  margin: 0 0 2px;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+.meter-card.is-free .meter-bars {
+  display: none;
+}
+.meter-card:not(.is-free) .meter-free-note {
+  display: none;
+}
+.meter-card-cta {
+  margin-top: 8px;
+  font-size: 0.84rem;
+}
+
+.sidebar-more-tools {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+}
+.sidebar-more-tools summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+.sidebar-more-tools summary::-webkit-details-marker { display: none; }
+.sidebar-more-tools summary::after {
+  content: '▾';
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  transition: transform 0.16s ease;
+}
+.sidebar-more-tools[open] summary {
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-more-tools[open] summary::after {
+  transform: rotate(180deg);
+}
+.sidebar-tools-body {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Popover Menus (Topbar Tools ▾ & Composer Options ▾) */
+.popover-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.popover-menu {
+  position: absolute;
+  z-index: 95;
+  min-width: 268px;
+  max-width: min(312px, calc(100vw - 24px));
+  padding: 8px;
+  border-radius: 18px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.popover-menu-down {
+  top: calc(100% + 8px);
+  right: 0;
+}
+.popover-menu-up {
+  bottom: calc(100% + 10px);
+  left: 0;
+}
+
+.popover-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.popover-item:hover,
+.popover-item:focus-visible {
+  background: var(--bg-subtle);
+  outline: none;
+}
+.popover-item.active,
+.popover-item.agent-on {
+  background: var(--sage-soft);
+  color: var(--sage);
+  border-color: rgba(36, 91, 73, 0.25);
+}
+.popover-item.is-listening {
+  background: rgba(166, 50, 50, 0.14);
+  color: var(--danger);
+}
+
+.popover-item-title {
+  color: inherit;
+  white-space: nowrap;
+}
+.popover-item-meta {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.popover-item-badge {
+  color: var(--gold-ink);
+  background: var(--gold-soft);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+}
+
+.popover-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 6px;
+}
+
+.popover-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 10px 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.popover-select {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.popover-select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Spacious, Calm Welcome View */
+.welcome-view {
+  max-width: 880px;
+}
+.welcome-lead {
+  font-size: 1.1rem;
+  line-height: 1.58;
+  color: var(--text-secondary);
+  max-width: 560px;
+  margin: 0 auto;
+}
+.playbook-grid {
+  gap: 16px;
+}
+.playbook-card {
+  padding: 18px 20px;
+  gap: 8px;
+}
+.playbook-card h3 {
+  font-size: 1.06rem;
+  line-height: 1.3;
+}
+.playbook-card p {
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+.trust-strip {
+  margin-top: 28px;
+  padding-top: 22px;
+  gap: 20px;
+}
+.trust-item strong {
+  font-size: 0.96rem;
+}
+.trust-item span {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+@media (min-width: 921px) {
+  .chat-scroll { padding: 20px 24px 24px; }
+  .welcome-hero { margin: 4px auto 24px; }
+  .pip-hero-wrap { width: 78px; height: 78px; margin: 0 auto 6px; }
+  .pip-hero-wrap svg { width: 78px; height: 78px; }
+  .pip-status-line { margin: 0 0 6px; font-size: 0.92rem; }
+  .welcome-hero h1 { font-size: clamp(2.6rem, 4.3vw, 3.85rem); margin: 0 0 10px; }
+  .welcome-lead { font-size: 1.08rem; line-height: 1.55; max-width: 560px; }
+  .playbook-header { margin-bottom: 14px; }
+  .playbook-header h2 { font-size: 1.58rem; }
+  .playbook-card { padding: 17px 19px; gap: 7px; }
+  .playbook-card h3 { font-size: 1.04rem; }
+  .playbook-card p { font-size: 0.91rem; line-height: 1.48; }
+  .composer-shell { padding: 10px 24px max(12px, env(safe-area-inset-bottom)); }
+  .composer-box { padding: 12px 15px 10px; }
+  .composer-input { padding: 3px 4px 8px; }
+  .composer-hint { margin: 7px auto 0; font-size: 0.8rem; }
+}
+
+/* Single-Row Calm Composer */
+.composer-box {
+  position: relative;
+}
+.composer-input {
+  font-size: 16.5px;
+}
+.composer-pill {
+  padding: 7px 13px;
+  font-size: 0.86rem;
+}
+.btn-send {
+  padding: 9px 20px;
+  font-size: 0.94rem;
+}
+
+/* Plain-English Message Telemetry */
+.msg-telemetry {
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* Friendly Compare Two AIs Header */
+.arena-intro-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 20px 10px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.arena-intro-title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 1.48rem;
+  line-height: 1.15;
+  margin: 0 0 3px;
+  color: var(--text-primary);
+}
+.arena-intro-sub {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+}
+
+/* Collapsible Advanced Drawers inside Modals */
+.advanced-drawer {
+  margin-top: 22px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  overflow: hidden;
+}
+.advanced-drawer > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+  background: var(--bg-sidebar);
+  transition: background 0.14s ease;
+}
+.advanced-drawer > summary::-webkit-details-marker { display: none; }
+.advanced-drawer > summary:hover { background: var(--bg-hover); }
+.advanced-drawer > summary::after {
+  content: '▾';
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
+}
+.advanced-drawer[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+.advanced-drawer[open] > summary::after {
+  transform: rotate(180deg);
+}
+.advanced-drawer .byok-panel {
+  margin-top: 0;
+  padding: 18px 20px 20px;
+  border-top: none;
+}
+.advanced-drawer .meter-sandbox {
+  margin-top: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Dark-Theme Polish for New Popovers & Drawers */
+[data-theme="dark"] .popover-menu {
+  background: var(--bg-surface);
+  border-color: var(--border-strong);
+}
+[data-theme="dark"] .popover-select {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+[data-theme="dark"] .advanced-drawer > summary {
+  background: var(--bg-sidebar);
+  color: var(--text-primary);
+}
+[data-theme="dark"] .sidebar-more-tools {
+  background: var(--bg-surface);
+  border-color: var(--border);
+}
+[data-theme="dark"] .sidebar-more-tools summary {
+  color: var(--text-secondary);
+}
+[data-theme="dark"] .sidebar-more-tools[open] summary {
+  color: var(--text-primary);
+}
+[data-theme="dark"] .arena-intro-bar {
+  background: var(--bg-sidebar);
+}
+
+/* Mobile & Tablet: keep desktop-only popovers hidden so Best Free AI never clips */
+@media (max-width: 920px) {
+  .popover-anchor.desktop-only {
+    display: none;
+  }
+}
+
+/* Mobile 375px Polish — Single-Row Composer & Unclipped Options Popover */
+@media (max-width: 560px) {
+  html, body { font-size: 16px; }
+  .composer-box { padding: 10px 10px 8px; }
+  .composer-input { font-size: 16px; line-height: 1.42; min-height: 48px; }
+  .composer-toolbar { flex-wrap: nowrap; gap: 5px; }
+  .composer-left-tools { gap: 5px; flex: 1; min-width: 0; }
+  .composer-pill { padding: 6px 8px; font-size: 0.77rem; }
+  .btn-send { padding: 7px 12px; font-size: 0.84rem; }
+  #composer-more-wrap { position: static; }
+  #composer-more-menu {
+    left: 0;
+    right: 0;
+    min-width: 0;
+    max-width: none;
+    bottom: calc(100% + 8px);
+  }
+  .arena-intro-bar { padding: 12px 14px; }
+  .arena-intro-title { font-size: 1.3rem; }
+  .arena-intro-sub { font-size: 0.86rem; }
 }
 
 

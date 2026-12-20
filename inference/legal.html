@@ -2,81 +2,311 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Terms, Privacy &amp; Transparency — Freedom AI</title>
-  <meta name="description" content="Plain-English Terms of Service, Local-First Privacy Policy, BYOK provider disclosures (OpenRouter, Groq, Cerebras, Hugging Face, local endpoints), Local JSON Backup key-stripping, 0% Margin At-Cost Pricing Disclosure, and Refund Policy for Freedom AI at jackdestmanalive.com/inference.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Privacy, Terms &amp; Transparency — Freedom AI</title>
+  <meta name="description" content="Plain-English Local-First Privacy Policy, Terms of Service, direct provider disclosures (OpenRouter, Groq, Cerebras, Hugging Face, local endpoints), safe Local JSON Backup key-stripping, 0% margin pricing, and refund policy for Freedom AI.">
   <link rel="canonical" href="https://jackdestmanalive.com/inference/legal.html">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <meta name="theme-color" content="#2D3A50">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://jackdestmanalive.com/inference/legal.html">
+  <meta property="og:title" content="Privacy, Terms &amp; Transparency — Freedom AI">
+  <meta property="og:description" content="Short, plain-English Local-First Privacy Policy, zero-markup pricing details, and honest disclosures.">
+  <meta property="og:image" content="https://jackdestmanalive.com/inference/og-card.png">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Privacy, Terms &amp; Transparency — Freedom AI">
+  <meta name="twitter:description" content="Your chats stay on your device. Read our short plain-English privacy policy and terms.">
+  <meta name="twitter:image" content="https://jackdestmanalive.com/inference/og-card.png">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": "Privacy, Terms & Transparency — Freedom AI",
+    "description": "Plain-English Local-First Privacy Policy, Terms of Service, 0% margin pricing terms, and voluntary support disclosures for Freedom AI.",
+    "url": "https://jackdestmanalive.com/inference/legal.html",
+    "dateModified": "2026-12-20",
+    "publisher": {
+      "@type": "Organization",
+      "name": "Freedom AI",
+      "url": "https://jackdestmanalive.com/inference/"
+    }
+  }
+  </script>
+
   <link rel="stylesheet" href="./css/styles.css">
   <style>
-    body { overflow-y: auto; height: auto; }
-    .legal-wrap { max-width: 780px; margin: 0 auto; padding: 36px 20px 64px; }
-    .legal-back { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 20px; }
-    .legal-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 28px 30px; box-shadow: var(--shadow-sm); margin-bottom: 20px; }
-    .legal-card h1 { font-family: var(--font-serif); margin: 0 0 8px; font-size: 2.3rem; font-weight: 400; letter-spacing: -0.025em; }
-    .legal-card h2 { font-family: var(--font-serif); margin: 0 0 10px; font-size: 1.48rem; font-weight: 400; letter-spacing: -0.02em; }
-    .legal-card p, .legal-card li { color: var(--text-secondary); line-height: 1.65; }
-    .legal-updated { font-size: 0.86rem; color: var(--text-muted); margin-bottom: 18px; }
+    html, body { height: auto; overflow-y: auto; overflow-x: hidden; background: var(--bg-canvas); }
+    body { min-height: 100dvh; display: flex; flex-direction: column; }
+
+    .subpage-header {
+      background: rgba(242, 238, 230, 0.94);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .subpage-nav-inner {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 13px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .subpage-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-primary);
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    .subpage-brand:hover { text-decoration: none; }
+    .subpage-brand img { width: 34px; height: 34px; border-radius: 8px; display: block; }
+    .subpage-brand strong {
+      font-family: var(--font-serif);
+      font-size: 1.52rem;
+      font-weight: 400;
+      letter-spacing: -0.025em;
+      line-height: 1;
+    }
+    .subpage-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .subpage-nav a {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 14px;
+      border-radius: 9999px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-decoration: none;
+      border: 1px solid transparent;
+    }
+    .subpage-nav a:hover { background: var(--bg-hover); text-decoration: none; }
+    .subpage-nav a[aria-current="page"] { background: #2D3A50; color: #F9F7F1; border-color: #2D3A50; }
+
+    .legal-wrap {
+      flex: 1;
+      width: 100%;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 40px 20px 72px;
+    }
+    .legal-hero {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    .eyebrow-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 9999px;
+      background: #F5EFE1;
+      border: 1px solid #C9A962;
+      color: #5E4725;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .legal-hero h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(2.25rem, 4.6vw, 3.4rem);
+      font-weight: 400;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      margin: 0 0 10px;
+      color: var(--text-primary);
+    }
+    .legal-updated {
+      font-size: 0.92rem;
+      color: #525A61;
+      margin: 0 0 12px;
+    }
+    .legal-lead {
+      max-width: 560px;
+      margin: 0 auto;
+      font-size: 1.08rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    .legal-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 32px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 22px;
+      scroll-margin-top: 86px;
+    }
+    .legal-card.is-featured {
+      border-top: 3px solid #C9A962;
+    }
+    .legal-card h2 {
+      font-family: var(--font-serif);
+      margin: 0 0 14px;
+      font-size: 1.7rem;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+    .legal-card p {
+      margin: 0 0 12px;
+      color: var(--text-secondary);
+      font-size: 1rem;
+      line-height: 1.7;
+    }
+    .legal-card p:last-child { margin-bottom: 0; }
+    .legal-list {
+      margin: 0;
+      padding-left: 20px;
+    }
+    .legal-list li {
+      color: var(--text-secondary);
+      font-size: 1rem;
+      line-height: 1.7;
+      margin-bottom: 11px;
+    }
+    .legal-list li:last-child { margin-bottom: 0; }
+    .legal-list strong { color: var(--text-primary); }
+
+    .tech-note {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: #F9F6F0;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+    .tech-note summary {
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    .tech-note p {
+      margin: 8px 0 0;
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    .subpage-footer {
+      border-top: 1px solid var(--border);
+      background: var(--bg-sidebar);
+      padding: 26px 20px;
+      font-size: 0.88rem;
+      color: #525A61;
+      text-align: center;
+    }
+    .subpage-footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .subpage-footer-links a { color: #2D3A50; font-weight: 600; }
+
+    @media (max-width: 560px) {
+      .subpage-nav-inner { padding: 10px 14px; }
+      .subpage-nav { gap: 4px; }
+      .subpage-nav a { padding: 7px 11px; font-size: 0.84rem; }
+      .legal-wrap { padding: 26px 14px 52px; }
+      .legal-card { padding: 22px 18px; border-radius: 20px; }
+    }
   </style>
 </head>
 <body>
   <div class="heritage-banner">
     <span class="heritage-banner-star" aria-hidden="true">&#9733;</span>
-    <span>American-Built &middot; Independent Open-Access AI Platform &middot; Not a U.S. Government Website</span>
+    <span>American-Built AI &middot; Free to Start &middot; Independent (Not a U.S. Government Website)</span>
   </div>
+
+  <header class="subpage-header">
+    <div class="subpage-nav-inner">
+      <a class="subpage-brand" href="./" aria-label="Freedom AI Home">
+        <img src="./icon-192.png" alt="" width="34" height="34">
+        <strong>Freedom AI</strong>
+      </a>
+      <nav class="subpage-nav" aria-label="Primary Freedom AI navigation">
+        <a href="./">Home</a>
+        <a href="./models.html">Models &amp; Pricing</a>
+        <a href="./compare.html">Compare</a>
+        <a href="./guide.html">Guide</a>
+        <a href="./legal.html" aria-current="page">Privacy &amp; Terms</a>
+      </nav>
+    </div>
+  </header>
+
   <main class="legal-wrap">
-    <a class="legal-back" href="./">&larr; Back to Freedom AI</a>
+    <section class="legal-hero">
+      <span class="eyebrow-pill">&#9733; Plain-English Promise</span>
+      <h1>Privacy, Terms &amp; Transparency</h1>
+      <p class="legal-updated">Updated Dec 20, 2026 &middot; <code>jackdestmanalive.com/inference/</code></p>
+      <p class="legal-lead">No fine print. Here is how we protect your chats and price our plans.</p>
+    </section>
 
-    <article class="legal-card">
-      <h1>Terms, Privacy &amp; Transparency</h1>
-      <p class="legal-updated">Last updated: December 20, 2026 &middot; Applies to <code>https://jackdestmanalive.com/inference/</code></p>
-      <p>
-        Freedom AI is built to be simple, private, and transparent in plain English. Below is everything you need to know about how your data is handled, how our 0%-margin at-cost launch pricing works, and how optional mission support operates.
-      </p>
-    </article>
-
-    <section class="legal-card" id="privacy">
+    <section class="legal-card is-featured" id="privacy">
       <h2>1. Local-First Privacy Policy</h2>
-      <ul>
-        <li><strong>Your chats and code stay on your device:</strong> Conversations, Code Studio workspaces, savings estimates, and onboarding progress are stored locally in your browser’s IndexedDB. We do not collect or sell your chat history.</li>
-        <li><strong>On-device open-source AI ($0 models):</strong> When using local WebGPU / WASM models, prompts and responses never leave your computer or phone.</li>
-        <li><strong>Bring Your Own Key (BYOK) &amp; Local Endpoints:</strong> API keys you enter (OpenRouter, OpenAI, Anthropic, Google Gemini / AI Studio, Groq, Cerebras, xAI, DeepSeek, Hugging Face, and user-configured local OpenAI-compatible endpoints such as Ollama, LM Studio, LiteLLM Proxy, or vLLM) are saved strictly inside your browser’s local IndexedDB database and sent only directly from your browser to the model provider or local endpoint you selected.</li>
-        <li><strong>Local JSON Backup (Keys Stripped by Default):</strong> When you export a Local JSON Backup of your conversations, settings, arena stats, and Code Studio workspace, Freedom AI strips all BYOK API keys and custom endpoint secrets by default so backups are safe to archive or move between devices. Imported backups are validated locally against size limits, prototype-pollution keys, and unsafe file paths.</li>
-        <li><strong>Zero third-party ad trackers or font requests:</strong> Typography is self-hosted locally and we do not run advertising pixels or third-party behavioral tracking cookies.</li>
-        <li><strong>Code Studio Sandbox Security:</strong> Live HTML and SVG artifact previews execute inside an isolated <code>sandbox="allow-scripts"</code> iframe with no parent-origin access, and JavaScript tests execute inside ephemeral Web Workers with strict timeout termination.</li>
+      <ul class="legal-list">
+        <li><strong>Chats stay on your device:</strong> Conversations and projects save only in your browser—never on our servers. We never read or sell your history.</li>
+        <li><strong>Offline AIs stay offline:</strong> Our 6 Free on Device AIs never send anything over the internet.</li>
+        <li><strong>Your keys go straight to the provider:</strong> Keys for OpenRouter, OpenAI, Anthropic, Google Gemini, Groq, Cerebras, xAI, DeepSeek, Hugging Face, or local endpoints (Ollama, LM Studio) stay saved on your device and connect directly to that provider.</li>
+        <li><strong>Safe Local JSON Backup:</strong> Exporting a Local JSON Backup strips all private API keys by default so the file is safe to store or move.</li>
+        <li><strong>Zero trackers &amp; safe previews:</strong> No ads, tracking cookies, or third-party fonts. Code previews run inside a locked sandbox.</li>
       </ul>
+      <details class="tech-note">
+        <summary>Technical details</summary>
+        <p>Data saves in browser IndexedDB. Local endpoints also support LiteLLM Proxy and vLLM. Previews run in <code>sandbox="allow-scripts"</code> iframes, and JS tests run in timed Web Workers.</p>
+      </details>
     </section>
 
     <section class="legal-card" id="terms">
-      <h2>2. Terms of Service &amp; Helpful-Use Guidance</h2>
-      <ul>
-        <li><strong>Independent private software:</strong> Freedom AI is an independent software product hosted at <code>jackdestmanalive.com/inference/</code> and is not affiliated with or endorsed by any U.S. government agency.</li>
-        <li><strong>Informational assistance only:</strong> AI outputs (including bill scripts, medical/insurance EOB explanations, tax checklists, and generated code) are provided for general educational and drafting assistance—not licensed medical, legal, or financial advice. Always verify important numbers and documents before acting.</li>
-        <li><strong>Fair usage &amp; Verve cap protection:</strong> Paid passes enforce transparent rolling 4-hour Base and monthly Overage usage buckets plus per-request safety caps proved in compiled Verve WebAssembly to prevent runaway costs.</li>
-        <li><strong>User-created code:</strong> You retain full ownership of any text, scripts, or code you write or export from Code Studio.</li>
+      <h2>2. Simple Terms</h2>
+      <ul class="legal-list">
+        <li><strong>Independent software:</strong> Hosted at <code>jackdestmanalive.com/inference/</code>. <strong>Not a U.S. Government Website</strong>.</li>
+        <li><strong>Drafting help only:</strong> AI replies are not medical, legal, or financial advice. Always verify important numbers.</li>
+        <li><strong>You own your work:</strong> Everything you write or build here is 100% yours.</li>
       </ul>
     </section>
 
     <section class="legal-card" id="billing">
-      <h2>3. 0% Margin At-Cost Pricing, Cancellations &amp; Refunds</h2>
-      <ul>
-        <li><strong>0% initial platform markup:</strong> During our at-cost launch, 100% of your subscription value passes directly through into raw provider token capacity—<strong>At-Cost Pass ($8/mo)</strong> provides $0.65 rolling 4-hour Base + $7.35 monthly Overage ($8.00 total, $0.35 max single request) and <strong>Freedom Power ($50/mo)</strong> provides $4.00 rolling 4-hour Base + $46.00 monthly Overage ($50.00 total, $2.00 max single request).</li>
-        <li><strong>Secure Stripe processing:</strong> Subscriptions and voluntary support payments are processed by Stripe. Freedom AI never sees or stores your credit card number.</li>
-        <li><strong>Cancel anytime:</strong> You may cancel a recurring subscription at any time via your Stripe billing receipt/portal; access continues through the end of the current billing period.</li>
-        <li><strong>14-day no-hassle refunds:</strong> If a paid pass isn’t delivering value, request a refund within 14 days of charge and we will refund it promptly.</li>
+      <h2>3. 0% Margin Pricing &amp; Refunds</h2>
+      <ul class="legal-list">
+        <li><strong>Zero markup with spending caps:</strong> 100% of paid passes go to raw AI usage—<strong>At-Cost Pass ($8/mo)</strong> ($0.65 4-hr base + $7.35 monthly overage) and <strong>Power Plan ($50/mo)</strong> ($4.00 base + $46.00 overage).</li>
+        <li><strong>Stripe billing &amp; 14-day refunds:</strong> Payments are processed by Stripe (we never see your card). Cancel anytime, or ask for a full refund within 14 days.</li>
       </ul>
     </section>
 
     <section class="legal-card" id="pledge">
-      <h2>4. Voluntary Mission Support Disclosure</h2>
-      <p>
-        Because our launch plans operate at <strong>0% platform margin</strong> (100% raw provider token pass-through), optional one-time support contributions fund community children’s food and education programs as well as ongoing open-source Verve tooling.
-      </p>
-      <p>
-        <strong>Tax-deductibility notice:</strong> Unless and until a separate registered 501(c)(3) public charity or fiscal sponsor is explicitly listed on your checkout receipt, subscriptions and voluntary one-time support contributions made through this site are <strong>not tax-deductible charitable contributions</strong>.
-      </p>
+      <h2>4. Voluntary Support</h2>
+      <p>Because launch plans charge <strong>0% markup</strong>, optional tips fund free tools and community children’s food and education programs.</p>
+      <p><strong>Tax notice:</strong> Unless a registered 501(c)(3) charity is named on your receipt, payments here are <strong>not tax-deductible</strong>.</p>
     </section>
   </main>
+
+  <footer class="subpage-footer">
+    <div class="subpage-footer-links">
+      <a href="./">Home</a>
+      <a href="./models.html">Models &amp; Pricing</a>
+      <a href="./compare.html">Compare</a>
+      <a href="./guide.html">Guide</a>
+      <a href="./legal.html">Privacy &amp; Terms</a>
+    </div>
+    <p style="margin:0;">American-Built AI &middot; Independent Platform &middot; Not a U.S. Government Website &middot; Not a tax-deductible charity.</p>
+  </footer>
 </body>
 </html>

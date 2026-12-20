@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Freedom AI — Every Frontier Model at 0% Margin | jackdestmanalive.com/inference</title>
-  <meta name="description" content="Independent open-access AI chat and isolated Code Studio. Access all 28 open-source, free-cloud, and closed-source frontier models at raw provider cost (0% margin) plus $0 private on-device AI, powered by the formally verified 6.9 KB Verve WebAssembly engine.">
+  <title>Freedom AI — Every Top AI. Free to Start. | jackdestmanalive.com/inference</title>
+  <meta name="description" content="Simple, private, American-built AI chat and Code Builder. Start free on your own device or use 28 top AIs at raw cost with zero markup.">
   <link rel="canonical" href="https://jackdestmanalive.com/inference/">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <meta name="theme-color" content="#2D3A50">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://jackdestmanalive.com/inference/">
-  <meta property="og:title" content="Freedom AI — Every Frontier Model. Zero Markup.">
-  <meta property="og:description" content="All 28 open-source, free-cloud, and closed-source frontier models at cost (0% margin) + free private on-device AI + Arena Compare + isolated Code Studio, powered by Verve WASM.">
+  <meta property="og:title" content="Freedom AI — Every Top AI. Free to Start.">
+  <meta property="og:description" content="Get clear, honest answers from the world’s best AIs—free to start, private on your device, with zero markup.">
   <meta property="og:image" content="https://jackdestmanalive.com/inference/og-card.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Freedom AI — Every Frontier Model. Zero Markup.">
-  <meta name="twitter:description" content="Ultra-fast local-first AI chat, Arena Compare & Code Studio with 28 open, free-cloud, and closed frontier models at 0% markup.">
+  <meta name="twitter:title" content="Freedom AI — Every Top AI. Free to Start.">
+  <meta name="twitter:description" content="Simple, private AI chat with 28 top AIs—free to start, zero markup, side-by-side comparison, and Code Builder.">
   <meta name="twitter:image" content="https://jackdestmanalive.com/inference/og-card.png">
   <script type="application/ld+json">
   {
@@ -27,9 +27,9 @@
     "operatingSystem": "Web, macOS, Windows, Linux, iOS, Android",
     "url": "https://jackdestmanalive.com/inference/",
     "offers": [
-      { "@type": "Offer", "price": "0", "priceCurrency": "USD", "name": "Free Forever (On-Device, Free Cloud & BYOK 0% Margin)" },
-      { "@type": "Offer", "price": "8.00", "priceCurrency": "USD", "name": "At-Cost Pass (0% Margin Launch)" },
-      { "@type": "Offer", "price": "50.00", "priceCurrency": "USD", "name": "Freedom Power (0% Margin Launch)" }
+      { "@type": "Offer", "price": "0", "priceCurrency": "USD", "name": "Free Plan (On-Device & Free Online AI)" },
+      { "@type": "Offer", "price": "8.00", "priceCurrency": "USD", "name": "At-Cost Pass (Zero Markup)" },
+      { "@type": "Offer", "price": "50.00", "priceCurrency": "USD", "name": "Power Plan (Zero Markup)" }
     ]
   }
   </script>
@@ -51,14 +51,14 @@
     <!-- Mobile backdrop -->
     <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
 
-    <!-- Left Navigation Sidebar (Local-first 0ms thread switching + Verve search) -->
-    <aside class="sidebar" id="sidebar" aria-label="Conversations and navigation">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Chats and navigation">
       <div class="sidebar-top">
         <a class="brand-lockup" href="#top" id="brand-home-btn" aria-label="Freedom AI Home">
           <span class="brand-pip freedom-emblem-wrap" id="sidebar-pip"></span>
           <span class="brand-text">
             <strong>Freedom AI</strong>
-            <small>0% Margin · Verve Core</small>
+            <small>Free · Private</small>
           </span>
         </a>
         <button type="button" class="icon-btn mobile-only" id="btn-close-sidebar" aria-label="Close sidebar">
@@ -68,8 +68,8 @@
 
       <div class="sidebar-actions">
         <button type="button" class="btn-primary btn-full" id="btn-new-chat">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-          <span>New Conversation</span>
+          <span class="btn-plus" aria-hidden="true">+</span>
+          <span>New Chat</span>
         </button>
 
         <div class="search-wrap">
@@ -78,9 +78,9 @@
             type="search"
             id="thread-search-input"
             class="search-input"
-            placeholder="Search chats (Verve WASM)…"
+            placeholder="Search chats…"
             autocomplete="off"
-            aria-label="Search past conversations"
+            aria-label="Search past chats"
           >
           <span class="search-timing" id="search-timing" aria-live="polite"></span>
         </div>
@@ -88,107 +88,126 @@
 
       <div class="thread-list-wrap">
         <div class="thread-section-label">
-          <span>Your Conversations</span>
+          <span>Recent Chats</span>
           <span id="thread-count-label">0</span>
         </div>
         <ul class="thread-list" id="thread-list" role="list"></ul>
       </div>
 
-      <!-- Verified Two-Bucket Cost Meter Widget -->
+      <!-- Calm Plan Card & Collapsible More Tools -->
       <div class="sidebar-footer">
-        <button type="button" class="meter-card" id="btn-open-meter-card" aria-label="Open At-Cost Pricing and Verified Cost Meter">
+        <button type="button" class="meter-card is-free" id="btn-open-meter-card" aria-label="View plans and pricing">
           <div class="meter-card-head">
-            <span class="meter-plan-name" id="sidebar-plan-badge">Free Forever</span>
-            <span class="meter-verified-tag">0% Margin</span>
+            <span class="meter-plan-name" id="sidebar-plan-badge">Free Plan</span>
+            <span class="meter-verified-tag">No Markup</span>
           </div>
+          <p class="meter-free-note" id="sidebar-free-note">Free private AI · No card needed</p>
           <div class="meter-bars">
             <div class="meter-row">
               <div class="meter-labels">
-                <span>4-Hr Base</span>
+                <span>4-Hr Budget</span>
                 <span id="sidebar-base-text">$0.05 / $0.05</span>
               </div>
               <div class="meter-track"><div class="meter-fill meter-fill-base" id="sidebar-base-bar" style="width:100%"></div></div>
             </div>
             <div class="meter-row">
               <div class="meter-labels">
-                <span>Monthly Overage</span>
+                <span>Monthly Budget</span>
                 <span id="sidebar-over-text">$0.20 / $0.20</span>
               </div>
               <div class="meter-track"><div class="meter-fill meter-fill-over" id="sidebar-over-bar" style="width:100%"></div></div>
             </div>
           </div>
-          <div class="meter-card-cta">At-Cost Plans &amp; Kids Fund &rarr;</div>
+          <div class="meter-card-cta">See Plans &amp; Pricing &rarr;</div>
         </button>
 
-        <div class="sidebar-util-row">
-          <button type="button" class="util-btn" id="btn-open-studio-side">Code Studio</button>
-          <button type="button" class="util-btn" id="btn-open-arena-side" data-toggle-arena="true">Arena</button>
-          <button type="button" class="util-btn" id="btn-open-savings">Savings Calc</button>
-          <button type="button" class="util-btn" id="btn-open-verve">Verve Proofs</button>
-        </div>
+        <details class="sidebar-more-tools" id="sidebar-tools-drawer">
+          <summary>More Tools</summary>
+          <div class="sidebar-tools-body">
+            <div class="sidebar-util-row">
+              <button type="button" class="util-btn" id="btn-open-studio-side">Code Builder</button>
+              <button type="button" class="util-btn" id="btn-open-arena-side" data-toggle-arena="true">Compare AIs</button>
+              <button type="button" class="util-btn" id="btn-open-savings">Savings Estimator</button>
+              <button type="button" class="util-btn" id="btn-open-verve">Speed &amp; Proofs</button>
+            </div>
 
-        <div class="sidebar-backup-row">
-          <button type="button" class="sidebar-link-btn" id="btn-export-backup" title="Export local chats &amp; workspace as JSON (API keys stripped)">Backup JSON</button>
-          <label class="sidebar-link-btn" for="backup-import-input" title="Restore conversations &amp; workspace from a Freedom AI JSON backup">Restore</label>
-          <input type="file" id="backup-import-input" accept=".json,application/json" hidden>
-        </div>
+            <div class="sidebar-backup-row">
+              <button type="button" class="sidebar-link-btn" id="btn-export-backup" title="Save your chats as a backup file on your device">Save Backup</button>
+              <label class="sidebar-link-btn" for="backup-import-input" title="Restore chats from a saved backup file">Restore Backup</label>
+              <input type="file" id="backup-import-input" accept=".json,application/json" hidden>
+            </div>
+          </div>
+        </details>
 
         <nav class="subpage-nav-links" aria-label="Freedom AI pages">
           <a href="./models.html">Models</a>
           <a href="./compare.html">Compare</a>
           <a href="./guide.html">Guide</a>
-          <a href="./legal.html">Legal</a>
+          <a href="./legal.html">Privacy</a>
         </nav>
       </div>
     </aside>
 
-    <!-- Main Chat & Code Studio Workspace -->
+    <!-- Main Chat & Code Builder Workspace -->
     <main class="main-stage" id="top">
       <div class="heritage-banner">
         <span class="heritage-star" aria-hidden="true">&#9733;</span>
-        <span>Independent Open-Access AI Platform · Not a U.S. Government Website · 28 Models at 0% Margin</span>
+        <span>American-Built AI · Free to Start · Independent (Not a U.S. Government Website)</span>
       </div>
 
       <header class="topbar">
         <div class="topbar-left">
-          <button type="button" class="icon-btn mobile-only" id="btn-open-sidebar" aria-label="Open conversations menu">
+          <button type="button" class="icon-btn mobile-only" id="btn-open-sidebar" aria-label="Open menu">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
 
           <button type="button" class="model-trigger" id="btn-open-models" aria-haspopup="dialog">
             <span class="model-dot" id="active-model-dot"></span>
             <span class="model-trigger-text">
-              <strong id="active-model-name">SmolLM2 135M</strong>
-              <small id="active-model-sub">$0.00 · On Device</small>
+              <strong id="active-model-name">Best Free AI</strong>
+              <small id="active-model-sub">Automatic · Free</small>
             </span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
           </button>
         </div>
 
         <div class="topbar-right">
-          <button type="button" class="top-chip chip-arena desktop-only" id="btn-toggle-arena" data-toggle-arena="true" aria-pressed="false" title="Compare two AI models side-by-side">
-            <span>Arena</span>
-          </button>
-          <button type="button" class="top-chip chip-studio desktop-only" id="btn-toggle-studio" title="Toggle fluid Code Studio & Agent Harness">
-            <span>&lt;/&gt; Studio</span>
-          </button>
-          <button type="button" class="top-chip chip-cmd desktop-only" id="btn-cmd-palette" title="Open Command Palette (Cmd/Ctrl+K)" aria-label="Open Command Palette">
-            <span>&#8984;K</span>
-          </button>
-          <button type="button" class="top-chip chip-cmd desktop-only" id="btn-shortcuts" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
-            <span>?</span>
-          </button>
-          <button type="button" class="top-chip chip-savings" id="btn-top-savings" title="Estimate your yearly time and money saved">
-            <span id="top-savings-value">Est. $4,600/yr value</span>
-          </button>
-          <button type="button" class="top-chip chip-verve desktop-only" id="btn-top-verve" title="Inspect Verve WASM proofs and speed benchmarks">
-            <span id="verve-status-label">Verve WASM · Loading…</span>
+          <button type="button" class="top-chip chip-arena desktop-only" id="btn-toggle-arena" data-toggle-arena="true" aria-pressed="false" title="Compare two AIs side by side">
+            <span>Compare AIs</span>
           </button>
           <button type="button" class="top-chip chip-plans" id="btn-top-plans">
-            <span>At-Cost Plans</span>
+            <span>Plans</span>
           </button>
+          <div class="popover-anchor desktop-only" id="more-tools-wrap">
+            <button type="button" class="top-chip chip-tools" id="btn-more-tools" aria-haspopup="menu" aria-expanded="false" aria-controls="more-tools-menu">
+              <span>Tools &#9662;</span>
+            </button>
+            <div class="popover-menu popover-menu-down" id="more-tools-menu" role="menu" hidden>
+              <button type="button" class="popover-item" id="btn-toggle-studio" role="menuitem">
+                <span class="popover-item-title">Code Builder</span>
+                <small class="popover-item-meta">Edit &amp; preview code</small>
+              </button>
+              <button type="button" class="popover-item" id="btn-top-savings" role="menuitem">
+                <span class="popover-item-title">Savings Estimator</span>
+                <small class="popover-item-meta popover-item-badge" id="top-savings-value">Est. $4,600/yr</small>
+              </button>
+              <button type="button" class="popover-item" id="btn-top-verve" role="menuitem">
+                <span class="popover-item-title">Speed &amp; Safety Proofs</span>
+                <small class="popover-item-meta popover-item-badge" id="verve-status-label">Verified</small>
+              </button>
+              <div class="popover-divider" role="separator"></div>
+              <button type="button" class="popover-item" id="btn-cmd-palette" role="menuitem">
+                <span class="popover-item-title">Quick Search</span>
+                <small class="popover-item-meta">Find chats &amp; AIs</small>
+              </button>
+              <button type="button" class="popover-item" id="btn-shortcuts" role="menuitem">
+                <span class="popover-item-title">Keyboard Shortcuts</span>
+                <small class="popover-item-meta">?</small>
+              </button>
+            </div>
+          </div>
           <button type="button" class="icon-btn" id="btn-toggle-theme" aria-label="Switch light or dark theme" title="Switch light or dark theme">
-            <svg id="theme-icon-sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41-1.41"/></svg>
+            <svg id="theme-icon-sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
           </button>
         </div>
       </header>
@@ -197,7 +216,7 @@
       <div class="load-banner" id="load-banner" hidden>
         <div class="load-banner-inner">
           <div class="load-banner-text">
-            <strong id="load-banner-title">Preparing your free on-device model…</strong>
+            <strong id="load-banner-title">Getting your free AI ready…</strong>
             <span id="load-banner-detail">Downloads once and stays private on your device.</span>
           </div>
           <div class="load-progress-track">
@@ -207,63 +226,63 @@
         </div>
       </div>
 
-      <!-- Fluid Split-Pane Body: Chat Left + Optional Code Studio Right -->
+      <!-- Fluid Split-Pane Body: Chat Left + Optional Code Builder Right -->
       <div class="workspace-split" id="workspace-split">
         <div class="chat-pane">
           <!-- Read-only Share Link Banner (shown only when viewing #share=<base64url>) -->
-          <div class="share-banner" id="share-banner" hidden role="region" aria-label="Shared conversation preview">
+          <div class="share-banner" id="share-banner" hidden role="region" aria-label="Shared chat preview">
             <div class="share-banner-copy">
-              <strong>Read-Only Shared Thread</strong>
-              <span id="share-banner-text">Viewing a shared conversation locally. Fork to keep or continue replying.</span>
+              <strong>Shared Chat (View Only)</strong>
+              <span id="share-banner-text">Viewing a shared chat privately on your device. Save a copy to keep or continue it.</span>
             </div>
             <div class="share-banner-actions">
-              <button type="button" class="btn-primary btn-sm" id="btn-fork-shared">Fork into My Freedom AI</button>
-              <button type="button" class="btn-ghost-sm" id="btn-dismiss-share">Dismiss</button>
+              <button type="button" class="btn-primary btn-sm" id="btn-fork-shared">Save Copy to My Chats</button>
+              <button type="button" class="btn-ghost-sm" id="btn-dismiss-share">Close</button>
             </div>
           </div>
 
           <!-- Active Thread Quick Actions Bar (Export .md / Share Link) -->
           <div class="thread-actions-bar" id="thread-actions-bar" hidden>
-            <span class="thread-bar-title" id="thread-bar-title">Conversation</span>
+            <span class="thread-bar-title" id="thread-bar-title">Chat</span>
             <div class="thread-bar-btns">
               <span class="thread-bar-status" id="thread-bar-status" aria-live="polite"></span>
-              <button type="button" class="btn-ghost-sm" id="btn-copy-share-link" title="Copy read-only shareable link (#share=)">Share Link</button>
-              <button type="button" class="btn-ghost-sm" id="btn-export-thread-md" title="Download conversation as Markdown">Export .md</button>
+              <button type="button" class="btn-ghost-sm" id="btn-copy-share-link" title="Copy a shareable view-only link">Share Link</button>
+              <button type="button" class="btn-ghost-sm" id="btn-export-thread-md" title="Download this chat as a text file">Save Notes</button>
             </div>
           </div>
 
           <!-- Scrollable Conversation Stage -->
           <div class="chat-scroll" id="chat-scroll">
             <!-- Welcome Home Screen -->
-            <section class="welcome-view" id="welcome-view" aria-label="Welcome and Everyday Playbooks">
+            <section class="welcome-view" id="welcome-view" aria-label="Welcome and Everyday Topics">
               <div class="welcome-hero">
                 <div class="pip-hero-wrap" id="hero-pip" aria-hidden="true"></div>
-                <p class="pip-status-line" id="pip-status-line" aria-live="polite">All 28 open, free-cloud &amp; closed frontier models — 0% markup.</p>
+                <p class="pip-status-line" id="pip-status-line" aria-live="polite">Free, private, and easy to use.</p>
                 <h1 id="hero-headline">AI freedom starts now.</h1>
                 <p class="welcome-lead">
-                  Run <strong>6 free private on-device models</strong>, <strong>2 free cloud models</strong>, or stream <strong>GPT-5, Claude Opus 4, Gemini 2.5 Pro, Grok 3, DeepSeek R1, Llama 4, Kimi K2 &amp; GLM-4.5</strong> at raw provider cost with <strong>0% margin</strong>—plus <strong>Arena Compare</strong> and an isolated <strong>Code Studio</strong>.
+                  Get clear, honest answers from the world’s best AIs—free to start, with zero markup.
                 </p>
               </div>
 
               <div class="playbook-header">
-                <h2>Everyday Playbooks That Pay For Themselves</h2>
-                <span>Tap any card to start right away</span>
+                <h2>How can we help today?</h2>
+                <span>Tap any topic</span>
               </div>
 
               <div class="playbook-grid" id="playbook-grid"></div>
 
               <div class="trust-strip">
                 <div class="trust-item">
-                  <strong>100% Local-First</strong>
-                  <span>Chats &amp; code projects live on your device for instant 0 ms switching.</span>
+                  <strong>Private by Default</strong>
+                  <span>Your chats stay on your own device—never sold or shared.</span>
                 </div>
                 <div class="trust-item">
-                  <strong>Verve-Verified Fairness</strong>
-                  <span>56 mathematical contracts prove billing caps &amp; prevent runaway charges.</span>
+                  <strong>Zero Markup Pricing</strong>
+                  <span>Start free, or pay only the exact raw cost of paid AIs.</span>
                 </div>
                 <div class="trust-item">
-                  <strong>Isolated Code Sandbox</strong>
-                  <span>Run live previews &amp; tests safely with zero access to your private keys.</span>
+                  <strong>Every Major AI in One Place</strong>
+                  <span>ChatGPT, Claude, Gemini, and free offline AIs—all in one simple app.</span>
                 </div>
               </div>
             </section>
@@ -272,101 +291,118 @@
             <section class="chat-messages" id="chat-messages" aria-live="polite" hidden></section>
           </div>
 
-          <!-- Side-by-Side Arena Compare Stage (hidden by default) -->
-          <section class="arena-view" id="arena-view" aria-label="Side-by-Side Arena Compare" hidden>
-            <div class="arena-toolbar">
+          <!-- Side-by-Side Compare Stage (hidden by default) -->
+          <section class="arena-view" id="arena-view" aria-label="Compare Two AIs Side by Side" hidden>
+            <div class="arena-intro-bar">
+              <div>
+                <h2 class="arena-intro-title">Compare Two AIs Side by Side</h2>
+                <p class="arena-intro-sub">Ask one question and see two different AIs answer side by side—then vote for the clearest answer.</p>
+              </div>
               <button type="button" class="btn-ghost-sm" id="btn-arena-back">&larr; Back to Chat</button>
+            </div>
+            <div class="arena-toolbar">
               <div class="arena-picker-group">
-                <label class="arena-select-wrap" aria-label="Model A">
+                <label class="arena-select-wrap" aria-label="First AI">
                   <span class="arena-lane-pill">A</span>
                   <select id="arena-model-a" class="arena-model-select"></select>
                 </label>
-                <span class="arena-vs-badge" aria-hidden="true">VS</span>
-                <label class="arena-select-wrap" aria-label="Model B">
+                <span class="arena-vs-badge" aria-hidden="true">vs</span>
+                <label class="arena-select-wrap" aria-label="Second AI">
                   <span class="arena-lane-pill">B</span>
                   <select id="arena-model-b" class="arena-model-select"></select>
                 </label>
               </div>
-              <span class="arena-status-hint" id="arena-status-hint">Send a prompt below to run both lanes simultaneously.</span>
+              <span class="arena-status-hint" id="arena-status-hint">Type your question below to compare both AIs at once.</span>
             </div>
             <div class="arena-results-scroll" id="arena-results"></div>
           </section>
 
-          <!-- Sticky Floating Composer -->
+          <!-- Sticky Floating Single-Row Composer -->
           <div class="composer-shell">
             <form class="composer-box" id="composer-form">
               <!-- Attached File Chips + Skipped Warning -->
               <div class="attachment-chips" id="attachment-chips" hidden></div>
               <div class="attachment-warning" id="attachment-warning" role="status" hidden></div>
 
-              <!-- Optional Custom System Prompt Row (visible only when preset === 'custom') -->
+              <!-- Optional Custom Instructions Row (visible only when Answer Style === 'custom') -->
               <div class="custom-system-row" id="custom-system-row" hidden>
-                <label for="custom-system-prompt" class="custom-system-label">Custom System Instructions (saved on device)</label>
-                <textarea id="custom-system-prompt" class="custom-system-input" rows="2" placeholder="Describe the assistant's tone, role, or rules…"></textarea>
+                <label for="custom-system-prompt" class="custom-system-label">Your Custom Instructions (saved privately on this device)</label>
+                <textarea id="custom-system-prompt" class="custom-system-input" rows="2" placeholder="Tell Freedom AI how you like answers written…"></textarea>
               </div>
 
               <textarea
                 id="chat-input"
                 class="composer-input"
                 rows="1"
-                placeholder="Ask Freedom AI—code, bills, or ideas…"
-                aria-label="Message Freedom AI"
+                placeholder="Ask anything—bills, emails, recipes, or ideas…"
+                aria-label="Ask Freedom AI"
               ></textarea>
-
-              <!-- Compact Power Strip -->
-              <div class="composer-power-strip" aria-label="Composer tools">
-                <label class="composer-pill attach-pill" title="Attach text, code, or image files">
-                  <input type="file" id="chat-attachment-input" multiple accept=".txt,.md,.csv,.json,.js,.ts,.py,.html,.css,.xml,.png,.jpg,.jpeg,.webp" hidden>
-                  <span>+ Attach</span>
-                </label>
-                <button type="button" class="composer-pill" id="btn-web-search" aria-pressed="false" title="Search public Wikipedia context when sending (and enable OpenRouter :online)">
-                  <span id="web-search-label">Web: Off</span>
-                </button>
-                <select id="system-preset-select" class="composer-pill preset-select" aria-label="System prompt preset">
-                  <option value="balanced">Balanced (Pip)</option>
-                  <option value="concise">Concise &amp; Direct</option>
-                  <option value="coach30">30-Day Coach</option>
-                  <option value="engineer">Senior Engineer</option>
-                  <option value="custom">Custom Prompt</option>
-                </select>
-                <button type="button" class="composer-pill" id="btn-voice-dictate" aria-pressed="false" title="Voice dictation (browser speech recognition)">
-                  <span id="voice-dictate-label">Voice</span>
-                </button>
-              </div>
 
               <div class="composer-toolbar">
                 <div class="composer-left-tools">
-                  <button type="button" class="composer-pill" id="btn-composer-model" title="Choose AI model">
-                    <span id="composer-model-label">SmolLM2 135M · Free</span>
+                  <label class="composer-pill attach-pill" for="chat-attachment-input" title="Add a document, note, or photo">+ Add File</label>
+                  <input type="file" id="chat-attachment-input" multiple accept=".txt,.md,.csv,.json,.js,.ts,.py,.html,.css,.xml,.png,.jpg,.jpeg,.webp" hidden>
+
+                  <button type="button" class="composer-pill" id="btn-web-search" aria-pressed="false" title="Look up public web information to help answer your question">
+                    <span id="web-search-label">Search Web</span>
                   </button>
-                  <button type="button" class="composer-pill" id="btn-agent-mode" aria-pressed="false" title="Toggle multi-step Coding Agent tool loop">
-                    <span id="agent-mode-label">Agent: Off</span>
-                  </button>
-                  <label class="composer-pill file-upload-pill" title="Load a local .gguf model file from your computer">
-                    <input type="file" id="local-gguf-input" accept=".gguf" hidden>
-                    <span>Load .gguf</span>
-                  </label>
-                  <button type="button" class="composer-pill" id="btn-composer-playbooks" title="View starter playbooks">
-                    <span>Playbooks</span>
-                  </button>
+
+                  <div class="popover-anchor" id="composer-more-wrap">
+                    <button type="button" class="composer-pill" id="btn-composer-more" aria-haspopup="menu" aria-expanded="false" aria-controls="composer-more-menu">
+                      <span>Options &#9662;</span>
+                    </button>
+                    <div class="popover-menu popover-menu-up" id="composer-more-menu" role="menu" hidden>
+                      <label class="popover-field" for="system-preset-select">
+                        <span>Answer Style</span>
+                        <select id="system-preset-select" class="popover-select" aria-label="Answer style">
+                          <option value="balanced">Friendly &amp; Clear</option>
+                          <option value="concise">Short &amp; Direct</option>
+                          <option value="coach30">Step-by-Step Guide</option>
+                          <option value="engineer">Technical / Code</option>
+                          <option value="custom">Custom</option>
+                        </select>
+                      </label>
+                      <div class="popover-divider" role="separator"></div>
+                      <button type="button" class="popover-item" id="btn-composer-model" role="menuitem">
+                        <span class="popover-item-title">Change AI</span>
+                        <small class="popover-item-meta" id="composer-model-label">Best Free AI</small>
+                      </button>
+                      <button type="button" class="popover-item" id="btn-voice-dictate" role="menuitem" aria-pressed="false">
+                        <span class="popover-item-title" id="voice-dictate-label">Voice Typing</span>
+                        <small class="popover-item-meta">Speak aloud</small>
+                      </button>
+                      <button type="button" class="popover-item" id="btn-agent-mode" role="menuitem" aria-pressed="false">
+                        <span class="popover-item-title" id="agent-mode-label">Coding Helper: Off</span>
+                        <small class="popover-item-meta">Code Builder</small>
+                      </button>
+                      <label class="popover-item file-upload-pill" for="local-gguf-input" role="menuitem">
+                        <span class="popover-item-title">Load Local AI File (.gguf)</span>
+                        <small class="popover-item-meta">Offline</small>
+                      </label>
+                      <input type="file" id="local-gguf-input" accept=".gguf" hidden>
+                      <button type="button" class="popover-item" id="btn-composer-playbooks" role="menuitem">
+                        <span class="popover-item-title">Starter Topics</span>
+                        <small class="popover-item-meta">View ideas</small>
+                      </button>
+                    </div>
+                  </div>
                 </div>
                 <div class="composer-right-tools">
                   <button type="button" class="btn-stop" id="btn-stop" hidden>Stop</button>
                   <button type="submit" class="btn-send" id="btn-send" aria-label="Send message">
-                    <span>Send</span>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                    <span>Send &rarr;</span>
                   </button>
                 </div>
               </div>
             </form>
             <p class="composer-hint" id="composer-hint">
-              Enter to send · Shift+Enter for newline · <strong>⌘K</strong> Command Palette · Powered by <strong>Verve WASM</strong> (6.9 KB) · <a href="./legal.html">Legal</a>
+              Private on your device · <a href="./models.html">Models &amp; Pricing</a> · <a href="./guide.html">Guide</a> · <a href="./legal.html">Privacy &amp; Terms</a>
             </p>
           </div>
         </div>
 
-        <!-- Fluid Right Split-Pane: High-Throughput Coding Agent Studio -->
-        <section class="studio-pane" id="studio-pane" aria-label="Verve Code Studio" hidden>
+        <!-- Fluid Right Split-Pane: Code Builder -->
+        <section class="studio-pane" id="studio-pane" aria-label="Code Builder" hidden>
           <div class="studio-head">
             <div class="studio-title-group">
               <button type="button" class="btn-ghost-sm studio-back-btn" id="btn-studio-close">&larr; Chat</button>
@@ -377,8 +413,8 @@
             </div>
             <div class="studio-head-actions">
               <button type="button" class="btn-primary btn-sm" id="btn-studio-run-tests">&#9654; Run Tests</button>
-              <button type="button" class="btn-ghost-sm" id="btn-studio-undo" title="Rollback last agent or editor snapshot">&#8634; Undo (<span id="studio-snap-count">0</span>)</button>
-              <button type="button" class="btn-ghost-sm" id="btn-studio-export" title="Download workspace bundle">Export</button>
+              <button type="button" class="btn-ghost-sm" id="btn-studio-undo" title="Undo last edit">&#8634; Undo (<span id="studio-snap-count">0</span>)</button>
+              <button type="button" class="btn-ghost-sm" id="btn-studio-export" title="Download project files">Export</button>
             </div>
           </div>
 
@@ -389,14 +425,14 @@
             <button type="button" class="studio-tab" data-studio-tab="byos" role="tab" aria-selected="false"><span class="studio-tab-desktop">Use </span>Your Sub</button>
           </div>
 
-          <!-- Tab 1: Virtual File Editor + Verve WASM Workspace Search -->
+          <!-- Tab 1: Virtual File Editor + Workspace Search -->
           <div class="studio-panel" id="studio-panel-code">
             <div class="studio-file-bar">
               <div class="studio-file-pills" id="studio-file-pills"></div>
               <button type="button" class="btn-ghost-sm" id="btn-studio-new-file">+ File</button>
             </div>
             <div class="studio-search-row">
-              <input type="search" id="studio-search-input" class="search-input" placeholder="Search codebase via Verve WASM…" aria-label="Search workspace files">
+              <input type="search" id="studio-search-input" class="search-input" placeholder="Search project files…" aria-label="Search workspace files">
               <span class="studio-search-meta" id="studio-search-meta"></span>
             </div>
             <div class="studio-search-hits" id="studio-search-hits" hidden></div>
@@ -406,28 +442,28 @@
           <!-- Tab 2: Strictly Isolated Sandboxed Live Preview -->
           <div class="studio-panel" id="studio-panel-preview" hidden>
             <div class="studio-preview-bar">
-              <span class="sandbox-shield-tag">Isolated Sandbox · Zero Access to Keys/DB</span>
+              <span class="sandbox-shield-tag">Safe Private Preview · No Access to Your Data</span>
               <button type="button" class="btn-ghost-sm" id="btn-studio-refresh-preview">Refresh Preview</button>
             </div>
-            <iframe id="studio-preview-iframe" class="studio-preview-iframe" title="Isolated Code Studio Preview" sandbox="allow-scripts"></iframe>
+            <iframe id="studio-preview-iframe" class="studio-preview-iframe" title="Isolated Code Builder Preview" sandbox="allow-scripts"></iframe>
           </div>
 
           <!-- Tab 3: Isolated Web Worker Test Runner & Self-Test Demo -->
           <div class="studio-panel" id="studio-panel-tests" hidden>
             <div class="studio-tests-toolbar">
-              <button type="button" class="btn-secondary" id="btn-studio-agent-demo">Run Live Agent Edit + Verify Demo</button>
-              <button type="button" class="btn-ghost-sm" id="btn-studio-timeout-test" title="Verify infinite-loop worker protection">Test Loop Timeout Guard</button>
+              <button type="button" class="btn-secondary" id="btn-studio-agent-demo">Run Guided Edit + Test Demo</button>
+              <button type="button" class="btn-ghost-sm" id="btn-studio-timeout-test" title="Test automatic stop for runaway code">Test Safety Timeout</button>
             </div>
             <div class="studio-console" id="studio-console" aria-live="polite">
-              Click <strong>Run Tests</strong> to execute <code>tests.js</code> inside an isolated Web Worker sandbox, or click <strong>Run Live Agent Edit + Verify Demo</strong> to watch the Verve agent harness read, patch, snapshot, and verify tests in milliseconds.
+              Click <strong>Run Tests</strong> to safely test <code>tests.js</code>, or click <strong>Run Guided Edit + Test Demo</strong> to see automatic editing, undo snapshots, and test checks in action.
             </div>
           </div>
 
-          <!-- Tab 4: Zero-API BYOS (Use Your Own Subscription) Harness Bridge -->
+          <!-- Tab 4: Use Your Own Subscription Bridge -->
           <div class="studio-panel byos-panel" id="studio-panel-byos" hidden>
             <div class="byos-intro">
-              <strong>Zero-API Subscription Harness Bridge</strong>
-              <p>Already pay for ChatGPT, Claude, or Gemini/Antigravity? Browser security keeps web logins separate from direct APIs—so copy a Verve-ranked workspace packet below, paste into your subscription chat, and paste the reply back to auto-patch with atomic Undo + isolated Web Worker tests.</p>
+              <strong>Use ChatGPT, Claude, or Gemini With Code Builder</strong>
+              <p>Already pay for another AI website? Copy your project summary below, paste it into your existing AI chat, and paste the reply back here to apply changes with automatic Undo and safe tests.</p>
               <div class="byos-provider-pills" id="byos-provider-pills"></div>
             </div>
 
@@ -437,17 +473,17 @@
                 <textarea id="byos-goal-input" class="byos-textarea" rows="2" placeholder="e.g. Add computeAnnualized(items) and a matching unit test in tests.js…"></textarea>
               </label>
               <div class="byos-actions-row">
-                <button type="button" class="btn-primary btn-sm" id="btn-byos-copy">Copy Harness Packet</button>
+                <button type="button" class="btn-primary btn-sm" id="btn-byos-copy">Copy Project Packet</button>
                 <span class="byos-status" id="byos-status" aria-live="polite"></span>
               </div>
 
               <label class="byos-field" style="margin-top: 12px;">
-                <span>2. Paste your AI’s reply (<code>&lt;tool&gt;</code> blocks or <code>```js:file.js</code>)</span>
-                <textarea id="byos-reply-input" class="byos-textarea byos-reply-area" rows="5" placeholder="Paste the full reply from ChatGPT, Claude, or Gemini/Antigravity here…"></textarea>
+                <span>2. Paste your AI’s reply below</span>
+                <textarea id="byos-reply-input" class="byos-textarea byos-reply-area" rows="5" placeholder="Paste the full reply from ChatGPT, Claude, or Gemini here…"></textarea>
               </label>
               <div class="byos-actions-row">
-                <button type="button" class="btn-secondary btn-sm" id="btn-byos-apply">Apply Reply &amp; Run Isolated Tests</button>
-                <span class="byos-undo-hint">Atomic Undo snapshot saved automatically.</span>
+                <button type="button" class="btn-secondary btn-sm" id="btn-byos-apply">Apply Reply &amp; Run Tests</button>
+                <span class="byos-undo-hint">Undo snapshot saved automatically.</span>
               </div>
 
               <div class="byos-result-log" id="byos-result-log" aria-live="polite" hidden></div>
@@ -458,19 +494,19 @@
     </main>
   </div>
 
-  <!-- ================= MODAL 1: UNIFIED 28-MODEL AT-COST PICKER & BYOK KEYS ================= -->
+  <!-- ================= MODAL 1: CHOOSE YOUR AI ================= -->
   <div class="modal-backdrop" id="modal-models" role="dialog" aria-modal="true" aria-labelledby="modal-models-title" hidden>
     <div class="modal-card modal-wide">
       <div class="modal-header">
         <div>
-          <h2 id="modal-models-title">28 Open &amp; Closed Frontier Models — 0% Markup</h2>
-          <p>Run 6 private <strong>$0 on-device models</strong>, 2 <strong>$0 free cloud models</strong>, or stream 20 <strong>open &amp; closed frontier models at raw provider cost</strong>.</p>
+          <h2 id="modal-models-title">Choose Your AI</h2>
+          <p>We pick the best free AI automatically, or choose any AI below at raw cost.</p>
         </div>
         <div class="modal-header-actions">
-          <button type="button" class="auto-route-pill is-on" id="btn-auto-route" aria-pressed="true" title="Automatically pick the strongest $0 free model first, with smart fallback to best-value frontier models">
-            <span>Auto: Best Free</span>
+          <button type="button" class="auto-route-pill is-on" id="btn-auto-route" aria-pressed="true" title="Automatically pick the best free AI available">
+            <span>Automatic: Free First</span>
           </button>
-          <button type="button" class="icon-btn" data-close-modal="modal-models" aria-label="Close model picker">
+          <button type="button" class="icon-btn" data-close-modal="modal-models" aria-label="Close AI chooser">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
         </div>
@@ -480,40 +516,40 @@
         <div class="model-filter-bar">
           <div class="model-cat-tabs" id="model-cat-tabs">
             <button type="button" class="cat-tab active" data-model-cat="all">All (28)</button>
-            <button type="button" class="cat-tab" data-model-cat="local">Free On-Device (6)</button>
-            <button type="button" class="cat-tab" data-model-cat="free-cloud">Free Cloud (2)</button>
-            <button type="button" class="cat-tab" data-model-cat="closed">Closed Frontier (10)</button>
-            <button type="button" class="cat-tab" data-model-cat="open-cloud">Open &amp; Global Cloud (10)</button>
+            <button type="button" class="cat-tab" data-model-cat="local">Free on Device (6)</button>
+            <button type="button" class="cat-tab" data-model-cat="free-cloud">Free Online (2)</button>
+            <button type="button" class="cat-tab" data-model-cat="closed">Major Paid (10)</button>
+            <button type="button" class="cat-tab" data-model-cat="open-cloud">Open-Source (10)</button>
           </div>
           <div class="model-value-controls">
-            <button type="button" class="sort-value-btn" id="btn-sort-best-value" aria-pressed="false">Sort: Best Free &rarr; Cheapest</button>
+            <button type="button" class="sort-value-btn" id="btn-sort-best-value" aria-pressed="false">Sort: Free First, Then Lowest Cost</button>
             <label class="spillover-toggle">
               <input type="checkbox" id="chk-cheap-spillover">
-              <span>Allow Cheapest Paid Spillover</span>
+              <span>Use low-cost paid backup if free is busy</span>
             </label>
           </div>
-          <input type="search" id="model-filter-input" class="model-search-box" placeholder="Filter models (e.g. GPT-5, Claude, Kimi)…">
+          <input type="search" id="model-filter-input" class="model-search-box" placeholder="Search AIs (e.g. GPT-5, Claude, Gemini)…">
         </div>
 
         <div id="section-best-value-models" hidden>
           <div class="model-group-head">
-            <h3>Ranked: Best Free ($0.00) &rarr; Cheapest Frontier (Blended $/1M)</h3>
-            <span class="meta-pill" id="auto-route-resolved-pill">Auto resolving…</span>
+            <h3>Best Value: Free First, Then Lowest Raw Cost</h3>
+            <span class="meta-pill" id="auto-route-resolved-pill">Picking best free AI…</span>
           </div>
           <div class="model-cards-grid" id="best-value-models-grid"></div>
         </div>
 
         <div id="section-local-models">
           <div class="model-group-head">
-            <h3>Free Forever · On-Device Open-Weight Models ($0.00)</h3>
-            <span id="hw-detect-pill" class="meta-pill">Detecting hardware…</span>
+            <h3>Free on Your Device · Private &amp; Works Offline</h3>
+            <span id="hw-detect-pill" class="meta-pill">Checking your device…</span>
           </div>
           <div class="model-cards-grid" id="local-models-grid"></div>
         </div>
 
         <div id="section-free-cloud-models" style="margin-top: 22px;">
           <div class="model-group-head">
-            <h3>Free Cloud Models · $0.00 via OpenRouter Free Tier</h3>
+            <h3>Free Online AIs</h3>
             <span class="meta-pill">No Credit Card Needed</span>
           </div>
           <div class="model-cards-grid" id="free-cloud-models-grid"></div>
@@ -521,7 +557,7 @@
 
         <div id="section-closed-models" style="margin-top: 22px;">
           <div class="model-group-head">
-            <h3>Closed-Source Frontier Models · At Cost (0% Margin)</h3>
+            <h3>Major Paid AIs · At Raw Cost (Zero Markup)</h3>
             <span class="meta-pill">OpenAI · Anthropic · Google · xAI</span>
           </div>
           <div class="model-cards-grid" id="closed-models-grid"></div>
@@ -529,117 +565,121 @@
 
         <div id="section-open-cloud-models" style="margin-top: 22px;">
           <div class="model-group-head">
-            <h3>Open &amp; Global Frontier Cloud Models · At Cost (0% Margin)</h3>
-            <span class="meta-pill">DeepSeek · Llama · Qwen · Kimi · GLM · Command A</span>
+            <h3>Open-Source Online AIs · At Raw Cost (Zero Markup)</h3>
+            <span class="meta-pill">DeepSeek · Meta · Qwen · Mistral · Kimi</span>
           </div>
           <div class="model-cards-grid" id="open-cloud-models-grid"></div>
         </div>
 
-        <!-- 1-Click OpenRouter OAuth PKCE Card -->
-        <section class="pkce-card" aria-label="1-Click OpenRouter Free Connection">
+        <!-- Friendly 1-Click Free Online AI Sign-In Card -->
+        <section class="pkce-card" aria-label="Free Online AI Sign-In">
           <div class="pkce-copy">
-            <span class="pkce-eyebrow">FASTEST SETUP · NO CREDIT CARD REQUIRED</span>
-            <h3>1-Click Free OpenRouter PKCE Sign-In</h3>
-            <p>Authorize directly in your browser using SHA-256 PKCE to unlock free cloud endpoints immediately and all 20 paid frontier models at 0% markup. Your key stays strictly in local IndexedDB.</p>
+            <span class="pkce-eyebrow">FREE SETUP · NO CREDIT CARD NEEDED</span>
+            <h3>Get Free Online AIs — No Credit Card Needed</h3>
+            <p>Sign in once with a free OpenRouter account to use faster online AIs at no cost, or pay raw provider cost for major AIs with zero markup. Your sign-in stays private on this device.</p>
           </div>
           <div class="pkce-actions">
-            <button type="button" class="btn-primary" id="btn-connect-openrouter" data-openrouter-pkce="true">Connect Free OpenRouter (No Card)</button>
-            <button type="button" class="btn-secondary" id="btn-sync-free-models">Sync Live Free Models</button>
+            <button type="button" class="btn-primary" id="btn-connect-openrouter" data-openrouter-pkce="true">Sign In Free with OpenRouter</button>
+            <button type="button" class="btn-secondary" id="btn-sync-free-models">Refresh Free List</button>
           </div>
           <p class="pkce-sync-status" id="live-free-sync-status" aria-live="polite"></p>
           <div class="live-free-list" id="live-free-models-list" hidden></div>
         </section>
 
-        <section class="byok-panel">
-          <h3>Bring Your Own API Key (100% At Cost · Stored Only On Your Device)</h3>
-          <p>Add free-tier <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq</a> (300+ tok/s) or <a href="https://cloud.cerebras.ai/" target="_blank" rel="noopener">Cerebras</a> (1,000+ tok/s) keys, one <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">OpenRouter</a> key for all 22 cloud models, or any direct provider / local Ollama endpoint below. Keys stay strictly in your browser’s local IndexedDB.</p>
-          <div class="byok-grid">
-            <label class="field-group">
-              <span>OpenRouter Key (Recommended — Unlocks All 22)</span>
-              <input type="password" id="key-openrouter" placeholder="sk-or-v1-…" autocomplete="off">
-            </label>
-            <label class="field-group">
-              <span>Groq Free Key (300+ tok/s · Free Tier)</span>
-              <input type="password" id="key-groq" placeholder="gsk_…" autocomplete="off">
-            </label>
-            <label class="field-group">
-              <span>Cerebras Free Key (1,000+ tok/s · Free Tier)</span>
-              <input type="password" id="key-cerebras" placeholder="csk-…" autocomplete="off">
-            </label>
-            <label class="field-group">
-              <span>Hugging Face Token (Inference Providers)</span>
-              <input type="password" id="key-huggingface" placeholder="hf_…" autocomplete="off">
-            </label>
-            <label class="field-group">
-              <span>OpenAI Key (GPT-5 / GPT-4o / o3-mini)</span>
-              <input type="password" id="key-openai" placeholder="sk-…" autocomplete="off">
-            </label>
-            <label class="field-group">
-              <span>Anthropic Key (Claude Opus 4 / Sonnet 4)</span>
-              <input type="password" id="key-anthropic" placeholder="sk-ant-…" autocomplete="off">
-            </label>
-            <label class="field-group">
-              <span>Google Gemini Key (Gemini 2.5 Pro / Flash)</span>
-              <input type="password" id="key-gemini" placeholder="AIza…" autocomplete="off">
-            </label>
-            <label class="field-group">
-              <span>xAI Key (Grok 3 / Grok 3 Mini)</span>
-              <input type="password" id="key-xai" placeholder="xai-…" autocomplete="off">
-            </label>
-            <label class="field-group">
-              <span>DeepSeek Key (DeepSeek R1 / V3)</span>
-              <input type="password" id="key-deepseek" placeholder="sk-…" autocomplete="off">
-            </label>
-            <label class="field-group">
-              <span>Local Device Engine</span>
-              <select id="select-local-backend">
-                <option value="auto">Auto (Fastest for your device)</option>
-                <option value="wasm">WASM SIMD (CPU Multi-Thread)</option>
-                <option value="wasm-1t">WASM SIMD (Low-Memory Single Thread)</option>
-                <option value="webgpu">WebGPU (Hardware GPU)</option>
-              </select>
-            </label>
-          </div>
+        <!-- Collapsible Advanced Drawer: API Keys, Local Servers & Other Subscriptions -->
+        <details class="advanced-drawer" id="advanced-keys-drawer">
+          <summary>Advanced: API Keys, Local Servers &amp; Other Subscriptions</summary>
+          <section class="byok-panel">
+            <h3>Use Your Own API Keys (Saved Privately on This Device)</h3>
+            <p>Optional: paste free-tier keys from <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq</a> or <a href="https://cloud.cerebras.ai/" target="_blank" rel="noopener">Cerebras</a>, an <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">OpenRouter</a> key for all 22 online AIs, or a direct provider or local server address below. Keys never leave your browser.</p>
+            <div class="byok-grid">
+              <label class="field-group">
+                <span>OpenRouter Key (Unlocks All 22 Online AIs)</span>
+                <input type="password" id="key-openrouter" placeholder="sk-or-v1-…" autocomplete="off">
+              </label>
+              <label class="field-group">
+                <span>Groq Free Key (Fast Free Tier)</span>
+                <input type="password" id="key-groq" placeholder="gsk_…" autocomplete="off">
+              </label>
+              <label class="field-group">
+                <span>Cerebras Free Key (Fast Free Tier)</span>
+                <input type="password" id="key-cerebras" placeholder="csk-…" autocomplete="off">
+              </label>
+              <label class="field-group">
+                <span>Hugging Face Token</span>
+                <input type="password" id="key-huggingface" placeholder="hf_…" autocomplete="off">
+              </label>
+              <label class="field-group">
+                <span>OpenAI Key (GPT-5 / GPT-4o / o3-mini)</span>
+                <input type="password" id="key-openai" placeholder="sk-…" autocomplete="off">
+              </label>
+              <label class="field-group">
+                <span>Anthropic Key (Claude Opus 4 / Sonnet 4)</span>
+                <input type="password" id="key-anthropic" placeholder="sk-ant-…" autocomplete="off">
+              </label>
+              <label class="field-group">
+                <span>Google Gemini Key (Gemini 2.5 Pro / Flash)</span>
+                <input type="password" id="key-gemini" placeholder="AIza…" autocomplete="off">
+              </label>
+              <label class="field-group">
+                <span>xAI Key (Grok 3 / Grok 3 Mini)</span>
+                <input type="password" id="key-xai" placeholder="xai-…" autocomplete="off">
+              </label>
+              <label class="field-group">
+                <span>DeepSeek Key (DeepSeek R1 / V3)</span>
+                <input type="password" id="key-deepseek" placeholder="sk-…" autocomplete="off">
+              </label>
+              <label class="field-group">
+                <span>Local Device Engine</span>
+                <select id="select-local-backend">
+                  <option value="auto">Auto (Fastest for your device)</option>
+                  <option value="wasm">WASM SIMD (CPU Multi-Thread)</option>
+                  <option value="wasm-1t">WASM SIMD (Low-Memory Single Thread)</option>
+                  <option value="webgpu">WebGPU (Hardware GPU)</option>
+                </select>
+              </label>
+            </div>
 
-          <h4 class="byok-subhead">Local / Subscription Bridge Presets &amp; Custom OpenAI-Compatible Endpoint</h4>
-          <div class="bridge-presets-row" id="bridge-preset-pills"></div>
-          <div class="byos-callout-box">
-            <p><strong>Already pay for ChatGPT, Claude, or Gemini / Antigravity?</strong> Browser security keeps consumer web logins separate from direct APIs—use our zero-API Harness Bridge to copy a Verve-ranked workspace packet, paste the reply back, auto-patch with atomic Undo, and run isolated sandbox tests.</p>
-            <button type="button" class="btn-primary btn-sm" id="btn-open-byos-bridge">Open BYOS Harness Bridge &rarr;</button>
-          </div>
-          <div class="byok-grid byok-custom-grid">
-            <label class="field-group">
-              <span>Base URL</span>
-              <input type="url" id="custom-base-url" placeholder="http://localhost:11434/v1" autocomplete="off">
-            </label>
-            <label class="field-group">
-              <span>API Key (Optional for Local)</span>
-              <input type="password" id="custom-api-key" placeholder="Blank for Ollama / LM Studio" autocomplete="off">
-            </label>
-            <label class="field-group">
-              <span>Model ID</span>
-              <input type="text" id="custom-model-id" placeholder="e.g. llama3.2, qwen2.5-coder" autocomplete="off">
-            </label>
-          </div>
+            <h4 class="byok-subhead">Local Server Presets &amp; Custom OpenAI-Compatible Endpoint</h4>
+            <div class="bridge-presets-row" id="bridge-preset-pills"></div>
+            <div class="byos-callout-box">
+              <p><strong>Already pay for ChatGPT, Claude, or Gemini?</strong> You can copy a project summary from our Code Builder into your existing AI subscription and paste the reply back for automatic Undo and safe tests.</p>
+              <button type="button" class="btn-primary btn-sm" id="btn-open-byos-bridge">Open Subscription Bridge &rarr;</button>
+            </div>
+            <div class="byok-grid byok-custom-grid">
+              <label class="field-group">
+                <span>Base URL</span>
+                <input type="url" id="custom-base-url" placeholder="http://localhost:11434/v1" autocomplete="off">
+              </label>
+              <label class="field-group">
+                <span>API Key (Optional for Local)</span>
+                <input type="password" id="custom-api-key" placeholder="Blank for Ollama / LM Studio" autocomplete="off">
+              </label>
+              <label class="field-group">
+                <span>Model ID</span>
+                <input type="text" id="custom-model-id" placeholder="e.g. llama3.2, qwen2.5-coder" autocomplete="off">
+              </label>
+            </div>
 
-          <div class="byok-footer">
-            <span class="saved-toast" id="byok-saved-msg"></span>
-            <button type="button" class="btn-primary" id="btn-save-keys">Save Keys Locally</button>
-          </div>
-        </section>
+            <div class="byok-footer">
+              <span class="saved-toast" id="byok-saved-msg"></span>
+              <button type="button" class="btn-primary" id="btn-save-keys">Save Keys Locally</button>
+            </div>
+          </section>
+        </details>
       </div>
     </div>
   </div>
 
-  <!-- ================= MODAL 2: AT-COST (0% MARGIN) PLANS & VERIFIED METER ================= -->
+  <!-- ================= MODAL 2: SIMPLE, HONEST PRICING ================= -->
   <div class="modal-backdrop" id="modal-plans" role="dialog" aria-modal="true" aria-labelledby="modal-plans-title" hidden>
     <div class="modal-card modal-wide">
       <div class="modal-header">
         <div>
-          <h2 id="modal-plans-title">At-Cost Pricing (0% Margin) &amp; Verified Protection</h2>
-          <p>During launch, 100% of every dollar goes straight to raw model token cost — guarded by Verve’s 56 formal proofs.</p>
+          <h2 id="modal-plans-title">Simple, Honest Pricing</h2>
+          <p>Start free with no credit card. Paid plans pass 100% of every dollar straight to AI usage with zero markup.</p>
         </div>
-        <button type="button" class="icon-btn" data-close-modal="modal-plans" aria-label="Close plans modal">
+        <button type="button" class="icon-btn" data-close-modal="modal-plans" aria-label="Close pricing window">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -647,31 +687,34 @@
       <div class="modal-body">
         <div class="plans-grid" id="plans-grid"></div>
 
-        <!-- Live Interactive Verve Meter Sandbox -->
-        <section class="meter-sandbox">
-          <div class="sandbox-head">
-            <div>
-              <h3>Live Verve Two-Bucket Meter Sandbox</h3>
-              <p>Every request reserves estimated cost before streaming and settles exact token cost afterward—compiled from <code>verve_core.vv</code> with 56 formal proofs.</p>
+        <!-- Collapsible Interactive Spending Cap Test -->
+        <details class="advanced-drawer" id="meter-sandbox-drawer">
+          <summary>See How Our Spending Cap Works (Interactive Test)</summary>
+          <section class="meter-sandbox">
+            <div class="sandbox-head">
+              <div>
+                <h3>Built-In Spending Cap Test</h3>
+                <p>Before every paid question, our verified meter checks your cap so one giant paste can never cause a surprise bill.</p>
+              </div>
+              <div class="sandbox-actions">
+                <button type="button" class="btn-secondary" id="btn-sim-normal">Simulate $0.03 Chat</button>
+                <button type="button" class="btn-secondary" id="btn-sim-runaway">Test Blocked $2.50 Paste</button>
+                <button type="button" class="btn-ghost-sm" id="btn-sim-refill">Simulate +2 Hr Refill</button>
+              </div>
             </div>
-            <div class="sandbox-actions">
-              <button type="button" class="btn-secondary" id="btn-sim-normal">Simulate $0.03 Chat</button>
-              <button type="button" class="btn-secondary" id="btn-sim-runaway">Test Runaway $2.50 Paste</button>
-              <button type="button" class="btn-ghost-sm" id="btn-sim-refill">Simulate +2 Hr Refill</button>
+            <div class="sandbox-status" id="meter-sandbox-log" aria-live="polite">
+              Click a button above to test our automatic spending cap live.
             </div>
-          </div>
-          <div class="sandbox-status" id="meter-sandbox-log" aria-live="polite">
-            Ready — click a button to run compiled <code>verve_core.wasm</code> reserve, settle, and cap checks live.
-          </div>
-        </section>
+          </section>
+        </details>
 
         <!-- Voluntary Mission Support Section -->
         <section class="nonprofit-box">
           <div class="nonprofit-copy">
-            <span class="nonprofit-eyebrow">0% MARGIN LAUNCH · VOLUNTARY COMMUNITY SUPPORT</span>
-            <h3>Keep Frontier AI At Cost &amp; Support Children’s Food &amp; Education</h3>
+            <span class="nonprofit-eyebrow">OPTIONAL COMMUNITY SUPPORT</span>
+            <h3>Keep Top AI At Cost &amp; Support Children’s Food &amp; Education</h3>
             <p id="nonprofit-math-copy">
-              Because our initial launch charges <strong>0% platform margin</strong> on all 28 open, free-cloud &amp; closed models (100% raw token pass-through), optional direct contributions help keep infrastructure free and fund our Kids Will Not Starve community mission. Voluntary support is <strong>not tax-deductible</strong> unless made to a registered 501(c)(3); see <a href="./legal.html#pledge">disclosure</a>.
+              Because we add <strong>zero markup</strong> to AI prices, optional gifts help keep our free tools running and support our Kids Will Not Starve community mission. Voluntary support is <strong>not tax-deductible</strong> unless made to a registered 501(c)(3); see <a href="./legal.html#pledge">disclosure</a>.
             </p>
           </div>
           <div class="donate-buttons">
@@ -685,15 +728,15 @@
     </div>
   </div>
 
-  <!-- ================= MODAL 3: 30+ SAVINGS & TIME-FREED CALCULATOR ================= -->
+  <!-- ================= MODAL 3: EVERYDAY SAVINGS ESTIMATOR ================= -->
   <div class="modal-backdrop" id="modal-savings" role="dialog" aria-modal="true" aria-labelledby="modal-savings-title" hidden>
     <div class="modal-card">
       <div class="modal-header">
         <div>
-          <h2 id="modal-savings-title">Your Everyday Savings &amp; Time Freed</h2>
-          <p>Computed live by Verve’s formally verified <code>calc_annual_savings_usd</code> kernel.</p>
+          <h2 id="modal-savings-title">Your Everyday Savings Estimator</h2>
+          <p>Move the sliders to see how much money and time Freedom AI can save you each year.</p>
         </div>
-        <button type="button" class="icon-btn" data-close-modal="modal-savings" aria-label="Close savings calculator">
+        <button type="button" class="icon-btn" data-close-modal="modal-savings" aria-label="Close savings estimator">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -701,12 +744,12 @@
         <div class="savings-hero-total">
           <span>Estimated Annual Value</span>
           <strong id="calc-total-usd">$4,600 / year</strong>
-          <small id="calc-logged-line">Real savings you’ve logged with Pip so far: $0</small>
+          <small id="calc-logged-line">Real savings you’ve logged so far: $0</small>
         </div>
 
         <div class="slider-stack">
           <label class="slider-row">
-            <div class="slider-meta"><span>Monthly bills negotiated (internet, phone, insurance)</span><strong id="val-bills">$85/mo</strong></div>
+            <div class="slider-meta"><span>Monthly bills lowered (internet, phone, insurance)</span><strong id="val-bills">$85/mo</strong></div>
             <input type="range" id="range-bills" min="0" max="400" step="5" value="85">
           </label>
           <label class="slider-row">
@@ -714,17 +757,17 @@
             <input type="range" id="range-meals" min="0" max="150" step="5" value="30">
           </label>
           <label class="slider-row">
-            <div class="slider-meta"><span>Medical, tax, or warranty errors caught per year</span><strong id="val-docs">$400/yr</strong></div>
+            <div class="slider-meta"><span>Medical, tax, or billing errors caught per year</span><strong id="val-docs">$400/yr</strong></div>
             <input type="range" id="range-docs" min="0" max="3000" step="50" value="400">
           </label>
           <label class="slider-row">
-            <div class="slider-meta"><span>Weekly admin &amp; writing hours freed for family/creativity</span><strong id="val-hours">3 hrs/wk</strong></div>
+            <div class="slider-meta"><span>Weekly paperwork &amp; writing hours freed up</span><strong id="val-hours">3 hrs/wk</strong></div>
             <input type="range" id="range-hours" min="0" max="20" step="1" value="3">
           </label>
         </div>
 
         <div class="log-savings-bar">
-          <span>Did Pip help you save money today?</span>
+          <span>Did Freedom AI help you save money today?</span>
           <div class="log-btns">
             <button type="button" class="btn-secondary" data-log-save="25">+$25</button>
             <button type="button" class="btn-secondary" data-log-save="100">+$100</button>
@@ -735,36 +778,36 @@
     </div>
   </div>
 
-  <!-- ================= MODAL 4: VERVE LANGUAGE PROOF & SPEED LAB ================= -->
+  <!-- ================= MODAL 4: SPEED & SAFETY PROOFS ================= -->
   <div class="modal-backdrop" id="modal-verve" role="dialog" aria-modal="true" aria-labelledby="modal-verve-title" hidden>
     <div class="modal-card modal-wide">
-        <div class="modal-header">
+      <div class="modal-header">
         <div>
-          <h2 id="modal-verve-title">Verve (.vv) Engine — Formal Proofs &amp; Speed Lab</h2>
-          <p>A novel contract-verified systems language compiled straight to 6.9 KB WebAssembly SIMD128 &amp; native AVX-512.</p>
+          <h2 id="modal-verve-title">Speed &amp; Safety Proofs (Verve Engine)</h2>
+          <p>For curious readers: mathematical checks that prove our spending caps work and keep this app tiny and fast.</p>
         </div>
-        <button type="button" class="icon-btn" data-close-modal="modal-verve" aria-label="Close Verve Proof Lab">
+        <button type="button" class="icon-btn" data-close-modal="modal-verve" aria-label="Close speed and safety proofs">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
 
       <div class="modal-body">
         <div class="verve-kpi-row" id="verve-kpi-row">
-          <div class="kpi-box"><span>Binary Size</span><strong id="kpi-wasm-size">6.9 KB</strong><small>13.7× smaller than Rust WASM</small></div>
+          <div class="kpi-box"><span>Engine Size</span><strong id="kpi-wasm-size">6.9 KB</strong><small>13.7× smaller than Rust WASM</small></div>
           <div class="kpi-box"><span>Compile + Prove</span><strong id="kpi-compile-ms">11.2 ms</strong><small>27× faster than rustc</small></div>
-          <div class="kpi-box"><span>Formal Contracts</span><strong id="kpi-contracts">56 proved</strong><small>30 symbolic paths verified</small></div>
-          <div class="kpi-box"><span>Billing Bug Eval</span><strong>6 / 6 caught</strong><small>Compile-time counterexamples</small></div>
+          <div class="kpi-box"><span>Safety Checks</span><strong id="kpi-contracts">56 proved</strong><small>30 symbolic paths verified</small></div>
+          <div class="kpi-box"><span>Billing Bug Eval</span><strong>6 / 6 caught</strong><small>Caught before shipping</small></div>
         </div>
 
         <div class="lab-actions-row">
-          <button type="button" class="btn-primary" id="btn-run-verve-bench">Run Live Verve WASM vs JS Speed Test</button>
-          <button type="button" class="btn-secondary" id="btn-run-llm-bench">Run On-Device LLM Benchmark</button>
-          <a class="btn-ghost-sm" href="./wasm/verve_core.vv" target="_blank" rel="noopener">Read verve_core.vv Source &nearr;</a>
+          <button type="button" class="btn-primary" id="btn-run-verve-bench">Run Live Speed Test</button>
+          <button type="button" class="btn-secondary" id="btn-run-llm-bench">Test On-Device AI Speed</button>
+          <a class="btn-ghost-sm" href="./wasm/verve_core.vv" target="_blank" rel="noopener">Read Source Code &nearr;</a>
         </div>
 
         <div class="live-bench-results" id="live-bench-results" hidden></div>
 
-        <h3 class="lab-section-title">World &amp; Chat Domain Benchmarks (Verve vs Rust, C, Node V8 &amp; Python)</h3>
+        <h3 class="lab-section-title">Speed Benchmarks (Verve vs Rust, C, Node &amp; Python)</h3>
         <div class="table-scroll">
           <table class="data-table" id="world-bench-table">
             <thead>
@@ -782,7 +825,7 @@
           </table>
         </div>
 
-        <h3 class="lab-section-title" style="margin-top: 22px;">Compile-Time Formal Verification Certificate (<code>verve_core.proof.json</code>)</h3>
+        <h3 class="lab-section-title" style="margin-top: 22px;">Formal Verification Certificate (<code>verve_core.proof.json</code>)</h3>
         <div class="table-scroll">
           <table class="data-table" id="proof-cert-table">
             <thead>
@@ -799,13 +842,13 @@
           </table>
         </div>
 
-        <h3 class="lab-section-title" style="margin-top: 22px;">Local Onboarding Funnel &amp; A/B Experiment Monitor (Zero-Cookie)</h3>
+        <h3 class="lab-section-title" style="margin-top: 22px;">Local Setup Progress &amp; Headline Preview (Private, No Cookies)</h3>
         <div class="funnel-box" id="onboarding-funnel-box">
           <div class="funnel-head">
-            <span id="funnel-summary-text">Loading onboarding status…</span>
+            <span id="funnel-summary-text">Loading progress…</span>
             <div class="funnel-controls">
-              <button type="button" class="btn-ghost-sm" id="btn-toggle-variant">Switch Hero Variant</button>
-              <button type="button" class="btn-ghost-sm" id="btn-export-funnel">Export Funnel JSON</button>
+              <button type="button" class="btn-ghost-sm" id="btn-toggle-variant">Switch Welcome Headline</button>
+              <button type="button" class="btn-ghost-sm" id="btn-export-funnel">Export Progress JSON</button>
             </div>
           </div>
           <div class="funnel-steps" id="funnel-steps-grid"></div>
@@ -820,7 +863,7 @@
       <div class="modal-header">
         <div>
           <h2 id="modal-shortcuts-title">Keyboard Shortcuts</h2>
-          <p>Switch models, open Arena or Code Studio, and manage chats without leaving the keyboard.</p>
+          <p>Optional shortcuts to jump around quickly with your keyboard.</p>
         </div>
         <button type="button" class="icon-btn" data-close-modal="modal-shortcuts" aria-label="Close keyboard shortcuts">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
@@ -829,27 +872,27 @@
       <div class="modal-body">
         <ul class="shortcuts-list" role="list">
           <li class="shortcut-row">
-            <span class="shortcut-desc">Open Command Palette</span>
+            <span class="shortcut-desc">Open Quick Search</span>
             <span class="shortcut-keys"><kbd class="kbd-key">&#8984;/Ctrl</kbd> + <kbd class="kbd-key">K</kbd></span>
           </li>
           <li class="shortcut-row">
-            <span class="shortcut-desc">Toggle Keyboard Shortcuts</span>
+            <span class="shortcut-desc">Show Keyboard Shortcuts</span>
             <span class="shortcut-keys"><kbd class="kbd-key">?</kbd></span>
           </li>
           <li class="shortcut-row">
-            <span class="shortcut-desc">Start New Conversation</span>
+            <span class="shortcut-desc">Start New Chat</span>
             <span class="shortcut-keys"><kbd class="kbd-key">&#8984;/Ctrl</kbd> + <kbd class="kbd-key">Shift</kbd> + <kbd class="kbd-key">O</kbd></span>
           </li>
           <li class="shortcut-row">
-            <span class="shortcut-desc">Toggle Arena Compare</span>
+            <span class="shortcut-desc">Compare Two AIs</span>
             <span class="shortcut-keys"><kbd class="kbd-key">&#8984;/Ctrl</kbd> + <kbd class="kbd-key">Shift</kbd> + <kbd class="kbd-key">A</kbd></span>
           </li>
           <li class="shortcut-row">
-            <span class="shortcut-desc">Toggle Code Studio</span>
+            <span class="shortcut-desc">Open Code Builder</span>
             <span class="shortcut-keys"><kbd class="kbd-key">&#8984;/Ctrl</kbd> + <kbd class="kbd-key">Shift</kbd> + <kbd class="kbd-key">S</kbd></span>
           </li>
           <li class="shortcut-row">
-            <span class="shortcut-desc">Stop Streaming / Close Modal</span>
+            <span class="shortcut-desc">Stop Answer / Close Window</span>
             <span class="shortcut-keys"><kbd class="kbd-key">Esc</kbd></span>
           </li>
         </ul>
