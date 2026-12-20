@@ -1,4 +1,4 @@
-name = "pip-verve-proxy"
+name = "freedom-ai-proxy"
 main = "cloudflare-worker.js"
 compatibility_date = "2026-12-01"
 

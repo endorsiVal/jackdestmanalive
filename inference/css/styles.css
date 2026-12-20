@@ -1,77 +1,111 @@
 /* ============================================================================
-   Pip & Verve — Warm Editorial Light & Restful Dark Design System
-   Optimized for 30+ everyday clarity, effortless touch targets, and 0 ms speed
+   Freedom AI — Clean American Heritage Design System
+   Exact Typography & Palette Language: Instrument Serif + GeistSans,
+   Heritage Ivory (#F2EEE6 / #F9F6F0), Federal Navy (#212C33 / #2D3A50),
+   and Brushed Metallic Gold (#C9A962)
    ============================================================================ */
 
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('../fonts/InstrumentSerif-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('../fonts/InstrumentSerif-Italic.ttf') format('truetype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'GeistSans';
+  src: url('../fonts/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  /* Light Theme (Warm Alabaster Paper + Terracotta + Sage) */
-  --bg-canvas: #FAF8F5;
+  /* Heritage American Ivory, Federal Navy & Brushed Gold */
+  --bg-canvas: #F2EEE6;       /* --brand-tan / heritage ivory */
+  --bg-hero-glow: radial-gradient(ellipse at 50% 24%, #FFFEFB 0%, #F5F2EB 52%, #F2EEE6 100%);
   --bg-surface: #FFFFFF;
-  --bg-sidebar: #F2EDE5;
-  --bg-subtle: #F5F1EA;
-  --bg-hover: #EAE3D7;
-  --bg-code: #23201D;
+  --bg-sidebar: #F9F6F0;      /* --brand-cream */
+  --bg-subtle: #EAE5DA;
+  --bg-hover: #E5DFD2;
+  --bg-code: #1B232D;
 
-  --text-primary: #1F1B17;
-  --text-secondary: #5A5248;
-  --text-muted: #7C7368;
-  --text-inverse: #FFFDF9;
+  --text-primary: #212C33;    /* --brand-navy / --ink */
+  --text-secondary: #3A3B45;  /* --brand-body */
+  --text-muted: #586067;      /* --muted */
+  --text-inverse: #F9F7F1;
 
-  --accent: #C4552B;
-  --accent-hover: #A8441F;
-  --accent-soft: #F9E8E0;
-  --sage: #2B7A57;
-  --sage-soft: #E3F3EB;
-  --amber: #B87414;
-  --amber-soft: #FDF3DF;
-  --danger: #B9382C;
+  --accent: #2D3A50;          /* --brand-blue pill CTA */
+  --accent-hover: #212C33;    /* --brand-navy hover */
+  --accent-soft: rgba(45, 58, 80, 0.10);
+  --gold: #C9A962;            /* --gold metallic accent */
+  --gold-ink: #7E653D;
+  --gold-soft: rgba(201, 169, 98, 0.18);
+  --sage: #245B49;
+  --sage-soft: rgba(36, 91, 73, 0.12);
+  --amber: #7E653D;
+  --amber-soft: rgba(201, 169, 98, 0.22);
+  --danger: #A63232;
 
-  --border: #E5DDD1;
-  --border-strong: #D4C9B9;
-  --shadow-sm: 0 1px 2px rgba(31, 27, 23, 0.06);
-  --shadow-md: 0 6px 20px rgba(31, 27, 23, 0.08);
-  --shadow-lg: 0 18px 46px rgba(31, 27, 23, 0.16);
+  --border: #DEDBD2;          /* --stroke */
+  --border-strong: rgba(33, 44, 51, 0.22);
+  --shadow-sm: 0 2px 8px rgba(99, 81, 49, 0.06);
+  --shadow-md: 0 10px 28px rgba(99, 81, 49, 0.09);
+  --shadow-lg: 0 25px 50px -12px rgba(33, 44, 51, 0.28);
 
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-pill: 999px;
+  --radius-sm: 14px;
+  --radius-md: 24px;
+  --radius-lg: 32px;
+  --radius-pill: 9999px;
 
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-  --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Charter, Georgia, 'Times New Roman', serif;
-  --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Menlo, Consolas, monospace;
+  --font-sans: 'GeistSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --sidebar-w: 292px;
-  --topbar-h: 64px;
+  --sidebar-w: 296px;
+  --topbar-h: 68px;
 }
 
 [data-theme="dark"] {
-  --bg-canvas: #161412;
-  --bg-surface: #1F1C19;
-  --bg-sidebar: #1B1815;
-  --bg-subtle: #282420;
-  --bg-hover: #322D28;
-  --bg-code: #11100E;
+  --bg-canvas: #121820;
+  --bg-hero-glow: radial-gradient(ellipse at 50% 24%, #1A2330 0%, #141B25 58%, #121820 100%);
+  --bg-surface: #1A222D;
+  --bg-sidebar: #151C25;
+  --bg-subtle: #222C39;
+  --bg-hover: #2A3646;
+  --bg-code: #0D1117;
 
-  --text-primary: #F3EFE9;
-  --text-secondary: #C2B8AC;
-  --text-muted: #93887B;
-  --text-inverse: #161412;
+  --text-primary: #F4F1EA;
+  --text-secondary: #C8C4BA;
+  --text-muted: #8E98A4;
+  --text-inverse: #121820;
 
-  --accent: #E27A53;
-  --accent-hover: #EE8C67;
-  --accent-soft: rgba(226, 122, 83, 0.16);
-  --sage: #52B788;
-  --sage-soft: rgba(82, 183, 136, 0.16);
-  --amber: #E9B45A;
-  --amber-soft: rgba(233, 180, 90, 0.16);
-  --danger: #EA6A5E;
+  --accent: #3C4F6E;
+  --accent-hover: #4C6387;
+  --accent-soft: rgba(201, 169, 98, 0.14);
+  --gold: #D5B873;
+  --gold-ink: #E2C785;
+  --gold-soft: rgba(201, 169, 98, 0.16);
+  --sage: #6CC4A1;
+  --sage-soft: rgba(108, 196, 161, 0.15);
+  --amber: #E2C785;
+  --amber-soft: rgba(201, 169, 98, 0.16);
+  --danger: #EB7167;
 
-  --border: #312C26;
-  --border-strong: #453E36;
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.6);
+  --border: #283342;
+  --border-strong: #3B495C;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 25px 54px rgba(0, 0, 0, 0.65);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -1608,4 +1642,185 @@ code {
 .workspace-split:has(.studio-pane:not([hidden])) .file-upload-pill,
 .workspace-split:has(.studio-pane:not([hidden])) #btn-composer-playbooks {
   display: none;
+}
+
+/* ================= FREEDOM AI HERITAGE POLISH (trumpaccounts.gov language) ================= */
+
+.heritage-banner {
+  background: var(--bg-sidebar);
+  border-bottom: 1px solid rgba(33, 44, 51, 0.1);
+  padding: 6px 14px;
+  text-align: center;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+}
+.heritage-star, .heritage-banner-star {
+  color: var(--gold);
+  font-size: 0.85rem;
+  margin-right: 6px;
+}
+
+.main-stage {
+  background: var(--bg-hero-glow);
+}
+
+.topbar {
+  background: rgba(242, 238, 230, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(33, 44, 51, 0.12);
+}
+[data-theme="dark"] .topbar {
+  background: rgba(18, 24, 32, 0.86);
+  border-bottom-color: var(--border);
+}
+[data-theme="dark"] a { color: var(--gold); }
+[data-theme="dark"] .icon-btn { color: var(--text-secondary); }
+[data-theme="dark"] #btn-toggle-theme { color: var(--gold); }
+
+.brand-text strong {
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+}
+
+.btn-primary, .btn-send, .btn-donate {
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+.btn-secondary, .btn-ghost-sm {
+  border-radius: var(--radius-pill);
+}
+
+.welcome-hero h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(2.65rem, 5.2vw, 4.45rem);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  margin: 0 0 14px;
+  color: var(--text-primary);
+  text-wrap: balance;
+}
+
+.welcome-lead {
+  font-size: 1.08rem;
+  color: var(--text-secondary);
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.pip-status-line {
+  color: var(--gold-ink);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.playbook-header h2,
+.modal-header h2,
+.nonprofit-box h3 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+.playbook-header h2 { font-size: 1.65rem; }
+.modal-header h2 { font-size: 1.85rem; line-height: 1.1; }
+.plan-price { font-family: var(--font-serif); font-weight: 400; font-size: 2.15rem; letter-spacing: -0.02em; }
+.savings-hero-total strong { font-family: var(--font-serif); font-weight: 400; font-size: 2.7rem; }
+
+.playbook-card, .plan-card, .modal-card {
+  border-radius: var(--radius-md);
+}
+.modal-card { border-radius: 28px; }
+
+.playbook-tag {
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+}
+
+.chip-plans {
+  background: var(--accent);
+  color: #F9F7F1;
+  border-color: transparent;
+}
+.chip-plans:hover { background: var(--accent-hover); color: #FFFFFF; }
+
+.chip-savings {
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+}
+
+.meter-fill-base { background: var(--accent); }
+.meter-fill-over { background: var(--gold); }
+.meter-verified-tag { background: var(--gold-soft); color: var(--gold-ink); }
+
+.freedom-emblem-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  box-shadow: 0 4px 12px rgba(99, 81, 49, 0.18);
+}
+
+/* Model Picker Filter Bar */
+.model-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.model-cat-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.cat-tab {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+  border-radius: var(--radius-pill);
+  padding: 6px 13px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.cat-tab.active {
+  background: var(--accent);
+  color: #F9F7F1;
+  border-color: var(--accent);
+}
+.model-search-box {
+  min-width: 210px;
+  flex: 1;
+  max-width: 280px;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  font-size: 0.86rem;
+}
+.model-choice-badge.open-cloud {
+  background: var(--sage-soft);
+  color: var(--sage);
+}
+.model-choice-badge.closed {
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+.nonprofit-box {
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
+}
+.nonprofit-eyebrow { color: var(--gold-ink); }
+.btn-donate { background: var(--accent); color: #F9F7F1; }
+.btn-donate:hover { background: var(--accent-hover); filter: none; }
+
+@media (max-width: 560px) {
+  .heritage-banner { font-size: 0.72rem; padding: 6px 10px; }
+  .composer-left-tools { flex: 1; min-width: 0; overflow: hidden; }
+  /* Topbar already exposes active model switcher on mobile — keep composer toolbar uncluttered */
+  #btn-composer-model { display: none; }
 }

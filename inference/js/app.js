@@ -1,19 +1,19 @@
 /**
- * Pip & Verve — Main Application Controller (`jackdestmanalive.com/inference`)
+ * Freedom AI — Main Application Controller (`jackdestmanalive.com/inference`)
  *
  * Local-first 0 ms UX combining:
  *   - Verve WASM (`verve_core.wasm`, 7.1 KB) for formally verified two-bucket metering,
- *     zero-allocation thread search, streaming Markdown, SSE framing, and live benchmarks
- *   - LocalInferenceEngine (WebGPU DP4A + WASM Relaxed-SIMD) for $0 private on-device AI
- *   - Direct Browser Cloud Router (OpenRouter / OpenAI / Anthropic / Gemini / DeepSeek)
- *   - Cheerful animated Pip companion + 30+ Everyday "Save Thousands" Playbooks
+ *     zero-allocation thread & workspace search, streaming Markdown, SSE framing, and live benchmarks
+ *   - LocalInferenceEngine (WebGPU DP4A + WASM Relaxed-SIMD) for $0 private on-device open models
+ *   - Direct Browser Cloud Router (OpenRouter / OpenAI / Anthropic / Gemini / xAI / DeepSeek) at 0% margin
+ *   - American Heritage design system, animated companion Pip, Code Studio, and everyday playbooks
  */
 
 import { APP_BRAND, PLAN_TIERS, STRIPE_LINKS } from './config.js';
 import { LIFE_PLAYBOOKS, MODEL_CATALOG, PIP_DEFAULT_SYSTEM, getModelById } from './models.js';
 import { VerveRuntime } from './verve-runtime.js';
 import { LocalChatStore } from './db.js';
-import { PipCompanion, renderPipSVG } from './mascot.js';
+import { PipCompanion, renderFreedomEmblemSVG, renderPipSVG } from './mascot.js';
 import { LocalInferenceEngine } from './engine.js';
 import { resolveCloudCredentials, streamCloudCompletion } from './cloud-router.js';
 import { WorkspaceFS } from './workspace-fs.js';
@@ -50,14 +50,17 @@ class PipVerveApp {
     this.studioOpen = false;
     this.agentMode = false;
     this.studioTab = 'code';
+    this.modelCatFilter = 'all';
+    this.modelQueryFilter = '';
   }
 
   async init() {
-    // 1. Mount cheerful Pip mascot immediately (0 ms visual paint!)
-    this.pip.mount($('sidebar-pip'), { size: 38, idSuffix: 'side' });
-    this.pip.mount($('hero-pip'), { size: 94, idSuffix: 'hero' });
+    // 1. Mount Freedom AI heritage star emblem in sidebar + animated navy-gold Pip in hero!
+    const sideEmblem = $('sidebar-pip');
+    if (sideEmblem) sideEmblem.innerHTML = renderFreedomEmblemSVG({ size: 36, idSuffix: 'brand' });
+    this.pip.mount($('hero-pip'), { size: 92, idSuffix: 'hero' });
     this.pip.setStatusElement($('pip-status-line'));
-    this.pip.setState('wave', 'Hi there! Ready to save you time and money today.');
+    this.pip.setState('wave', 'All 23 open & closed frontier models — 0% markup.');
 
     // 2. Initialize IndexedDB local-first storage + Verve WASM concurrently!
     const [verveRes] = await Promise.all([
@@ -350,32 +353,45 @@ class PipVerveApp {
   }
 
   renderModelsModal() {
-    const locals = MODEL_CATALOG.filter((m) => m.tier === 'local');
-    const clouds = MODEL_CATALOG.filter((m) => m.tier === 'cloud');
+    const q = (this.modelQueryFilter || '').trim().toLowerCase();
+    const cat = this.modelCatFilter || 'all';
+    const matchesQuery = (m) =>
+      !q || `${m.name} ${m.family} ${m.license} ${m.tagline}`.toLowerCase().includes(q);
+
+    const locals = MODEL_CATALOG.filter((m) => m.category === 'local' && matchesQuery(m));
+    const closed = MODEL_CATALOG.filter((m) => m.category === 'closed' && matchesQuery(m));
+    const openCloud = MODEL_CATALOG.filter((m) => m.category === 'open-cloud' && matchesQuery(m));
 
     const cardHtml = (m) => {
       const sel = m.id === this.settings.selectedModelId ? 'selected' : '';
       const loaded = m.tier === 'local' && this.loadedLocalModelId === m.id && this.localEngine.isLoaded();
-      const badge = m.tier === 'cloud'
-        ? `<span class="model-choice-badge cloud">${m.costLabel}</span>`
-        : `<span class="model-choice-badge">${loaded ? 'Loaded · $0' : `Free · ${m.sizeLabel}`}</span>`;
+      const badgeClass = m.category === 'open-cloud' ? 'open-cloud' : (m.category === 'closed' ? 'closed' : '');
+      const badgeText = m.tier === 'cloud'
+        ? m.costLabel
+        : (loaded ? 'Loaded · $0.00' : `$0.00 · ${m.sizeLabel}`);
       return `
         <button type="button" class="model-choice-card ${sel}" data-select-model="${m.id}">
           <div class="model-choice-top">
             <strong>${m.name}</strong>
-            ${badge}
+            <span class="model-choice-badge ${badgeClass}">${badgeText}</span>
           </div>
-          <p>${m.tagline}</p>
+          <p><strong style="font-size:0.78rem;color:var(--text-muted);">${m.family} · ${m.license}</strong> — ${m.tagline}</p>
         </button>`;
     };
 
+    $('section-local-models').hidden = (cat !== 'all' && cat !== 'local') || locals.length === 0;
+    $('section-closed-models').hidden = (cat !== 'all' && cat !== 'closed') || closed.length === 0;
+    $('section-open-cloud-models').hidden = (cat !== 'all' && cat !== 'open-cloud') || openCloud.length === 0;
+
     $('local-models-grid').innerHTML = locals.map(cardHtml).join('');
-    $('cloud-models-grid').innerHTML = clouds.map(cardHtml).join('');
+    $('closed-models-grid').innerHTML = closed.map(cardHtml).join('');
+    $('open-cloud-models-grid').innerHTML = openCloud.map(cardHtml).join('');
 
     $('key-openrouter').value = this.settings.apiKeys.openrouter || '';
     $('key-gemini').value = this.settings.apiKeys.gemini || '';
     $('key-openai').value = this.settings.apiKeys.openai || '';
     $('key-anthropic').value = this.settings.apiKeys.anthropic || '';
+    if ($('key-xai')) $('key-xai').value = this.settings.apiKeys.xai || '';
     $('key-deepseek').value = this.settings.apiKeys.deepseek || '';
     $('select-local-backend').value = this.settings.preferredBackend || 'auto';
   }
@@ -731,8 +747,8 @@ class PipVerveApp {
           ? this.verve.calcNonprofitPledgeCents(tier.priceCents, tier.estInfraCents, APP_BRAND.nonprofitPledgeBps)
           : Math.max(0, Math.floor(((tier.priceCents - tier.estInfraCents) * APP_BRAND.nonprofitPledgeBps) / 10000));
         const pledgeNote = tier.priceCents > 0
-          ? `<small style="color:var(--sage);font-weight:600;">Pledges $${(pledgeCents / 100).toFixed(2)}/mo to Kids Fund (Verve verified)</small>`
-          : `<small style="color:var(--text-muted);">Zero cost · Unlimited local AI</small>`;
+          ? `<small style="color:var(--gold-ink);font-weight:700;">0% Platform Margin · 100% ($${(tier.priceCents / 100).toFixed(2)}) raw token pass-through</small>`
+          : `<small style="color:var(--text-muted);">Zero cost · Unlimited local AI + 0% markup BYOK</small>`;
         return `
           <div class="plan-card ${isCurrent ? 'active-plan' : ''}">
             <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -1012,6 +1028,19 @@ class PipVerveApp {
       e.target.value = '';
     });
 
+    // Model category tabs + search filter inside modal
+    $('model-cat-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-model-cat]');
+      if (!btn) return;
+      this.modelCatFilter = btn.dataset.modelCat;
+      document.querySelectorAll('[data-model-cat]').forEach((b) => b.classList.toggle('active', b === btn));
+      this.renderModelsModal();
+    });
+    $('model-filter-input').addEventListener('input', (e) => {
+      this.modelQueryFilter = e.target.value;
+      this.renderModelsModal();
+    });
+
     // Model selection inside modal
     $('modal-models').addEventListener('click', async (e) => {
       const card = e.target.closest('[data-select-model]');
@@ -1033,6 +1062,7 @@ class PipVerveApp {
         gemini: $('key-gemini').value.trim(),
         openai: $('key-openai').value.trim(),
         anthropic: $('key-anthropic').value.trim(),
+        xai: ($('key-xai')?.value || '').trim(),
         deepseek: $('key-deepseek').value.trim(),
       };
       this.settings.preferredBackend = $('select-local-backend').value;
@@ -1244,7 +1274,7 @@ class PipVerveApp {
       const name = window.prompt('New file name (e.g. helper.js or note.html):', 'helper.js');
       if (!name || !name.trim()) return;
       try {
-        this.workspace.writeFile(name.trim(), '// Created in Pip & Verve Code Studio\n', `Create ${name.trim()}`);
+        this.workspace.writeFile(name.trim(), '// Created in Freedom AI Code Studio\n', `Create ${name.trim()}`);
         await this.workspace.persist();
         this.renderStudio();
       } catch (err) {
@@ -1303,7 +1333,7 @@ class PipVerveApp {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'pip-verve-workspace.txt';
+      a.download = 'freedom-ai-workspace.txt';
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
@@ -1331,7 +1361,7 @@ class PipVerveApp {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'pip-verve-onboarding-funnel.json';
+      a.download = 'freedom-ai-onboarding-funnel.json';
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });

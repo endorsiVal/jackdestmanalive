@@ -11,8 +11,8 @@
 
 export const EXPERIMENTS = {
   heroHeadline: {
-    A: 'Let’s save you time, money, and stress today.',
-    B: 'Your calm, ultra-fast AI for everyday savings & instant code.',
+    A: 'AI freedom starts now.',
+    B: 'Every frontier model. Zero markup.',
   },
 };
 

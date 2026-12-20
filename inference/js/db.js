@@ -161,6 +161,7 @@ export class LocalChatStore {
         openai: '',
         anthropic: '',
         gemini: '',
+        xai: '',
         deepseek: '',
       },
       savingsProfile: {

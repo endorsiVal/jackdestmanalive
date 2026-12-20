@@ -1,13 +1,13 @@
 /**
- * Pip & Verve — Deployable Cloudflare Worker Paid-Tier Billing & OpenRouter Proxy.
+ * Freedom AI — Deployable Cloudflare Worker 0%-Margin At-Cost Proxy.
  *
- * Enables zero-BYOK Pro ($8/mo) and Premier ($50/mo) streaming directly from
- * https://jackdestmanalive.com/inference/ while keeping your OPENROUTER_API_KEY
- * and STRIPE_WEBHOOK_SECRET strictly server-side!
+ * Enables zero-BYOK At-Cost Pass ($8/mo) and Freedom Power ($50/mo) streaming directly
+ * from https://jackdestmanalive.com/inference/ across all open & closed frontier models
+ * while keeping your OPENROUTER_API_KEY and STRIPE_WEBHOOK_SECRET strictly server-side!
  *
  * Implements:
  *   1. Cryptographic Stripe Webhook verification (HMAC-SHA256 via WebCrypto)
- *   2. Exact Verve-specified T3 Two-Bucket Cost Meter (rolling 4h Base + monthly Overage + hard cap)
+ *   2. Exact Verve-specified Two-Bucket Cost Meter (rolling 4h Base + monthly Overage + hard cap, 0% margin)
  *   3. Server-side OpenRouter SSE streaming passthrough with strict CORS allowlist
  *
  * Bindings required (wrangler.toml):
@@ -18,8 +18,8 @@
 const ALLOWED_ORIGIN = 'https://jackdestmanalive.com';
 
 const TIERS = {
-  pro: { baseCap: 500_000, overCap: 6_000_000, maxReq: 250_000, windowSec: 14_400 },
-  premier: { baseCap: 3_000_000, overCap: 38_000_000, maxReq: 1_500_000, windowSec: 14_400 },
+  pro: { baseCap: 650_000, overCap: 7_350_000, maxReq: 350_000, windowSec: 14_400 },
+  premier: { baseCap: 4_000_000, overCap: 46_000_000, maxReq: 2_000_000, windowSec: 14_400 },
 };
 
 function corsHeaders(req) {
@@ -87,7 +87,7 @@ export default {
 
     // 1. Health check
     if (url.pathname === '/health') {
-      return Response.json({ ok: true, service: 'pip-verve-proxy' }, { headers: corsHeaders(request) });
+      return Response.json({ ok: true, service: 'freedom-ai-proxy' }, { headers: corsHeaders(request) });
     }
 
     // 2. Stripe Checkout Webhook -> Provision subscriber token in KV
@@ -102,7 +102,7 @@ export default {
         const amount = Number(sess.amount_total || 0);
         const tierId = amount >= 4500 ? 'premier' : 'pro';
         const spec = TIERS[tierId];
-        const token = `pv_${crypto.randomUUID().replace(/-/g, '')}`;
+        const token = `fa_${crypto.randomUUID().replace(/-/g, '')}`;
         await env.USERS_KV.put(
           `tok:${token}`,
           JSON.stringify({
@@ -144,7 +144,7 @@ export default {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${env.OPENROUTER_API_KEY}`,
           'HTTP-Referer': 'https://jackdestmanalive.com/inference/',
-          'X-Title': 'Pip & Verve AI',
+          'X-Title': 'Freedom AI',
         },
         body: JSON.stringify({
           model: body.model || 'google/gemini-2.5-flash',

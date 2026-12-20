@@ -1,31 +1,33 @@
 /**
- * Business, Monetization & Nonprofit Fund Configuration for jackdestmanalive.com/inference.
+ * Freedom AI — At-Cost (0% Margin) Launch Configuration (`jackdestmanalive.com/inference`).
  *
- * To activate live Stripe revenue & nonprofit donations, replace the empty strings
- * in `STRIPE_LINKS` with your live Stripe Payment Link URLs from dashboard.stripe.com.
- * Until configured, clicking checkout opens a clear owner-setup / BYOK activation guide
- * and lets visitors test every plan's Verve-verified two-bucket meter locally.
+ * All open-source and closed-source frontier models are available at raw provider
+ * token cost with 0% platform markup initially.
+ *
+ * To activate live Stripe payments, paste your public Stripe Payment Link URLs into
+ * `STRIPE_LINKS` below.
  */
 
 export const APP_BRAND = {
-  name: 'Pip & Verve',
-  tagline: 'Friendly, ultra-fast AI for everyday life',
+  name: 'Freedom AI',
+  tagline: 'Every Frontier Model · 0% Margin',
   domain: 'jackdestmanalive.com/inference',
   nonprofitName: 'Kids Will Not Starve · Children’s Food & Education Fund',
-  nonprofitPledgeBps: 5000, // 50.00% of net subscription margin (verified by Verve contract)
+  nonprofitPledgeBps: 0, // 0% platform margin during at-cost launch; voluntary support goes 100% to mission
 };
 
 export const STRIPE_LINKS = {
-  proMonthly: '',      // e.g. 'https://buy.stripe.com/...' ($8/mo Pro)
-  premierMonthly: '',  // e.g. 'https://buy.stripe.com/...' ($50/mo Premier)
-  donate10: '',        // e.g. 'https://donate.stripe.com/...' ($10 one-time)
-  donate25: '',        // e.g. 'https://donate.stripe.com/...' ($25 one-time)
-  donate50: '',        // e.g. 'https://donate.stripe.com/...' ($50 one-time)
+  proMonthly: '',      // e.g. 'https://buy.stripe.com/...' ($8/mo At-Cost Pass)
+  premierMonthly: '',  // e.g. 'https://buy.stripe.com/...' ($50/mo Freedom Power)
+  donate10: '',        // e.g. 'https://donate.stripe.com/...' ($10 voluntary support)
+  donate25: '',        // e.g. 'https://donate.stripe.com/...' ($25 voluntary support)
+  donate50: '',        // e.g. 'https://donate.stripe.com/...' ($50 voluntary support)
 };
 
 /**
- * T3-Chat-style two-bucket cost meter specifications (all amounts in microdollars; 1 USD = 1_000_000).
- * Enforced mathematically by compiled `verve_core.wasm` (56 proved contracts).
+ * Verve-Verified Two-Bucket At-Cost Meter Specifications (1 USD = 1_000_000 microdollars).
+ * Launch Pricing Policy: 0% platform margin — 100% of subscription value passes through
+ * directly into verified frontier token capacity (Base 4-hr rolling + Monthly Overage).
  */
 export const PLAN_TIERS = {
   free: {
@@ -34,53 +36,53 @@ export const PLAN_TIERS = {
     priceLabel: '$0',
     priceCents: 0,
     estInfraCents: 0,
-    summary: 'Unlimited private on-device AI + Bring Your Own Key with $0 markup.',
-    baseCapMicros: 50_000,       // $0.05 rolling 4-hour demo cloud bucket
-    overCapMicros: 200_000,      // $0.20 monthly demo cloud bucket
-    maxReqMicros: 25_000,        // $0.025 max single request cap
-    windowSec: 14_400,           // 4-hour rolling Base refill window
+    summary: 'Unlimited private on-device open-source models + BYOK for all 23 models at 0% markup.',
+    baseCapMicros: 50_000,        // $0.05 rolling 4-hour demo bucket
+    overCapMicros: 200_000,       // $0.20 monthly demo bucket
+    maxReqMicros: 50_000,         // $0.05 max single request cap
+    windowSec: 14_400,            // 4-hour rolling Base refill window
     features: [
-      'Unlimited on-device AI (runs privately in your browser)',
-      'All 6 “Save Thousands” everyday life playbooks',
-      'Instant local-first chat history & Verve WASM search',
-      'Bring Your Own API Key (OpenRouter, OpenAI, Anthropic, Gemini) with $0 markup',
+      '6 free on-device open-weight models (WebGPU & WASM SIMD, $0 forever)',
+      'All 17 open & closed frontier cloud models via BYOK at 0% markup',
+      'Full Code Studio, Verve WASM search & isolated sandbox tests',
+      'Local-first 0 ms IndexedDB privacy — your chats stay on your device',
     ],
   },
   pro: {
     id: 'pro',
-    name: 'Pro',
+    name: 'At-Cost Pass',
     priceLabel: '$8 / mo',
     priceCents: 800,
-    estInfraCents: 320,
-    summary: 'T3-style flat $8/mo access to top frontier models with verified bill-shock protection.',
-    baseCapMicros: 500_000,      // $0.50 rolling 4-hour Base bucket
-    overCapMicros: 6_000_000,    // $6.00 monthly Overage bucket
-    maxReqMicros: 250_000,       // $0.25 max single request cap
-    windowSec: 14_400,           // 4-hour rolling Base refill
+    estInfraCents: 800, // 0% margin initially: 100% goes to raw provider token budget!
+    summary: '0% margin launch pass: 100% of your $8.00 passes directly to frontier model token usage.',
+    baseCapMicros: 650_000,       // $0.65 rolling 4-hour Base bucket
+    overCapMicros: 7_350_000,     // $7.35 monthly Overage bucket ($8.00 total = 0% margin)
+    maxReqMicros: 350_000,        // $0.35 max single request cap
+    windowSec: 14_400,
     recommended: true,
     features: [
-      'Rolling 4-hour Base ($0.50) + Monthly Overage ($6.00) verified cost meter',
-      'Access to Gemini 2.5 Flash, Claude Sonnet 4, GPT-4o & DeepSeek R1/V3',
-      'Hard $0.25 per-request cap prevents accidental long-paste bill shock',
-      '50% of net margin pledged directly to the Children’s Food & Education Fund',
+      '0% platform markup — 100% raw provider token cost passthrough',
+      'All 23 open-source & closed-source frontier models in one clean workspace',
+      'Verve-proved rolling 4-hr Base ($0.65) + Overage ($7.35) bill-shock guard',
+      'Instant switching between GPT-5, Claude 4, Gemini 2.5, Grok 3, DeepSeek R1 & Llama 4',
     ],
   },
   premier: {
     id: 'premier',
-    name: 'Premier',
+    name: 'Freedom Power',
     priceLabel: '$50 / mo',
     priceCents: 5000,
-    estInfraCents: 1800,
-    summary: 'Heavy daily & family tier with 6x higher rolling limits and maximum nonprofit impact.',
-    baseCapMicros: 3_000_000,    // $3.00 rolling 4-hour Base bucket
-    overCapMicros: 38_000_000,   // $38.00 monthly Overage bucket
-    maxReqMicros: 1_500_000,     // $1.50 max single request cap
-    windowSec: 14_400,           // 4-hour rolling Base refill
+    estInfraCents: 5000, // 0% margin initially: full $50.00 token pass-through
+    summary: 'Heavy daily coding & research tier at 0% margin — full $50.00 at-cost frontier token budget.',
+    baseCapMicros: 4_000_000,     // $4.00 rolling 4-hour Base bucket
+    overCapMicros: 46_000_000,    // $46.00 monthly Overage bucket ($50.00 total = 0% margin)
+    maxReqMicros: 2_000_000,      // $2.00 max single request cap
+    windowSec: 14_400,
     features: [
-      'Rolling 4-hour Base ($3.00) + Monthly Overage ($38.00) verified cost meter',
-      'Ideal for heavy tax/medical document analysis & family sharing',
-      'Priority deep-reasoning models (DeepSeek R1, Claude Sonnet 4, GPT-4o)',
-      'Generates ~$16/mo net nonprofit contribution (16+ warm school meals/month)',
+      '0% platform markup — full $50.00 raw frontier model budget',
+      'Built for heavy Code Studio agent loops, Claude Opus 4, GPT-5 & DeepSeek R1',
+      'Hard $2.00 per-request cap formally proved in compiled Verve WASM',
+      'Zero lock-in: export threads, workspaces, and switch to BYOK anytime',
     ],
   },
 };

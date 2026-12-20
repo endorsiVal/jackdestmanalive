@@ -44,17 +44,19 @@ export async function streamCloudCompletion({
 
   const cleanMsgs = messages.map((m) => ({ role: m.role, content: m.content }));
 
-  if (creds.mode === 'openrouter' || creds.mode === 'openai' || creds.mode === 'deepseek') {
+  if (creds.mode === 'openrouter' || creds.mode === 'openai' || creds.mode === 'deepseek' || creds.mode === 'xai') {
     url =
       creds.mode === 'openrouter'
         ? 'https://openrouter.ai/api/v1/chat/completions'
         : creds.mode === 'openai'
           ? 'https://api.openai.com/v1/chat/completions'
-          : 'https://api.deepseek.com/chat/completions';
+          : creds.mode === 'xai'
+            ? 'https://api.x.ai/v1/chat/completions'
+            : 'https://api.deepseek.com/chat/completions';
     headers.Authorization = `Bearer ${creds.apiKey}`;
     if (creds.mode === 'openrouter') {
-      headers['HTTP-Referer'] = 'https://jackdestmanalive.com/inference';
-      headers['X-Title'] = 'Pip & Verve AI';
+      headers['HTTP-Referer'] = 'https://jackdestmanalive.com/inference/';
+      headers['X-Title'] = 'Freedom AI (Verve)';
     }
     bodyObj = {
       model: creds.modelId,
