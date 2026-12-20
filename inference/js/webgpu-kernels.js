@@ -1323,3 +1323,305 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>) {
   }
 }
 `;
+
+/**
+ * 8A. Standalone Symmetric INT8 Block-32 KV-Cache Quantizer (WGSL Compute Kernel).
+ *     Compresses 32 x f32 (128 bytes) -> 8 x u32 packed i8 (32 bytes) + 1 x f32 scale (4 bytes)
+ *     = 36 bytes per block (~3.56x compression vs FP32, < 0.4% peak relative error!).
+ *     Dispatch: (num_blocks, 1, 1), workgroup_size(32)
+ */
+export const WGSL_KV_QUANT_INT8_BLOCK32 = `
+struct Params {
+  num_blocks: u32,
+  n_elements: u32,
+  pad0: u32,
+  pad1: u32,
+};
+@group(0) @binding(0) var<uniform> p: Params;
+@group(0) @binding(1) var<storage, read> src: array<f32>;
+@group(0) @binding(2) var<storage, read_write> kv_q: array<u32>;
+@group(0) @binding(3) var<storage, read_write> kv_s: array<f32>;
+
+var<workgroup> smem: array<f32, 32>;
+var<workgroup> q_smem: array<i32, 32>;
+
+@compute @workgroup_size(32)
+fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+  let blk = wg.x;
+  if (blk >= p.num_blocks) { return; }
+  let lane = lid.x;
+  let idx = (blk << 5u) + lane;
+
+  var val: f32 = 0.0;
+  if (idx < p.n_elements) {
+    val = src[idx];
+  }
+  smem[lane] = abs(val);
+  workgroupBarrier();
+
+  if (lane < 16u) { smem[lane] = max(smem[lane], smem[lane + 16u]); }
+  workgroupBarrier();
+  if (lane < 8u)  { smem[lane] = max(smem[lane], smem[lane + 8u]); }
+  workgroupBarrier();
+  if (lane < 4u)  { smem[lane] = max(smem[lane], smem[lane + 4u]); }
+  workgroupBarrier();
+  if (lane < 2u)  { smem[lane] = max(smem[lane], smem[lane + 2u]); }
+  workgroupBarrier();
+  if (lane == 0u) { smem[0] = max(smem[0], smem[1]); }
+  workgroupBarrier();
+
+  let amax = smem[0];
+  let scale = amax * (1.0 / 127.0);
+  let inv_sc = select(0.0, 127.0 / amax, amax > 0.0);
+  q_smem[lane] = i32(clamp(round(val * inv_sc), -127.0, 127.0));
+  workgroupBarrier();
+
+  if (lane < 8u) {
+    let b4 = lane << 2u;
+    kv_q[blk * 8u + lane] = u32(q_smem[b4] & 0xFF)
+      | (u32(q_smem[b4 + 1u] & 0xFF) << 8u)
+      | (u32(q_smem[b4 + 2u] & 0xFF) << 16u)
+      | (u32(q_smem[b4 + 3u] & 0xFF) << 24u);
+  }
+  if (lane == 0u) {
+    kv_s[blk] = scale;
+  }
+}
+`;
+
+/**
+ * 8B. Standalone Symmetric INT8 Block-32 KV-Cache Dequantizer (WGSL Compute Kernel).
+ *     Unpacks 4x i8 per u32 via `unpack4xI8` and rescales by per-32-block f32 scale.
+ *     Dispatch: (num_blocks, 1, 1), workgroup_size(32)
+ */
+export const WGSL_KV_DEQUANT_INT8_BLOCK32 = `
+struct Params {
+  num_blocks: u32,
+  n_elements: u32,
+  pad0: u32,
+  pad1: u32,
+};
+@group(0) @binding(0) var<uniform> p: Params;
+@group(0) @binding(1) var<storage, read> kv_q: array<u32>;
+@group(0) @binding(2) var<storage, read> kv_s: array<f32>;
+@group(0) @binding(3) var<storage, read_write> dst: array<f32>;
+
+@compute @workgroup_size(32)
+fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+  let blk = wg.x;
+  if (blk >= p.num_blocks) { return; }
+  let lane = lid.x;
+  let idx = (blk << 5u) + lane;
+  if (idx >= p.n_elements) { return; }
+
+  let scale = kv_s[blk];
+  let word = kv_q[blk * 8u + (lane >> 2u)];
+  let v4 = unpack4xI8(word);
+  let sub = lane & 3u;
+  var q: i32 = v4.x;
+  if (sub == 1u) { q = v4.y; }
+  else if (sub == 2u) { q = v4.z; }
+  else if (sub == 3u) { q = v4.w; }
+  dst[idx] = f32(q) * scale;
+}
+`;
+
+/**
+ * Block size for symmetric INT8 KV-cache quantization:
+ * 32 elements -> 32 bytes i8 + 4 bytes f32 scale = 36 bytes (vs 128 bytes f32 = 3.5556x compression).
+ */
+export const KV_INT8_BLOCK_SIZE = 32;
+
+/**
+ * Symmetric Block-32 INT8 KV-Cache Pack Helper (bit-compatible with WGSL `unpack4xI8`).
+ * Compresses Float32 KV vectors from 4 bytes/el to 1 byte/i8 + 1 f32 scale per 32-element block
+ * (~3.56x memory reduction vs FP32, < 0.4% peak relative error, cosine similarity >= 0.9999).
+ */
+export function quantizeKVInt8(src, { blockSize = KV_INT8_BLOCK_SIZE } = {}) {
+  const length = src ? src.length : 0;
+  const blkSize = Math.max(4, (blockSize >> 2) << 2); // multiple of 4 for u32 packing
+  const numBlocks = Math.ceil(length / blkSize);
+  const paddedLength = numBlocks * blkSize;
+
+  const quants = new Int8Array(paddedLength);
+  const scales = new Float32Array(numBlocks);
+
+  for (let b = 0; b < numBlocks; b++) {
+    const base = b * blkSize;
+    const end = Math.min(base + blkSize, length);
+
+    let amax = 0;
+    for (let i = base; i < end; i++) {
+      const a = Math.abs(src[i]);
+      if (a > amax) amax = a;
+    }
+
+    const scale = amax / 127.0;
+    const invScale = amax > 0 ? 127.0 / amax : 0;
+    scales[b] = scale;
+
+    for (let i = base; i < end; i++) {
+      let q = Math.round(src[i] * invScale);
+      if (q > 127) q = 127;
+      else if (q < -127) q = -127;
+      quants[i] = q;
+    }
+  }
+
+  // Zero-copy Uint32 view for direct WebGPU `writeBuffer` into `array<u32>` (`unpack4xI8`)
+  const packedU32 = new Uint32Array(quants.buffer, quants.byteOffset, paddedLength >> 2);
+  const originalBytes = length * 4;
+  const quantizedBytes = quants.byteLength + scales.byteLength;
+  const compressionRatio = quantizedBytes > 0 ? originalBytes / quantizedBytes : 1.0;
+
+  return {
+    quants,
+    packedU32,
+    scales,
+    length,
+    paddedLength,
+    blockSize: blkSize,
+    numBlocks,
+    originalBytes,
+    quantizedBytes,
+    compressionRatio,
+    format: 'int8-sym-b32',
+  };
+}
+
+/**
+ * Symmetric Block-32 INT8 KV-Cache Dequantization Helper.
+ * Accepts output from `quantizeKVInt8` (using either `quants` or GPU `packedU32`).
+ */
+export function dequantizeKVInt8(packed, out = null) {
+  const { scales, length, blockSize = KV_INT8_BLOCK_SIZE } = packed;
+  const quants = packed.quants
+    || new Int8Array(packed.packedU32.buffer, packed.packedU32.byteOffset, packed.packedU32.byteLength);
+  const dst = out && out.length >= length ? out : new Float32Array(length);
+  const numBlocks = scales.length;
+
+  for (let b = 0; b < numBlocks; b++) {
+    const base = b * blockSize;
+    const end = Math.min(base + blockSize, length);
+    const scale = scales[b];
+    for (let i = base; i < end; i++) {
+      dst[i] = quants[i] * scale;
+    }
+  }
+  return dst;
+}
+
+/**
+ * Computes reconstruction accuracy metrics between FP32 KV tensor and INT8-dequantized tensor.
+ */
+export function computeKVQuantMetrics(original, reconstructed) {
+  const n = Math.min(original.length, reconstructed.length);
+  if (n === 0) {
+    return { cosineSimilarity: 1, maxAbsError: 0, maxRelPeakError: 0, relativeL2Error: 0, rmse: 0 };
+  }
+
+  let dot = 0;
+  let normA = 0;
+  let normB = 0;
+  let errSq = 0;
+  let maxAbsError = 0;
+  let peakAbs = 0;
+
+  for (let i = 0; i < n; i++) {
+    const a = original[i];
+    const b = reconstructed[i];
+    const absA = Math.abs(a);
+    if (absA > peakAbs) peakAbs = absA;
+    const diff = Math.abs(a - b);
+    if (diff > maxAbsError) maxAbsError = diff;
+    dot += a * b;
+    normA += a * a;
+    normB += b * b;
+    errSq += diff * diff;
+  }
+
+  const denom = Math.sqrt(normA) * Math.sqrt(normB);
+  const cosineSimilarity = denom > 0 ? dot / denom : 1.0;
+  const rmse = Math.sqrt(errSq / n);
+  const relativeL2Error = normA > 0 ? Math.sqrt(errSq / normA) : 0;
+  const maxRelPeakError = peakAbs > 0 ? maxAbsError / peakAbs : 0;
+
+  return {
+    cosineSimilarity,
+    maxAbsError,
+    maxRelPeakError,
+    relativeL2Error,
+    rmse,
+  };
+}
+
+/**
+ * Estimates total K+V cache VRAM savings for a transformer config using Block-32 INT8 vs FP32.
+ */
+export function estimateKVCacheMemory({
+  nLayers,
+  nKvHeads,
+  headDim,
+  maxSeq,
+  blockSize = KV_INT8_BLOCK_SIZE,
+}) {
+  const totalElements = 2 * nLayers * nKvHeads * headDim * maxSeq; // K + V
+  const f32Bytes = totalElements * 4;
+  const blocksPerHead = Math.ceil(headDim / blockSize);
+  const totalBlocks = 2 * nLayers * nKvHeads * maxSeq * blocksPerHead;
+  const int8Bytes = totalBlocks * (blockSize + 4);
+  const savedBytes = Math.max(0, f32Bytes - int8Bytes);
+  const compressionRatio = int8Bytes > 0 ? f32Bytes / int8Bytes : 1.0;
+
+  return {
+    totalElements,
+    f32Bytes,
+    int8Bytes,
+    savedBytes,
+    compressionRatio: +compressionRatio.toFixed(4),
+  };
+}
+
+/**
+ * Stateful convenience wrapper for Block-32 Symmetric INT8 KV-Cache quantization & telemetry.
+ */
+export class Int8KVCachePacker {
+  constructor({ blockSize = KV_INT8_BLOCK_SIZE } = {}) {
+    this.blockSize = blockSize;
+    this.blocksPacked = 0;
+    this.bytesSaved = 0;
+  }
+
+  quantize(src) {
+    const packed = quantizeKVInt8(src, { blockSize: this.blockSize });
+    this.blocksPacked += packed.numBlocks;
+    this.bytesSaved += Math.max(0, packed.originalBytes - packed.quantizedBytes);
+    return packed;
+  }
+
+  dequantize(packed, out = null) {
+    return dequantizeKVInt8(packed, out);
+  }
+
+  verifyRoundtrip(src) {
+    const packed = this.quantize(src);
+    const reconstructed = this.dequantize(packed);
+    const metrics = computeKVQuantMetrics(src, reconstructed);
+    return {
+      packed,
+      reconstructed,
+      compressionRatio: packed.compressionRatio,
+      ...metrics,
+    };
+  }
+
+  getStats() {
+    return {
+      blockSize: this.blockSize,
+      blocksPacked: this.blocksPacked,
+      bytesSaved: this.bytesSaved,
+      theoreticalCompressionRatio: +( (this.blockSize * 4) / (this.blockSize + 4) ).toFixed(4),
+    };
+  }
+}
+

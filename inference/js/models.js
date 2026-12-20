@@ -1448,58 +1448,28 @@ export function selectBestFreeOrCheapest({
 
 export const LIFE_PLAYBOOKS = [
   {
-    id: 'lower-bills',
-    title: 'Lower a Monthly Bill',
-    savingsTag: 'Save $480–$1,200/yr',
-    description: 'Get a polite phone script to lower your internet, phone, or insurance bill.',
-    estSavingsUsd: 600,
-    prompt:
-      'Help me negotiate a lower monthly internet and mobile phone bill. Give me a calm, polite 4-step phone script I can read aloud to the retention department, plus 3 magic phrases that unlock loyalty discounts without being confrontational.',
+    id: 'build-tic-tac-toe',
+    title: 'Build an interactive Tic-Tac-Toe game',
+    savingsTag: 'Play in chat',
+    description: 'Builds, tests, and launches a playable game right here.',
+    estSavingsUsd: 100,
+    prompt: 'Build an interactive tic tac toe game',
   },
   {
-    id: 'decode-paperwork',
-    title: 'Explain Medical or Tax Mail',
-    savingsTag: 'Spot billing errors',
-    description: 'Turn confusing medical bills, insurance letters, or tax notices into simple next steps.',
-    estSavingsUsd: 450,
-    prompt:
-      'Teach me a simple 5-point checklist for reviewing a confusing medical bill or insurance Explanation of Benefits (EOB) so I can spot duplicate charges, request an itemized bill, and write a polite dispute note if something looks wrong.',
-  },
-  {
-    id: 'meal-budget',
-    title: '5-Day Budget Meal Plan',
-    savingsTag: 'Save $1,500+/yr',
-    description: 'Easy weeknight dinners with one organized grocery list and less food waste.',
+    id: 'build-budget-app',
+    title: 'Build a monthly budget calculator',
+    savingsTag: 'Interactive tool',
+    description: 'Creates a working household budget app with live math.',
     estSavingsUsd: 1200,
-    prompt:
-      'Create a healthy, delicious 5-night dinner plan for two adults under $65 total using overlapping ingredients so nothing goes to waste. Include prep times (under 30 minutes) and a tidy grocery list grouped by store aisle.',
+    prompt: 'Build a monthly household budget calculator',
   },
   {
-    id: 'clear-email',
-    title: 'Write a Difficult Email',
-    savingsTag: 'Save 30 min of stress',
-    description: 'Draft calm, firm notes for customer service, refunds, contractors, or work.',
-    estSavingsUsd: 150,
-    prompt:
-      'Draft a polite, firm email to a home service contractor asking for a clear itemized breakdown of an unexpected $380 charge before I pay the final invoice. Keep the tone respectful, calm, and neighborly.',
-  },
-  {
-    id: 'ai-coach',
-    title: 'Learn AI in 5 Minutes',
-    savingsTag: 'Beginner friendly',
-    description: 'Three simple tips for asking better questions—no tech background needed.',
-    estSavingsUsd: 200,
-    prompt:
-      'I am new to using AI in my everyday life. In plain, friendly English with zero tech buzzwords, teach me the 3 simplest habits for asking better questions—and give me one fun 60-second exercise I can try right now!',
-  },
-  {
-    id: 'creative-spark',
-    title: 'Build a Simple Tool or Page',
-    savingsTag: 'Built-in Code Builder',
-    description: 'Create a budget calculator, checklist, or webpage and preview it right away.',
-    estSavingsUsd: 300,
-    prompt:
-      'Explain how to build a clean, fast household budget tool in HTML and JavaScript, and give me 3 practical features we can add and unit-test inside Code Studio right now.',
+    id: 'lower-bills',
+    title: 'Lower a monthly bill',
+    savingsTag: 'Everyday help',
+    description: 'Get a calm phone script to cut internet or phone bills.',
+    estSavingsUsd: 600,
+    prompt: 'Help me lower my monthly internet or phone bill with a calm 4-step phone script.',
   },
 ];
 

@@ -43,6 +43,13 @@
     html, body { height: auto; overflow-y: auto; overflow-x: hidden; background: var(--bg-canvas); }
     body { min-height: 100dvh; display: flex; flex-direction: column; }
 
+    .heritage-flag-stripe {
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, #1B2E4B 0%, #1B2E4B 30%, #C5A25D 30%, #C5A25D 34%, #A6262F 34%, #A6262F 100%);
+      flex-shrink: 0;
+    }
+
     .subpage-header {
       background: rgba(242, 238, 230, 0.94);
       border-bottom: 1px solid var(--border);
@@ -230,6 +237,7 @@
   </style>
 </head>
 <body>
+  <div class="heritage-flag-stripe" aria-hidden="true"></div>
   <div class="heritage-banner">
     <span class="heritage-banner-star" aria-hidden="true">&#9733;</span>
     <span>American-Built AI &middot; Free to Start &middot; Independent (Not a U.S. Government Website)</span>
@@ -275,8 +283,17 @@
       </details>
     </section>
 
+    <section class="legal-card" id="v4-security">
+      <h2>2. Local Vault, Zero-Password Connectors &amp; Nightly Dreaming</h2>
+      <ul class="legal-list">
+        <li><strong>Quantum-Resilient Local Vault:</strong> Optional local encryption uses standard browser Web Crypto—<code>AES-256-GCM</code> (NIST CNSA 2.0 256-bit symmetric encryption), <code>PBKDF2-HMAC-SHA-512</code> (600,000 iterations with a 256-bit random salt), and <code>HKDF-SHA-512</code> domain-separated non-extractable keys with authenticated associated data (AAD). Your passphrase is never stored, and network connections rely on standard browser TLS 1.3.</li>
+        <li><strong>Zero-Password Connector Privacy:</strong> Capital One and Vanguard CSV files are parsed strictly in browser memory (RAM) and never uploaded to our servers. Card and account numbers are masked as <code>****</code> before building summaries—never enter bank or brokerage passwords into any AI app.</li>
+        <li><strong>Opt-In Nightly Dreaming Memory:</strong> Personal memory consolidation is strictly local-only and opt-in. It automatically scrubs sensitive PII (SSNs, API keys, card numbers, and inline secrets) before saving insights, and every saved memory can be viewed, edited, or deleted anytime.</li>
+      </ul>
+    </section>
+
     <section class="legal-card" id="terms">
-      <h2>2. Simple Terms</h2>
+      <h2>3. Simple Terms</h2>
       <ul class="legal-list">
         <li><strong>Independent software:</strong> Hosted at <code>jackdestmanalive.com/inference/</code>. <strong>Not a U.S. Government Website</strong>.</li>
         <li><strong>Drafting help only:</strong> AI replies are not medical, legal, or financial advice. Always verify important numbers.</li>
@@ -285,7 +302,7 @@
     </section>
 
     <section class="legal-card" id="billing">
-      <h2>3. 0% Margin Pricing &amp; Refunds</h2>
+      <h2>4. 0% Margin Pricing &amp; Refunds</h2>
       <ul class="legal-list">
         <li><strong>Zero markup with spending caps:</strong> 100% of paid passes go to raw AI usage—<strong>At-Cost Pass ($8/mo)</strong> ($0.65 4-hr base + $7.35 monthly overage) and <strong>Power Plan ($50/mo)</strong> ($4.00 base + $46.00 overage).</li>
         <li><strong>Stripe billing &amp; 14-day refunds:</strong> Payments are processed by Stripe (we never see your card). Cancel anytime, or ask for a full refund within 14 days.</li>
@@ -293,7 +310,7 @@
     </section>
 
     <section class="legal-card" id="pledge">
-      <h2>4. Voluntary Support</h2>
+      <h2>5. Voluntary Support</h2>
       <p>Because launch plans charge <strong>0% markup</strong>, optional tips fund free tools and community children’s food and education programs.</p>
       <p><strong>Tax notice:</strong> Unless a registered 501(c)(3) charity is named on your receipt, payments here are <strong>not tax-deductible</strong>.</p>
     </section>

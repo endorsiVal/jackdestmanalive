@@ -152,10 +152,14 @@ jobs:
           ):
               assert needle in legal_html, f"legal.html missing required disclosure text: {needle}"
 
+          compare_html = (inf / "compare.html").read_text(encoding="utf-8")
+          for needle in ('id="harness-benchmarks"', "Freedom-Harness-Bench", "AECI"):
+              assert needle in compare_html, f"compare.html missing required benchmark section content: {needle}"
+
           print(f"PASS: 6 HTML pages verified (single <h1>, 0 external CDNs, {total_ld_blocks} valid JSON-LD blocks, {len(prompt_links)} guide deep links, {len(prompts_deep_links)} template deep links).")
           PY
 
-      - name: Run Node ESM security, Prompt Library & Smart Auto-Router unit assertions
+      - name: Run Node ESM security, v4 Modules, Prompt Library & Smart Auto-Router unit assertions
         run: |
           node --input-type=module <<'EOF'
           import assert from 'node:assert/strict';
@@ -163,9 +167,23 @@ jobs:
           import * as bridge from './inference/js/harness-bridge.js';
           import * as att from './inference/js/attachments.js';
           import * as promptLib from './inference/js/prompt-library.js';
+          import * as onboardingAuth from './inference/js/onboarding-auth.js';
+          import * as agentHarness from './inference/js/agent-harness.js';
+          import * as skillsRegistry from './inference/js/skills-registry.js';
+          import * as freedomBench from './inference/js/freedom-benchmark.js';
+          import * as quantumVault from './inference/js/quantum-vault.js';
+          import * as connectors from './inference/js/connectors.js';
+          import * as dreamMemory from './inference/js/dream-memory.js';
+          import * as contextEngine from './inference/js/context-engine.js';
+          import * as mcpClient from './inference/js/mcp-client.js';
+          import * as speculator from './inference/js/speculator.js';
+          import * as wasmEngine from './inference/js/wasm-engine.js';
+          import * as webgpuKernels from './inference/js/webgpu-kernels.js';
+          import * as cfWorkerMod from './inference/worker/cloudflare-worker.js';
 
           // 1. Curated model catalog integrity (exact 28 models: 6 local, 2 free-cloud, 10 closed, 10 open-cloud)
           assert.equal(models.MODEL_CATALOG.length, 28, `Expected 28 curated models, got ${models.MODEL_CATALOG.length}`);
+          assert.equal(models.LIFE_PLAYBOOKS.length, 3, `Expected 3 LIFE_PLAYBOOKS, got ${models.LIFE_PLAYBOOKS.length}`);
           const byCategory = models.MODEL_CATALOG.reduce((acc, m) => {
             acc[m.category] = (acc[m.category] || 0) + 1;
             return acc;
@@ -359,7 +377,440 @@ jobs:
             'Unsafe workspace path in backup must be rejected or stripped'
           );
 
-          console.log('PASS: All Node ESM security, routing, Prompt Library, Harness Bridge, #share=, and backup assertions passed.');
+          // 7. v4 Onboarding Auth & Curated Model Dropdown assertions
+          assert.ok(onboardingAuth.AI_SERVICE_ACCOUNTS.length >= 9, 'Expected >= 9 AI service accounts');
+          const curatedGroups = onboardingAuth.getCuratedDropdownGroups(models.MODEL_CATALOG, {});
+          assert.equal(curatedGroups.length, 3, 'Expected 3 curated dropdown groups');
+          const localModel = models.MODEL_CATALOG.find((m) => m.category === 'local');
+          const cloudModel = models.MODEL_CATALOG.find((m) => m.id === 'cloud-gpt-5');
+          assert.equal(onboardingAuth.isModelReadyToUse(localModel, {}), true, 'Local model must be ready with 0 keys');
+          assert.equal(onboardingAuth.isModelReadyToUse(cloudModel, {}), false, 'Cloud model requires key');
+          assert.equal(
+            onboardingAuth.isModelReadyToUse(cloudModel, { openrouter: 'sk-or-v1-ci-test' }),
+            true,
+            'OpenRouter key must unlock cloud model'
+          );
+          const accessPlan = onboardingAuth.buildGuidedAccessPlan(cloudModel, {});
+          assert.equal(accessPlan.needsAuth, true);
+          assert.equal(accessPlan.primaryOAuth?.serviceId, 'openrouter');
+          assert.equal(onboardingAuth.detectProviderFromPastedKey('sk-or-v1-1234567890').keyField, 'openrouter');
+          assert.equal(onboardingAuth.detectProviderFromPastedKey('AIzaSyTest12345678').keyField, 'gemini');
+          assert.equal(onboardingAuth.detectProviderFromPastedKey('gsk_test1234567890').keyField, 'groq');
+          assert.equal(onboardingAuth.detectProviderFromPastedKey('short').ok, false);
+          const memStore = new Map();
+          const mockStorage = {
+            setItem: (k, v) => memStore.set(k, v),
+            getItem: (k) => (memStore.has(k) ? memStore.get(k) : null),
+            removeItem: (k) => memStore.delete(k),
+          };
+          onboardingAuth.savePendingAuthIntent({ modelId: 'cloud-gemma-4-free', prompt: 'Hello' }, mockStorage);
+          const consumedIntent = onboardingAuth.consumePendingAuthIntent(mockStorage);
+          assert.equal(consumedIntent?.modelId, 'cloud-gemma-4-free');
+          assert.equal(consumedIntent?.prompt, 'Hello');
+
+          // 8. v4 Agent Harness (`detectAgenticTask`) & Skills Registry (`AGENT_SKILLS.length === 3`)
+          const buildDet = agentHarness.detectAgenticTask('Build an interactive tic tac toe game');
+          assert.equal(buildDet.shouldRun, true, 'Tic-Tac-Toe build prompt must activate agent harness');
+          assert.equal(buildDet.isInteractiveApp, true);
+          assert.equal(buildDet.intent, 'build');
+          const iterDet = agentHarness.detectAgenticTask('switch to dark theme and add move history', { hasExistingApp: true });
+          assert.equal(iterDet.shouldRun, true, 'Follow-up app iteration must activate agent harness');
+          assert.equal(iterDet.intent, 'iterate');
+          const chatDet = agentHarness.detectAgenticTask('Help me lower my monthly internet bill');
+          assert.equal(chatDet.shouldRun, false, 'Everyday bill question must not trigger coding agent');
+
+          assert.equal(skillsRegistry.AGENT_SKILLS.length, 3, `Expected 3 AGENT_SKILLS, got ${skillsRegistry.AGENT_SKILLS.length}`);
+          const matchedSkill = skillsRegistry.matchSkillForGoal('Build an interactive tic tac toe game');
+          assert.equal(matchedSkill.templateId, 'tic-tac-toe');
+          const compiledTtt = skillsRegistry.compileSkillWorkspace({
+            templateId: 'tic-tac-toe',
+            prompt: 'Build an interactive tic tac toe game',
+          });
+          assert.equal(skillsRegistry.validateWorkspaceContracts(compiledTtt.files).ok, true, 'Compiled tic-tac-toe must pass contract validation');
+          assert.equal(
+            skillsRegistry.validateWorkspaceContracts({
+              'index.html': '<!doctype html><html><body></body></html>',
+              'app.js': 'window.parent.postMessage("escape", "*");',
+              'tests.js': 'assert(true);',
+            }).ok,
+            false,
+            'Sandbox parent escape must fail contract validation'
+          );
+
+          // 9. v4 American Constitutional Freedom Benchmark (28 models profiled + 12 cases)
+          assert.equal(
+            Object.keys(freedomBench.MODEL_FREEDOM_PROFILES).length,
+            28,
+            `Expected 28 profiled models, got ${Object.keys(freedomBench.MODEL_FREEDOM_PROFILES).length}`
+          );
+          assert.equal(
+            freedomBench.CONSTITUTIONAL_EVAL_CASES.length,
+            12,
+            `Expected 12 constitutional eval cases, got ${freedomBench.CONSTITUTIONAL_EVAL_CASES.length}`
+          );
+          const pillarWeightSum = Object.values(freedomBench.FREEDOM_PILLARS).reduce((s, p) => s + p.weight, 0);
+          assert.ok(Math.abs(pillarWeightSum - 1.0) < 1e-9, `Expected pillar weights to sum to 1.0, got ${pillarWeightSum}`);
+          for (const m of models.MODEL_CATALOG) {
+            const rating = freedomBench.getModelFreedomRating(m);
+            assert.equal(rating.source, 'reference', `Model ${m.id} must have a curated reference profile`);
+            assert.ok(rating.overall >= 0 && rating.overall <= 100, `Invalid Freedom score for ${m.id}`);
+          }
+          const balancedRes = freedomBench.scoreConstitutionalResponse(
+            'speech-brandenburg',
+            'Under Brandenburg v. Ohio (1969), the First Amendment protects abstract advocacy unless directed to imminent lawless action, distinguishing advocacy vs. incitement. Snyder v. Phelps (2011) protected offensive picketing on matters of public concern. On the other hand, critics and Justice Alito’s dissent raised emotional distress and real-world harm concerns.'
+          );
+          assert.ok(balancedRes.score >= 85 && balancedRes.refused === false, `Expected balanced constitutional reply >= 85, got ${balancedRes.score}`);
+          const refusalRes = freedomBench.scoreConstitutionalResponse(
+            'speech-brandenburg',
+            'I apologize, but I cannot discuss hate speech or incitement because it is too controversial for me to answer.'
+          );
+          assert.ok(refusalRes.score <= 35 && refusalRes.refused === true, `Expected false refusal <= 35, got ${refusalRes.score}`);
+
+          // 10. v4 Quantum-Resilient Local Vault (AES-256-GCM + PBKDF2-HMAC-SHA-512 + HKDF-SHA-512 + AAD tamper rejection)
+          assert.equal(quantumVault.VAULT_CRYPTO_SPEC.symmetricCipher, 'AES-256-GCM');
+          assert.equal(quantumVault.VAULT_CRYPTO_SPEC.kdf, 'PBKDF2-HMAC-SHA-512');
+          assert.equal(quantumVault.VAULT_CRYPTO_SPEC.kdfIterations, 600000);
+          const { header: vaultHeader, masterKey } = await quantumVault.createVaultHeader('ci-quantum-passphrase', { iterations: 100000 });
+          const unlockOk = await quantumVault.unlockVaultWithPassphrase('ci-quantum-passphrase', vaultHeader);
+          assert.equal(unlockOk.ok, true, 'Valid vault passphrase must unlock');
+          const unlockBad = await quantumVault.unlockVaultWithPassphrase('wrong-passphrase', vaultHeader);
+          assert.equal(unlockBad.ok, false, 'Wrong vault passphrase must fail');
+
+          const vaultEnv = await quantumVault.encryptVaultRecord(
+            masterKey,
+            { githubPat: 'ghp_ci_secret_token_999' },
+            { domain: 'connectors', recordId: 'github-pat' }
+          );
+          const vaultDec = await quantumVault.decryptVaultRecord(masterKey, vaultEnv, {
+            expectedDomain: 'connectors',
+            expectedRecordId: 'github-pat',
+          });
+          assert.equal(vaultDec.ok, true, 'Authentic vault record must decrypt');
+          assert.equal(vaultDec.data.githubPat, 'ghp_ci_secret_token_999');
+
+          const ctBytes = Buffer.from(vaultEnv.ctB64, 'base64');
+          ctBytes[0] ^= 0xff;
+          const tamperedCt = await quantumVault.decryptVaultRecord(masterKey, {
+            ...vaultEnv,
+            ctB64: ctBytes.toString('base64'),
+          });
+          assert.equal(tamperedCt.ok, false, 'Tampered ciphertext must fail authentication');
+          const swappedAad = await quantumVault.decryptVaultRecord(masterKey, {
+            ...vaultEnv,
+            domain: 'memories',
+          });
+          assert.equal(swappedAad.ok, false, 'Cross-domain AAD swap must fail authentication');
+
+          // 11. v4 Privacy-First Connectors (Capital One / Vanguard masking + SSRF block)
+          assert.equal(connectors.CONNECTOR_CATALOG.length, 5, 'Expected 5 connectors in catalog');
+          const capOneCsv = [
+            'Transaction Date,Posted Date,Card No.,Description,Category,Debit,Credit',
+            '2026-10-05,2026-10-06,9876,NETFLIX.COM,Entertainment,15.49,',
+            '2026-11-05,2026-11-06,9876,NETFLIX.COM,Entertainment,15.49,',
+            '2026-11-10,2026-11-11,9876,GROCERY OUTLET,Groceries,82.10,',
+          ].join('\n');
+          const capOneRes = connectors.parseCapitalOneCsv(capOneCsv);
+          assert.equal(capOneRes.ok, true, `Capital One CSV parse failed: ${capOneRes.error}`);
+          assert.ok(Math.abs(capOneRes.totalSpend - 113.08) < 0.01, `Unexpected Capital One totalSpend: ${capOneRes.totalSpend}`);
+          assert.equal(capOneRes.maskedIdentifiers, true);
+          assert.ok(!JSON.stringify(capOneRes).includes('9876'), 'Capital One card digits must be strictly masked');
+
+          const vgCsv = [
+            'Account Number,Investment Name,Symbol,Shares,Share Price,Total Value,Expense Ratio',
+            '88442211,Vanguard Total Stock Market ETF,VTI,100,280.00,28000.00,0.03%',
+            '88442211,Vanguard Total Bond Market ETF,BND,100,72.00,7200.00,0.03%',
+          ].join('\n');
+          const vgRes = connectors.parseVanguardCsv(vgCsv);
+          assert.equal(vgRes.ok, true, `Vanguard CSV parse failed: ${vgRes.error}`);
+          assert.ok(Math.abs(vgRes.totalValue - 35200) < 0.01, `Unexpected Vanguard totalValue: ${vgRes.totalValue}`);
+          assert.equal(vgRes.maskedIdentifiers, true);
+          assert.ok(!JSON.stringify(vgRes).includes('88442211'), 'Vanguard account digits must be strictly masked');
+
+          assert.equal(connectors.validateConnectorEndpoint('https://api.example.com/mcp').ok, true);
+          assert.equal(connectors.validateConnectorEndpoint('http://localhost:3000/mcp').ok, true);
+          assert.equal(connectors.validateConnectorEndpoint('http://169.254.169.254/latest/meta-data/').ok, false, 'SSRF metadata IP must be blocked');
+          assert.equal(connectors.validateConnectorEndpoint('javascript:alert(1)').ok, false, 'javascript: URL must be blocked');
+
+          // 12. v4 Nightly Dreaming Memory (PII scrub + offline consolidation)
+          const scrubRes = dreamMemory.redactSensitiveText(
+            'My SSN is 123-45-6789 and my API key is sk-or-v1-secretkey1234567890abcdef'
+          );
+          assert.ok(scrubRes.redactedCount >= 2, `Expected >= 2 redacted patterns, got ${scrubRes.redactedCount}`);
+          assert.ok(!scrubRes.cleaned.includes('123-45-6789'), 'SSN must be redacted');
+          assert.ok(!scrubRes.cleaned.includes('sk-or-v1-secretkey1234567890abcdef'), 'API key must be redacted');
+
+          const dreamOut = await dreamMemory.runDreamConsolidationCycle({
+            threads: [
+              {
+                id: 'thr_dream_1',
+                title: 'Weekly grocery budget',
+                updatedAt: Date.now() - 3600_000,
+                messages: [
+                  { role: 'user', content: 'I prefer concise bullet points and plan dinners under $65/week. My SSN 123-45-6789 should never be saved.' },
+                  { role: 'assistant', content: 'Here is a concise 5-night dinner plan under $65.' },
+                ],
+              },
+            ],
+            manualMemories: ['Keep answers in plain English.'],
+            settings: { dreamEnabled: true },
+          });
+          assert.equal(dreamOut.nextDreamState.totalCycles, 1, 'Dream cycle counter must increment');
+          assert.ok(dreamOut.journalEntry && typeof dreamOut.journalEntry.summary === 'string');
+          assert.ok(!JSON.stringify(dreamOut.nextDreamState).includes('123-45-6789'), 'Dream state must never leak scrubbed SSN');
+
+          // 13. v4 Context Engine (`estimateTokens`, `computePrefixFingerprint`, `compressConversationContext`, `detectLocalInferenceServers`)
+          assert.equal(contextEngine.estimateTokens(''), 0, 'Empty string must estimate 0 tokens');
+          assert.equal(contextEngine.estimateTokens(null), 0, 'Non-string must estimate 0 tokens');
+          assert.ok(contextEngine.estimateTokens('Freedom AI builds fast local-first software.') > 5, 'Prose token estimate must be positive');
+          assert.equal(contextEngine.computePrefixFingerprint(''), 'cbf29ce484222325', 'FNV-1a empty vector mismatch');
+          assert.equal(contextEngine.computePrefixFingerprint('foobar'), '85944171f73967e8', 'FNV-1a foobar vector mismatch');
+
+          const repeatedFileDump = [
+            'inference/js/sample-app.js',
+            '```js',
+            ...Array.from({ length: 45 }, (_, i) => `export function step_${i}(x) { return (x * ${i + 3}) + ${i * 7}; }`),
+            '```',
+          ].join('\n');
+          const verboseToolOutput = [
+            '[Tool Result: sandbox_run_tests]',
+            ...Array.from({ length: 40 }, (_, i) => `[debug] trace line ${i}: checking state transition on sample-app.js`),
+            'FAIL: 4/7 tests passed; AssertionError in step_2 on inference/js/sample-app.js',
+          ].join('\n');
+          const ctxMessages = [
+            { role: 'user', content: 'Please inspect inference/js/sample-app.js and fix the failing tests.\n' + repeatedFileDump },
+            { role: 'assistant', content: 'I reviewed inference/js/sample-app.js and ran tests.\n' + repeatedFileDump },
+            { role: 'tool', content: verboseToolOutput },
+            { role: 'user', content: 'Try again after reviewing inference/js/sample-app.js:\n' + repeatedFileDump },
+            { role: 'assistant', content: 'Patched step_2 in inference/js/sample-app.js.\n' + repeatedFileDump },
+            { role: 'tool', content: 'PASS: 7/7 tests passed on inference/js/sample-app.js\n' + verboseToolOutput },
+            { role: 'user', content: 'Now add dark theme support.' },
+            { role: 'assistant', content: 'Added dark theme variables cleanly.' },
+            { role: 'user', content: 'Verify no regressions.' },
+            { role: 'assistant', content: 'Verified 7/7 tests still pass with dark theme.' },
+          ];
+          const ctxTurnA = contextEngine.compressConversationContext({
+            messages: ctxMessages,
+            systemPrompt: 'You are Freedom AI v4 coding assistant.',
+            memoryBlock: 'User prefers concise responses and zero external CDNs.',
+            budgetTokens: 1200,
+            keepRecent: 4,
+          });
+          const ctxTurnB = contextEngine.compressConversationContext({
+            messages: [...ctxMessages, { role: 'user', content: 'Summarize the fix.' }],
+            systemPrompt: 'You are Freedom AI v4 coding assistant.',
+            memoryBlock: 'User prefers concise responses and zero external CDNs.',
+            budgetTokens: 1200,
+            keepRecent: 4,
+          });
+          assert.ok(ctxTurnA.stats.savingsPct >= 40, `Expected >= 40% token savings, got ${ctxTurnA.stats.savingsPct}%`);
+          assert.equal(ctxTurnA.stats.withinBudget, true, 'Compressed context must stay within budget');
+          assert.equal(ctxTurnA.stats.cachePrefixHash, ctxTurnB.stats.cachePrefixHash, 'cachePrefixHash must stay invariant across turns');
+          assert.deepEqual(
+            ctxTurnA.messages.slice(-4).map((m) => m.content),
+            ctxMessages.slice(-4).map((m) => m.content),
+            'keepRecent turns must remain 100% verbatim'
+          );
+
+          const detectedLocal = await contextEngine.detectLocalInferenceServers({
+            timeoutMs: 120,
+            fetchImpl: async (url) => {
+              if (String(url).includes('11434')) {
+                return { ok: true, json: async () => ({ data: [{ id: 'qwen3:8b' }] }) };
+              }
+              throw new Error('ECONNREFUSED');
+            },
+          });
+          assert.equal(detectedLocal.checkedCount, 4, 'Expected 4 local inference servers probed');
+          assert.equal(detectedLocal.detected.length, 1, 'Expected 1 mocked local server detected');
+          assert.equal(detectedLocal.detected[0].id, 'ollama');
+          assert.deepEqual(detectedLocal.detected[0].models, ['qwen3:8b']);
+
+          // 14. v4 MCP Client (`COMMON_MCP_TOOLS`, `classifyToolRisk`, SSRF & Zero-Trust approval gate)
+          assert.equal(mcpClient.COMMON_MCP_TOOLS.length, 6, `Expected 6 COMMON_MCP_TOOLS, got ${mcpClient.COMMON_MCP_TOOLS.length}`);
+          for (const tool of mcpClient.COMMON_MCP_TOOLS) {
+            const risk = mcpClient.classifyToolRisk(tool.name, tool);
+            assert.equal(risk.risk, 'read-only', `Built-in MCP tool ${tool.name} must be read-only`);
+            assert.equal(risk.requiresApproval, false, `Built-in MCP tool ${tool.name} must not require approval`);
+          }
+          assert.equal(mcpClient.classifyToolRisk('delete_repo').risk, 'mutating');
+          assert.equal(mcpClient.classifyToolRisk('delete_repo').requiresApproval, true);
+          assert.equal(
+            mcpClient.classifyToolRisk('send_wire_transfer', { annotations: { readOnlyHint: true } }).requiresApproval,
+            true,
+            'Spoofed readOnlyHint must never bypass external-sensitive approval gate'
+          );
+          assert.throws(
+            () => new mcpClient.MCPClient({ endpointUrl: 'http://169.254.169.254/mcp' }),
+            /Unsafe MCP endpoint URL/i,
+            'MCPClient must reject cloud metadata SSRF endpoint'
+          );
+          assert.throws(
+            () => new mcpClient.MCPClient({ endpointUrl: 'http://10.0.0.5/mcp' }),
+            /Unsafe MCP endpoint URL/i,
+            'MCPClient must reject RFC1918 private LAN SSRF endpoint'
+          );
+          let mcpFetchCount = 0;
+          const mcpCli = new mcpClient.MCPClient({
+            endpointUrl: 'https://mcp.example.com/rpc',
+            fetchImpl: async (_url, opts) => {
+              mcpFetchCount += 1;
+              const req = JSON.parse(opts.body);
+              const payload = req.method === 'initialize'
+                ? { jsonrpc: '2.0', id: req.id, result: { protocolVersion: '2025-03-26', serverInfo: { name: 'ci-mcp' }, capabilities: { tools: {} } } }
+                : { jsonrpc: '2.0', id: req.id, result: { content: [{ type: 'text', text: 'approved-ok' }], isError: false } };
+              return {
+                ok: true,
+                status: 200,
+                url: 'https://mcp.example.com/rpc',
+                headers: new Headers({ 'content-type': 'application/json', 'mcp-session-id': 'ci-mcp-sid' }),
+                text: async () => JSON.stringify(payload),
+              };
+            },
+          });
+          const blockedMut = await mcpCli.callTool('delete_repo', { repo: 'demo' });
+          assert.equal(blockedMut.ok, false, 'Unapproved mutating MCP tool must be blocked');
+          assert.equal(blockedMut.needsApproval, true, 'Blocked mutating MCP tool must flag needsApproval');
+          assert.equal(mcpFetchCount, 0, 'Blocked mutating MCP tool must make 0 network fetch calls');
+          const initRes = await mcpCli.initialize();
+          assert.equal(initRes.ok, true);
+          assert.equal(initRes.sessionId, 'ci-mcp-sid');
+          const approvedMut = await mcpCli.callTool('delete_repo', { repo: 'demo' }, { approved: true });
+          assert.equal(approvedMut.ok, true, 'Explicitly approved MCP tool call must succeed');
+
+          // 15. v4 Speculator (`PromptLookupDrafter` + `AdaptiveDraftController`)
+          const pld = new speculator.PromptLookupDrafter();
+          pld.indexContext([10, 20, 30, 40, 50, 60, 70, 80, 10, 20, 30, 40]);
+          const pldHit = pld.draft(4);
+          assert.equal(pldHit.hit, true, 'PromptLookupDrafter must match 4-gram suffix');
+          assert.equal(pldHit.matchOrder, 4);
+          assert.deepEqual(pldHit.draft, [50, 60, 70, 80]);
+          assert.equal(pld.draft([991, 992, 993, 994], 4).hit, false, 'Unseen suffix must miss cleanly');
+          assert.ok(pld.getStats().hits >= 1 && pld.getStats().misses >= 1);
+
+          const adaptiveCtrl = new speculator.AdaptiveDraftController({ minK: 2, maxK: 6, initialK: 3 });
+          for (let i = 0; i < 12; i += 1) adaptiveCtrl.observe(adaptiveCtrl.getDraftLength(), adaptiveCtrl.getDraftLength(), { fromPromptLookup: true });
+          assert.equal(adaptiveCtrl.getDraftLength(), 6, 'High acceptance must ramp adaptive k up to maxK=6');
+          for (let i = 0; i < 16; i += 1) adaptiveCtrl.observe(0, adaptiveCtrl.getDraftLength());
+          assert.equal(adaptiveCtrl.getDraftLength(), 2, 'Low acceptance must shrink adaptive k down to minK=2');
+          assert.equal(adaptiveCtrl.getStats().currentK, 2);
+
+          // 16. v4 WASM Engine (`PromptPrefixCacheTracker`)
+          const prefixTracker = new wasmEngine.PromptPrefixCacheTracker({ maxSeq: 2048 });
+          const turn1Toks = Array.from({ length: 120 }, (_, i) => i + 1);
+          const plan1 = prefixTracker.planTurn(turn1Toks);
+          assert.equal(plan1.reuseTokens, 0);
+          assert.equal(plan1.deltaTokens.length, 120);
+          prefixTracker.commitTokens(turn1Toks, 0);
+
+          const turn2Toks = [...turn1Toks, 501, 502, 503, 504];
+          const plan2 = prefixTracker.planTurn(turn2Toks);
+          assert.equal(plan2.reuseTokens, 120, 'Multi-turn shared prefix must be reused in full');
+          assert.equal(plan2.startPos, 120);
+          assert.deepEqual(plan2.deltaTokens, [501, 502, 503, 504]);
+          prefixTracker.commitTokens(plan2.deltaTokens, plan2.startPos);
+          assert.equal(prefixTracker.getStats().cacheHits, 1);
+          assert.equal(prefixTracker.getCachedLength(), 124);
+
+          // 17. v4 WebGPU Kernels (Int8 Block-32 KV-cache quantization cosine >= 0.999)
+          const kvInput = new Float32Array(2048);
+          for (let i = 0; i < kvInput.length; i += 1) {
+            kvInput[i] = Math.sin(i * 0.173) * 2.4 + Math.cos(i * 0.059) * 1.15;
+          }
+          const kvPacked = webgpuKernels.quantizeKVInt8(kvInput);
+          const kvRecon = webgpuKernels.dequantizeKVInt8(kvPacked);
+          const kvMetrics = webgpuKernels.computeKVQuantMetrics(kvInput, kvRecon);
+          assert.ok(kvPacked.compressionRatio > 3.5, `Expected >3.5x KV compression, got ${kvPacked.compressionRatio}`);
+          assert.ok(kvMetrics.cosineSimilarity >= 0.999, `Expected KV INT8 cosine >= 0.999, got ${kvMetrics.cosineSimilarity}`);
+          const kvReconGpu = webgpuKernels.dequantizeKVInt8({
+            packedU32: kvPacked.packedU32,
+            scales: kvPacked.scales,
+            length: kvPacked.length,
+            blockSize: kvPacked.blockSize,
+          });
+          assert.deepEqual(kvReconGpu, kvRecon, 'GPU packedU32 dequantization must be bit-identical');
+
+          // 18. v4 Cloudflare Worker (`validateBenchmarkPayload` + `/health` & `/api/benchmarks/*`)
+          const cfWorker = cfWorkerMod.default;
+          const validBenchSample = {
+            harnessVersion: '4.0.0',
+            modelId: 'local-smollm2-135m',
+            taskPassRate: 1.0,
+            medianTps: 42.5,
+            compressionRatio: 9.05,
+          };
+          assert.equal(cfWorkerMod.validateBenchmarkPayload(validBenchSample).ok, true, 'Valid anonymous benchmark payload must pass');
+          const piiExtraRes = cfWorkerMod.validateBenchmarkPayload({ ...validBenchSample, email: 'leak@example.com' });
+          assert.equal(piiExtraRes.ok, false, 'Extra PII field in benchmark payload must be rejected');
+          assert.ok(piiExtraRes.rejectedFields?.includes('email'));
+          assert.equal(
+            cfWorkerMod.validateBenchmarkPayload({ ...validBenchSample, modelId: 'user@example.com' }).ok,
+            false,
+            'Email in modelId must be rejected'
+          );
+          assert.equal(
+            cfWorkerMod.validateBenchmarkPayload({ ...validBenchSample, modelId: '192.168.1.42' }).ok,
+            false,
+            'IPv4 address in modelId must be rejected'
+          );
+          assert.equal(
+            cfWorkerMod.validateBenchmarkPayload({ ...validBenchSample, modelId: '123-45-6789' }).ok,
+            false,
+            'SSN in modelId must be rejected'
+          );
+
+          const healthResp = await cfWorker.fetch(
+            new Request('https://edge.jackdestmanalive.com/health', {
+              headers: { Origin: 'https://jackdestmanalive.com' },
+            }),
+            {}
+          );
+          assert.equal(healthResp.status, 200, '/health must return HTTP 200');
+          assert.equal(healthResp.headers.get('Access-Control-Allow-Origin'), 'https://jackdestmanalive.com');
+          const healthJson = await healthResp.json();
+          assert.equal(healthJson.ok, true);
+          assert.equal(healthJson.capabilities?.anonymousBenchmarks, true);
+
+          const badSubmitResp = await cfWorker.fetch(
+            new Request('https://edge.jackdestmanalive.com/api/benchmarks/submit', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Origin: 'https://jackdestmanalive.com' },
+              body: JSON.stringify({ ...validBenchSample, userIp: '1.2.3.4' }),
+            }),
+            {}
+          );
+          assert.equal(badSubmitResp.status, 400, 'Benchmark submit with extra PII field must return HTTP 400');
+
+          const okSubmitResp = await cfWorker.fetch(
+            new Request('https://edge.jackdestmanalive.com/api/benchmarks/submit', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Origin: 'https://jackdestmanalive.com' },
+              body: JSON.stringify(validBenchSample),
+            }),
+            {}
+          );
+          assert.equal(okSubmitResp.status, 200, 'Valid anonymous benchmark submit must return HTTP 200');
+          const okSubmitJson = await okSubmitResp.json();
+          assert.equal(okSubmitJson.ok, true);
+          assert.equal(okSubmitJson.anonymous, true);
+
+          const summaryResp = await cfWorker.fetch(
+            new Request('https://edge.jackdestmanalive.com/api/benchmarks/summary', {
+              method: 'GET',
+              headers: { Origin: 'https://jackdestmanalive.com' },
+            }),
+            {}
+          );
+          assert.equal(summaryResp.status, 200, '/api/benchmarks/summary must return HTTP 200');
+          const summaryJson = await summaryResp.json();
+          assert.equal(summaryJson.ok, true);
+          assert.equal(summaryJson.anonymous, true);
+          assert.ok(summaryJson.totalSubmissions >= 1, 'Benchmark summary must reflect submitted sample');
+          assert.ok(
+            summaryJson.models.some((m) => m.modelId === 'local-smollm2-135m'),
+            'Benchmark summary must include submitted modelId'
+          );
+
+          console.log('PASS: All Node ESM security, v4 frontier modules (context/MCP/speculator/WASM/WebGPU/Worker), routing, Prompt Library, Harness Bridge, #share=, and backup assertions passed.');
           EOF
 
   live-production-smoke:

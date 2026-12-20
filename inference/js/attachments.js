@@ -1051,6 +1051,82 @@ function sanitizeBackupMessage(rawMsg, strict) {
     if (safeAtts.length > 0) msg.attachments = safeAtts;
   }
 
+  if (Array.isArray(rawMsg.skillsUsed) && rawMsg.skillsUsed.length > 0) {
+    const safeSkills = [];
+    for (let i = 0; i < rawMsg.skillsUsed.length && safeSkills.length < 8; i++) {
+      const item = rawMsg.skillsUsed[i];
+      if (typeof item !== 'string') continue;
+      const cleanSkill = sliceSafeUtf16(
+        stripNulls(item).replace(/[\u0000-\u001f\u007f]/g, '').trim(),
+        64
+      ).trim();
+      if (!cleanSkill || FORBIDDEN_BACKUP_KEYS.has(cleanSkill)) continue;
+      safeSkills.push(cleanSkill);
+    }
+    if (safeSkills.length > 0) msg.skillsUsed = safeSkills;
+  }
+
+  if (isPlainObject(rawMsg.appArtifact)) {
+    const art = rawMsg.appArtifact;
+    const ownKeys = Object.getOwnPropertyNames(art);
+    const hasForbidden = ownKeys.some((k) => FORBIDDEN_BACKUP_KEYS.has(k));
+    if (!hasForbidden && typeof art.html === 'string') {
+      const html = sliceSafeUtf16(stripNulls(art.html), 65536);
+      if (html.trim()) {
+        const rawArtId =
+          typeof art.id === 'string'
+            ? sliceSafeUtf16(stripNulls(art.id).replace(/[\u0000-\u001f\u007f]/g, '').trim(), 120).trim()
+            : '';
+        const id = rawArtId && !FORBIDDEN_BACKUP_KEYS.has(rawArtId) ? rawArtId : `app_${Date.now()}`;
+
+        const rawArtTitle =
+          typeof art.title === 'string'
+            ? sliceSafeUtf16(stripNulls(art.title).replace(/[\u0000-\u001f\u007f]/g, '').trim(), 120).trim()
+            : '';
+        const title = rawArtTitle || 'Interactive App';
+
+        const rawSkillId =
+          typeof art.skillId === 'string'
+            ? sliceSafeUtf16(stripNulls(art.skillId).replace(/[\u0000-\u001f\u007f]/g, '').trim(), 64).trim()
+            : '';
+        const skillId = rawSkillId && !FORBIDDEN_BACKUP_KEYS.has(rawSkillId) ? rawSkillId : '';
+
+        const rawTemplateId =
+          typeof art.templateId === 'string'
+            ? sliceSafeUtf16(stripNulls(art.templateId).replace(/[\u0000-\u001f\u007f]/g, '').trim(), 64).trim()
+            : '';
+        const templateId =
+          rawTemplateId && !FORBIDDEN_BACKUP_KEYS.has(rawTemplateId) ? rawTemplateId : '';
+
+        const passedNum = Number(art.passedTests);
+        const passedTests = Number.isFinite(passedNum) && passedNum > 0 ? Math.floor(passedNum) : 0;
+
+        const totalNum = Number(art.totalTests);
+        const totalTests = Number.isFinite(totalNum) && totalNum > 0 ? Math.floor(totalNum) : 0;
+
+        const rawHeight = art.height;
+        const heightNum =
+          rawHeight === null || rawHeight === undefined || rawHeight === ''
+            ? NaN
+            : Number(rawHeight);
+        const height = Number.isFinite(heightNum)
+          ? Math.max(260, Math.min(720, Math.round(heightNum)))
+          : 460;
+
+        msg.appArtifact = {
+          id,
+          title,
+          skillId,
+          templateId,
+          html,
+          passedTests,
+          totalTests,
+          height,
+        };
+      }
+    }
+  }
+
   return { ok: true, value: msg };
 }
 

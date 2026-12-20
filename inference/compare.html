@@ -68,6 +68,13 @@
     html, body { height: auto; overflow-y: auto; overflow-x: hidden; background: var(--bg-canvas); }
     body { min-height: 100dvh; display: flex; flex-direction: column; }
 
+    .heritage-flag-stripe {
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, #1B2E4B 0%, #1B2E4B 30%, #C5A25D 30%, #C5A25D 34%, #A6262F 34%, #A6262F 100%);
+      flex-shrink: 0;
+    }
+
     .subpage-header {
       background: rgba(242, 238, 230, 0.94);
       border-bottom: 1px solid var(--border);
@@ -443,11 +450,274 @@
     }
     .subpage-footer-links a { color: #2D3A50; font-weight: 600; }
 
+    /* Agentic Harness & Economic Productivity Benchmark (Freedom-Harness-Bench) */
+    .bench-section {
+      margin-bottom: 42px;
+      scroll-margin-top: 84px;
+    }
+    .bench-header {
+      margin-bottom: 22px;
+    }
+    .bench-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      background: #EDF2F7;
+      border: 1px solid #C5D1E0;
+      color: #1B2E4B;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .bench-method-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-top: 3px solid #2D3A50;
+      border-radius: 24px;
+      padding: 26px 28px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 24px;
+    }
+    .bench-method-card h3 {
+      font-family: var(--font-serif);
+      font-size: 1.6rem;
+      font-weight: 400;
+      margin: 0 0 8px;
+      color: var(--text-primary);
+    }
+    .bench-method-card > p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 0.98rem;
+      line-height: 1.65;
+    }
+    .bench-arms-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .bench-arm-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: #FAF8F3;
+      color: var(--text-primary);
+    }
+    .bench-arm-pill.is-primary {
+      background: #2D3A50;
+      border-color: #2D3A50;
+      color: #F9F7F1;
+    }
+    .bench-method-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .bench-pillar-card {
+      background: #FAF8F3;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      min-width: 0;
+    }
+    .bench-pillar-card h4 {
+      margin: 0 0 6px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .bench-pillar-card p {
+      margin: 0;
+      font-size: 0.91rem;
+      color: var(--text-secondary);
+      line-height: 1.58;
+    }
+    .bench-block-heading {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw, 1.85rem);
+      font-weight: 400;
+      margin: 26px 0 8px;
+      color: var(--text-primary);
+    }
+    .bench-block-sub {
+      margin: 0 0 14px;
+      color: var(--text-secondary);
+      font-size: 0.96rem;
+      line-height: 1.6;
+      max-width: 780px;
+    }
+    .bench-table {
+      width: 100%;
+      min-width: 720px;
+      border-collapse: collapse;
+      font-size: 0.93rem;
+    }
+    .bench-table th, .bench-table td {
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.5;
+    }
+    .bench-table thead th {
+      background: #F9F6F0;
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: 0.88rem;
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+    .bench-table tr:last-child td { border-bottom: none; }
+    .bench-metric-highlight {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: #EDF3F8;
+      color: #1B2E4B;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .bench-code {
+      font-family: var(--font-mono);
+      font-size: 0.84em;
+      background: #F3EFE6;
+      color: #1B2E4B;
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid #E2D9C5;
+      overflow-wrap: anywhere;
+    }
+    .section-title .bench-title-code {
+      font-family: var(--font-mono);
+      font-size: 0.6em;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      vertical-align: 0.12em;
+      background: #F3EFE6;
+      color: #1B2E4B;
+      padding: 3px 10px;
+      border-radius: 9px;
+      border: 1px solid #DFD5BE;
+      white-space: nowrap;
+      display: inline-block;
+    }
+    .peer-table {
+      width: 100%;
+      min-width: 820px;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    .peer-table th, .peer-table td {
+      padding: 11px 9px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.42;
+    }
+    .peer-table .feature-label {
+      white-space: normal;
+      min-width: 122px;
+      font-size: 0.86rem;
+    }
+    .peer-table thead th {
+      background: #F9F6F0;
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: 0.82rem;
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+    .peer-table th.col-freedom,
+    .peer-table td.col-freedom {
+      background: #F7F4EC;
+      border-left: 1px solid #DFD5BE;
+      border-right: 1px solid #DFD5BE;
+      font-weight: 500;
+    }
+    .peer-table thead th.col-freedom {
+      background: #2D3A50;
+      color: #F9F7F1;
+      border-color: #2D3A50;
+    }
+    .peer-table tr:last-child td { border-bottom: none; }
+    .bench-matrix-card {
+      margin-bottom: 24px;
+    }
+    .bench-footnote-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+      margin-top: 8px;
+    }
+    .bench-footnote-actions a {
+      color: #1B2E4B;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .bench-aeci-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-left: 4px solid #1B2E4B;
+      border-radius: 20px;
+      padding: 22px 26px;
+      box-shadow: var(--shadow-sm);
+    }
+    .bench-aeci-header {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .bench-aeci-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      background: #F5EFE1;
+      border: 1px solid #C9A962;
+      color: #5E4725;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .bench-aeci-card h3 {
+      font-family: var(--font-serif);
+      font-size: 1.52rem;
+      font-weight: 400;
+      margin: 0;
+      color: var(--text-primary);
+    }
+    .bench-aeci-card p {
+      margin: 0 0 10px;
+      color: var(--text-secondary);
+      font-size: 0.96rem;
+      line-height: 1.65;
+    }
+    .bench-aeci-card p:last-child { margin-bottom: 0; }
+
     @media (max-width: 860px) {
       .mobile-scroll-hint { display: block; }
     }
     @media (max-width: 780px) {
-      .honest-grid { grid-template-columns: 1fr; }
+      .honest-grid,
+      .bench-method-grid { grid-template-columns: 1fr; }
       .split-cta-band { padding: 24px 20px; }
     }
     @media (max-width: 560px) {
@@ -456,11 +726,14 @@
       .subpage-nav a { padding: 7px 11px; font-size: 0.84rem; }
       .page-main { padding: 26px 14px 52px; }
       .honest-card { padding: 20px 18px; }
+      .bench-method-card { padding: 20px 18px; }
+      .bench-aeci-card { padding: 18px 16px; }
       .faq-section { padding: 22px 16px; }
     }
   </style>
 </head>
 <body>
+  <div class="heritage-flag-stripe" aria-hidden="true"></div>
   <div class="heritage-banner">
     <span class="heritage-banner-star" aria-hidden="true">&#9733;</span>
     <span>American-Built AI &middot; Free to Start &middot; Independent (Not a U.S. Government Website)</span>
@@ -638,6 +911,255 @@
           <p>You want multi-AI chat history synced across your phone and work computer automatically, and you don’t need private offline AIs or a built-in Code Builder.</p>
         </article>
       </div>
+    </section>
+
+    <section class="bench-section" id="harness-benchmarks" aria-labelledby="harness-bench-heading">
+      <div class="bench-header">
+        <span class="bench-eyebrow">&#9733; Freedom-Harness-Bench &middot; Reproducible Evaluation</span>
+        <h2 class="section-title" id="harness-bench-heading">Agentic Harness &amp; Economic Productivity Benchmark <code class="bench-title-code">Freedom-Harness-Bench</code></h2>
+        <p class="section-sub">
+          Model weights are only half the equation. A disciplined agentic harness—context compression, deterministic prefix caching, sandboxed test verification, and automatic self-repair—turns even tiny $0 on-device models into reliable builders. Every metric below comes directly from our reproducible local test suites and automated CI gate, with zero fabricated competitor runs.
+        </p>
+      </div>
+
+      <article class="bench-method-card" aria-labelledby="bench-method-heading">
+        <h3 id="bench-method-heading">Apples-to-Apples Fixed-Model Methodology</h3>
+        <p>
+          Most AI marketing compares a giant paid cloud model against a smaller open model and credits the app wrapper. <strong>Freedom-Harness-Bench holds the underlying model strictly constant</strong>—for example local <span class="bench-code">SmolLM2 135M</span>, local <span class="bench-code">Qwen3 1.7B</span>, or free online <span class="bench-code">Gemma 4</span> / <span class="bench-code">Llama 4</span>—and isolates the real-world gain delivered by the harness alone across three controlled execution arms:
+        </p>
+        <div class="bench-arms-row" aria-label="Compared harness evaluation arms">
+          <span class="bench-arm-pill is-primary">1. Freedom AI v4 Agentic Harness</span>
+          <span class="bench-arm-pill">2. Raw Single-Shot Prompting</span>
+          <span class="bench-arm-pill">3. Standard ReAct / OpenCode-Style Tool Loops</span>
+        </div>
+        <div class="bench-method-grid">
+          <div class="bench-pillar-card">
+            <h4>Task Completion Rate</h4>
+            <p>Measures first-pass and post-repair unit-test pass rates inside an isolated Blob Web Worker sandbox—proving whether generated code actually executes and passes contracts rather than merely looking plausible.</p>
+          </div>
+          <div class="bench-pillar-card">
+            <h4>End-to-End Throughput &amp; Latency</h4>
+            <p>Tracks multi-turn prefill prefix reuse, microsecond prompt-lookup speculative drafting, Int8 KV-cache footprint, and Verve WASM runtime overhead from prompt submit to verified working artifact.</p>
+          </div>
+          <div class="bench-pillar-card">
+            <h4>Context-Compression Token Savings</h4>
+            <p>Quantifies token reduction across multi-turn coding sessions via duplicate-file stripping and dense episodic anchors while keeping the system/memory prefix hash byte-stable for KV/prompt-cache hits.</p>
+          </div>
+          <div class="bench-pillar-card">
+            <h4>Economic Time Saved</h4>
+            <p>Evaluates everyday practical output: minutes saved per completed app or document, $0 local / 0%-markup cost per solved task, and zero-login friction from question to finished result.</p>
+          </div>
+        </div>
+      </article>
+
+      <h3 class="bench-block-heading">Measured Freedom AI v4 Kernel &amp; Harness Metrics</h3>
+      <p class="bench-block-sub">
+        All figures below are real, reproducible measurements captured on Freedom AI v4 modules and continuously guarded by our GitHub Actions CI gate—zero cherry-picked marketing estimates and zero fabricated runs for closed services.
+      </p>
+      <p class="mobile-scroll-hint">Swipe sideways to inspect every measured metric &rarr;</p>
+      <div class="matrix-card bench-matrix-card">
+        <div class="matrix-scroll">
+          <table class="bench-table">
+            <thead>
+              <tr>
+                <th>Subsystem &amp; Module</th>
+                <th>Verified Measurement</th>
+                <th>Reproducible Workload &amp; Invariant</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <strong>Context Compression</strong><br>
+                  <span class="bench-code">context-engine.js</span>
+                </td>
+                <td>
+                  <span class="bench-metric-highlight">88.95% token reduction</span><br>
+                  <strong>4,806 &rarr; 531</strong> tokens (<strong>9.05&times;</strong> ratio) in <strong>13.1 ms</strong>; byte-stable KV prefix hash
+                </td>
+                <td>
+                  12-turn coding conversation with repeated file dumps and verbose tool logs (<span class="bench-code">keepRecent: 4</span> preserved 100% verbatim; <span class="bench-code">withinBudget: true</span>; <strong>94.57%</strong> reduction on heavy 12-turn suites; deterministic 64-bit FNV-1a prefix fingerprint).
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Prompt-Lookup N-Gram Speculator</strong><br>
+                  <span class="bench-code">speculator.js</span>
+                </td>
+                <td>
+                  <span class="bench-metric-highlight">1.39 &micro;s avg lookup</span><br>
+                  Adaptive draft horizon <strong>k &isin; [2..6]</strong>
+                </td>
+                <td>
+                  2,000-lookup rolling 4&rarr;3&rarr;2-gram FNV-1a index with exact token-equality verification (zero neural draft pass) paired with EWMA controller (<span class="bench-code">alpha = 0.25</span>, verified dynamic scaling <span class="bench-code">k: 3 &rarr; 6 &rarr; 2</span>).
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Int8 Block-32 KV-Cache Quantization</strong><br>
+                  <span class="bench-code">webgpu-kernels.js</span>
+                </td>
+                <td>
+                  <span class="bench-metric-highlight">3.56&times; VRAM reduction</span><br>
+                  <strong>768 MB &rarr; 216 MB</strong> @ 8K ctx &middot; <strong>0.999986</strong> cosine similarity
+                </td>
+                <td>
+                  4,096-element Gaussian FP32 roundtrip via symmetric Block-32 INT8 (<span class="bench-code">quantizeKVInt8</span> / <span class="bench-code">dequantizeKVInt8</span>; 0.386% max peak rel error, 0.526% rel L2 error, bit-identical <span class="bench-code">packedU32</span> WGSL <span class="bench-code">unpack4xI8</span> layout).
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Verve WASM Core</strong><br>
+                  <span class="bench-code">verve_core.wasm</span> <span style="white-space:nowrap;font-size:0.84rem;color:var(--text-secondary);">(7,103&nbsp;B)</span>
+                </td>
+                <td>
+                  <span class="bench-metric-highlight">5&times;&ndash;8&times; faster than pure JS</span><br>
+                  <strong>56</strong> formally proved billing safety contracts
+                </td>
+                <td>
+                  Search, quantized math, and streaming lexer kernels verified in <span class="bench-code">verve_report.json</span>; 56 <span class="bench-code">requires</span>/<span class="bench-code">ensures</span> contracts checked across 30 symbolic paths in <strong>11.2 ms</strong> (6/6 injected billing bugs caught at compile time).
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Skill-Driven Self-Repair</strong><br>
+                  <span class="bench-code">skills-registry.js</span>
+                </td>
+                <td>
+                  <span class="bench-metric-highlight">7/7 Worker unit tests PASS</span><br>
+                  Auto-repair recovers <strong>4/7 FAIL &rarr; 7/7 PASS</strong>
+                </td>
+                <td>
+                  Verified live in Chromium + real Blob Web Worker + <span class="bench-code">&lt;iframe sandbox="allow-scripts"&gt;</span> on playable Tic-Tac-Toe even at the <strong>135M</strong> local tier, preserving user options (dark theme, 4&times;4 grid, move history) with 0 cold-load bytes.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Quantum-Resilient Local Vault</strong><br>
+                  <span class="bench-code">quantum-vault.js</span>
+                </td>
+                <td>
+                  <span class="bench-metric-highlight">AES-256-GCM + 600k PBKDF2</span><br>
+                  <strong>PBKDF2-HMAC-SHA-512</strong> + <strong>HKDF-SHA-512</strong> + AAD tamper protection
+                </td>
+                <td>
+                  Browser Web Crypto NIST CNSA 2.0-aligned symmetric profile with non-extractable domain subkeys; CI continuously verifies wrong-passphrase rejection, ciphertext bit-flip rejection, and cross-domain AAD swap rejection.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="matrix-footnote">
+          Multi-turn WASM prefix-cache reuse (<span class="bench-code">wasm-engine.js</span>) also verified <strong>137/140</strong> tokens reused (<strong>97.9%</strong>) across consecutive turns. Inspect raw numbers and reproduce locally:
+          <div class="bench-footnote-actions">
+            <a href="https://github.com/endorsiVal/jackdestmanalive/blob/main/inference/benchmarks/run_benchmarks.mjs" target="_blank" rel="noopener noreferrer">Reproducible Benchmark Runner (run_benchmarks.mjs) &rarr;</a>
+            <a href="https://github.com/endorsiVal/jackdestmanalive/blob/main/inference/benchmarks/verve_report.json" target="_blank" rel="noopener noreferrer">Verve WASM Report (verve_report.json)</a>
+            <a href="https://github.com/endorsiVal/jackdestmanalive/blob/main/.github/workflows/freedom-ai-monitor.yml" target="_blank" rel="noopener noreferrer">Automated CI Assertions</a>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="bench-block-heading">Transparent Landscape Context vs. Peer Harnesses</h3>
+      <p class="bench-block-sub">
+        How Freedom AI v4’s architecture compares against leading coding and chat harnesses on publicly verifiable product capabilities. Each peer excels in its own niche—for example terminal-native repo editing (Claude Code, Codex, OpenCode), hosted autonomous PR workflows (Devin), fast cloud-synced multi-model chat (T3 Chat), or integrated agent IDE workflows (Antigravity).
+      </p>
+      <p class="mobile-scroll-hint">Swipe sideways to compare all 7 agentic harnesses &rarr;</p>
+      <div class="matrix-card bench-matrix-card">
+        <div class="matrix-scroll">
+          <table class="peer-table">
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th class="col-freedom">Freedom AI v4</th>
+                <th>Claude Code</th>
+                <th>Codex</th>
+                <th>OpenCode</th>
+                <th>Devin</th>
+                <th>T3 Chat</th>
+                <th>Antigravity</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="feature-label">Local Zero-Cost Execution</td>
+                <td class="col-freedom"><span class="pill-yes">Yes</span> 6 in-browser WebGPU/WASM AIs + auto-detected Ollama / LM Studio / llama.cpp / vLLM</td>
+                <td><span class="pill-partial">Partial</span> Local CLI; paid Anthropic plan/API by default</td>
+                <td><span class="pill-partial">Partial</span> Local CLI can target local endpoints; cloud Codex is paid</td>
+                <td><span class="pill-yes">Yes</span> Open-source CLI with local provider / Ollama support</td>
+                <td><span class="pill-no">No</span> Hosted cloud VM only</td>
+                <td><span class="pill-no">No</span> Cloud web app ($8/mo)</td>
+                <td><span class="pill-partial">Partial</span> Local workspace IDE; cloud frontier models by default</td>
+              </tr>
+              <tr>
+                <td class="feature-label">Playable In-Chat Apps</td>
+                <td class="col-freedom"><span class="pill-yes">Yes</span> Sandboxed <span class="bench-code">&lt;iframe&gt;</span> apps + Blob Worker unit tests inside chat</td>
+                <td><span class="pill-no">No</span> Terminal CLI (Artifacts live in separate web app)</td>
+                <td><span class="pill-no">No</span> CLI &amp; PR-focused workflow</td>
+                <td><span class="pill-no">No</span> Terminal TUI coding agent</td>
+                <td><span class="pill-partial">Partial</span> Cloud browser &amp; preview inside hosted session</td>
+                <td><span class="pill-no">No</span> Text &amp; code chat only</td>
+                <td><span class="pill-yes">Yes</span> Inline generative UI widgets &amp; live app preview</td>
+              </tr>
+              <tr>
+                <td class="feature-label">Constitutional Freedom Index</td>
+                <td class="col-freedom"><span class="pill-yes">Yes</span> 4-pillar ratings across 28 models + 12-case Supreme Court eval suite</td>
+                <td><span class="pill-no">No</span> Not included</td>
+                <td><span class="pill-no">No</span> Not included</td>
+                <td><span class="pill-no">No</span> Not included</td>
+                <td><span class="pill-no">No</span> Not included</td>
+                <td><span class="pill-no">No</span> Not included</td>
+                <td><span class="pill-no">No</span> Not included</td>
+              </tr>
+              <tr>
+                <td class="feature-label">Zero-Password Finance / MCP Vault</td>
+                <td class="col-freedom"><span class="pill-yes">Yes</span> RAM-only CSV/.eml masking (<span class="bench-code">****</span>) + AES-256-GCM vault + SSRF-guarded MCP</td>
+                <td><span class="pill-partial">Partial</span> MCP client &amp; approvals; no local CSV finance vault</td>
+                <td><span class="pill-partial">Partial</span> MCP support; no local zero-password finance vault</td>
+                <td><span class="pill-partial">Partial</span> MCP support; no local finance masker / vault</td>
+                <td><span class="pill-partial">Partial</span> Cloud integrations &amp; hosted secrets</td>
+                <td><span class="pill-no">No</span> No MCP client or finance vault</td>
+                <td><span class="pill-partial">Partial</span> OAuth plugins &amp; MCP; no local CSV finance vault</td>
+              </tr>
+              <tr>
+                <td class="feature-label">Nightly Dreaming Memory</td>
+                <td class="col-freedom"><span class="pill-yes">Yes</span> Opt-in local consolidation, PII redaction, Temp-Chat skip &amp; Dream Journal</td>
+                <td><span class="pill-partial">Partial</span> File-based <span class="bench-code">CLAUDE.md</span> &amp; memory notes</td>
+                <td><span class="pill-partial">Partial</span> Repo <span class="bench-code">AGENTS.md</span> instructions</td>
+                <td><span class="pill-partial">Partial</span> Project rules &amp; session history</td>
+                <td><span class="pill-partial">Partial</span> Cloud knowledge &amp; playbooks</td>
+                <td><span class="pill-no">No</span> No autonomous consolidation</td>
+                <td><span class="pill-partial">Partial</span> Cross-session knowledge items</td>
+              </tr>
+              <tr>
+                <td class="feature-label">Open Source / At-Cost 0% Markup</td>
+                <td class="col-freedom"><span class="pill-yes">Yes</span> Open-source browser harness + 0%-markup routing &amp; BYOK</td>
+                <td><span class="pill-partial">Partial</span> Paid Anthropic subscription / API billing</td>
+                <td><span class="pill-partial">Partial</span> Open-source CLI + paid OpenAI billing</td>
+                <td><span class="pill-yes">Yes</span> Open-source CLI + direct BYOK billing</td>
+                <td><span class="pill-no">No</span> Proprietary SaaS</td>
+                <td><span class="pill-no">No</span> Closed-source $8/mo plan</td>
+                <td><span class="pill-no">No</span> Proprietary platform</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="matrix-footnote">
+          <strong>Strict honesty policy:</strong> We never fabricate live benchmark scores or latency numbers for closed paid services. This matrix reflects publicly documented architectural capabilities as of December 2026; verify every Freedom AI benchmark directly with our open <a href="https://github.com/endorsiVal/jackdestmanalive/blob/main/inference/benchmarks/run_benchmarks.mjs" target="_blank" rel="noopener noreferrer">reproducible benchmark runner</a> (<span class="bench-code">node inference/benchmarks/run_benchmarks.mjs</span>).
+        </div>
+      </div>
+
+      <aside class="bench-aeci-card" aria-labelledby="bench-aeci-heading">
+        <div class="bench-aeci-header">
+          <span class="bench-aeci-badge">Secondary Long-Horizon Research North Star</span>
+          <h3 id="bench-aeci-heading">Tracking Anthropic’s AECI (December 2026)</h3>
+        </div>
+        <p>
+          Alongside everyday practical speed and cost savings, we track Anthropic’s <em>Understanding the Acceleration in AI Capabilities</em> (December 2026) and its <strong>AI Engineering Capability Index (AECI)</strong> as a secondary long-horizon research compass. In plain English, every <strong>+5 AECI points roughly doubles the length of a real software engineering task an AI harness can complete autonomously at a 50% success rate</strong>.
+        </p>
+        <p>
+          We treat <strong>AECI 300</strong> as a long-term engineering research horizon for autonomous multi-file verification, context compression, and self-repair—while keeping our primary measure grounded in <strong>real daily economic productivity</strong>: working apps delivered in seconds, lower monthly bills, and verifiable results on hardware people already own.
+        </p>
+      </aside>
     </section>
 
     <section class="split-cta-band" aria-label="Try side-by-side comparison and Code Builder">

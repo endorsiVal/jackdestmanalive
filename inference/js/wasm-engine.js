@@ -33,8 +33,130 @@ async function loadBestWasmModule(baseUrl) {
   return cachedWasmPromise;
 }
 
+function nowMs() {
+  return (typeof performance !== 'undefined' && typeof performance.now === 'function')
+    ? performance.now()
+    : Date.now();
+}
+
+/**
+ * Lightweight Multi-Turn Prompt Prefix-Cache Tracker.
+ * Detects the longest shared token prefix across multi-turn chats so repeated system prompts
+ * and prior conversation turns skip redundant prefill computation when reusing KV state.
+ */
+export class PromptPrefixCacheTracker {
+  constructor({ maxSeq = 2048 } = {}) {
+    this.maxSeq = maxSeq;
+    this._cachedTokens = [];
+    this.turns = 0;
+    this.cacheHits = 0;
+    this.lastPrefixReuseTokens = 0;
+    this.lastPromptTokens = 0;
+    this.totalReusedTokens = 0;
+    this.totalPromptTokens = 0;
+  }
+
+  reset() {
+    this._cachedTokens = [];
+    this.lastPrefixReuseTokens = 0;
+    this.lastPromptTokens = 0;
+  }
+
+  getCachedLength() {
+    return this._cachedTokens.length;
+  }
+
+  getCachedTokens() {
+    return this._cachedTokens.slice();
+  }
+
+  /**
+   * Computes longest common prefix between cached KV tokens and `promptTokens`.
+   * Leaves at least 1 token in `deltaTokens` when `keepLastToken` is true so fresh logits
+   * are always produced for the final prompt position.
+   */
+  matchPrefix(promptTokens, { keepLastToken = true } = {}) {
+    const promptLen = promptTokens ? promptTokens.length : 0;
+    if (promptLen === 0) {
+      return {
+        reuseTokens: 0,
+        startPos: 0,
+        deltaTokens: [],
+        promptTokens: 0,
+        reuseRatio: 0,
+      };
+    }
+
+    const maxReusable = keepLastToken ? Math.max(0, promptLen - 1) : promptLen;
+    const limit = Math.min(this._cachedTokens.length, maxReusable, this.maxSeq);
+    let reuseTokens = 0;
+    while (reuseTokens < limit && this._cachedTokens[reuseTokens] === promptTokens[reuseTokens]) {
+      reuseTokens++;
+    }
+
+    const deltaTokens = Array.isArray(promptTokens)
+      ? promptTokens.slice(reuseTokens)
+      : Array.from(promptTokens.subarray ? promptTokens.subarray(reuseTokens) : promptTokens).slice(
+          promptTokens.subarray ? 0 : reuseTokens
+        );
+
+    return {
+      reuseTokens,
+      startPos: reuseTokens,
+      deltaTokens,
+      promptTokens: promptLen,
+      reuseRatio: +(reuseTokens / promptLen).toFixed(4),
+    };
+  }
+
+  /**
+   * Plans a multi-turn prefill by computing prefix reuse and recording cache hit telemetry.
+   */
+  planTurn(promptTokens, opts = {}) {
+    const plan = this.matchPrefix(promptTokens, opts);
+    this.turns += 1;
+    this.lastPrefixReuseTokens = plan.reuseTokens;
+    this.lastPromptTokens = plan.promptTokens;
+    this.totalReusedTokens += plan.reuseTokens;
+    this.totalPromptTokens += plan.promptTokens;
+    if (plan.reuseTokens > 0) this.cacheHits += 1;
+    return plan;
+  }
+
+  /**
+   * Mirrors committed prefill or decode tokens written into KV cache at `startPos`.
+   */
+  commitTokens(tokens, startPos = null) {
+    if (!tokens || tokens.length === 0) return this._cachedTokens.length;
+    if (startPos !== null && startPos !== undefined) {
+      const clampedStart = Math.max(0, Math.min(this._cachedTokens.length, startPos));
+      this._cachedTokens.length = clampedStart;
+    }
+    for (let i = 0; i < tokens.length; i++) {
+      if (this._cachedTokens.length >= this.maxSeq) break;
+      this._cachedTokens.push(tokens[i]);
+    }
+    return this._cachedTokens.length;
+  }
+
+  getStats() {
+    return {
+      cachedLength: this._cachedTokens.length,
+      turns: this.turns,
+      cacheHits: this.cacheHits,
+      lastPrefixReuseTokens: this.lastPrefixReuseTokens,
+      lastPromptTokens: this.lastPromptTokens,
+      totalReusedTokens: this.totalReusedTokens,
+      totalPromptTokens: this.totalPromptTokens,
+      reuseRatio: this.totalPromptTokens > 0
+        ? +(this.totalReusedTokens / this.totalPromptTokens).toFixed(4)
+        : 0,
+    };
+  }
+}
+
 export class WasmLLMEngine {
-  constructor() {
+  constructor({ kvQuantMode = 'int8' } = {}) {
     this.workers = [];
     this.coord = null;
     this.config = null;
@@ -46,13 +168,39 @@ export class WasmLLMEngine {
     this._reqId = 1;
     this._pending = new Map();
     this.backendLabel = 'WASM-SIMD';
+
+    // Native Rust WASM engine stores KV cache in symmetric INT8 (Q8_KV)
+    this.kvQuantMode = kvQuantMode;
+    this.prefixCache = new PromptPrefixCacheTracker({ maxSeq: this.maxSeq });
+    this._turnPhase = 'idle';
+    this._turnPlanned = false;
+    this._resetPerf();
   }
 
-  async load(parsed, source, { maxSeq = 2048, maxBatch = 32, threads = 'auto', onProgress = null } = {}) {
+  _resetPerf() {
+    this._perf = {
+      prefillMs: 0,
+      prefillTokens: 0,
+      decodeMs: 0,
+      decodeTokens: 0,
+      prefixReuseTokens: 0,
+      totalPrefixReuseTokens: 0,
+      lastStepMs: 0,
+      turns: 0,
+    };
+  }
+
+  async load(parsed, source, { maxSeq = 2048, maxBatch = 32, threads = 'auto', kvQuantMode = null, onProgress = null } = {}) {
     this.dispose();
     this.config = parsed.config;
     this.maxSeq = Math.min(maxSeq, parsed.config.contextLength || 2048);
     this.maxBatch = maxBatch;
+    if (kvQuantMode) this.kvQuantMode = kvQuantMode;
+    this.prefixCache.maxSeq = this.maxSeq;
+    this.prefixCache.reset();
+    this._turnPhase = 'idle';
+    this._turnPlanned = false;
+    this._resetPerf();
 
     const { module: wasmModule, relaxed } = await loadBestWasmModule(import.meta.url);
     this.relaxedSimd = relaxed;
@@ -183,6 +331,89 @@ export class WasmLLMEngine {
       threads: P,
       relaxedSimd: this.relaxedSimd,
       useSab: this.useSab,
+      kvQuantMode: this.kvQuantMode,
+    };
+  }
+
+  /**
+   * Computes longest shared prompt prefix against cached KV tokens so multi-turn chats
+   * skip redundant prefill tokens, and resets per-turn throughput telemetry counters.
+   */
+  planPrefill(promptTokens, opts = {}) {
+    const plan = this.prefixCache.planTurn(promptTokens, opts);
+    this._perf.prefillMs = 0;
+    this._perf.prefillTokens = 0;
+    this._perf.decodeMs = 0;
+    this._perf.decodeTokens = 0;
+    this._perf.prefixReuseTokens = plan.reuseTokens;
+    this._perf.totalPrefixReuseTokens += plan.reuseTokens;
+    this._perf.turns += 1;
+    this._turnPhase = 'prefill';
+    this._turnPlanned = true;
+    return plan;
+  }
+
+  beginTurn(promptTokens, opts = {}) {
+    return this.planPrefill(promptTokens, opts);
+  }
+
+  resetPrefixCache() {
+    this.prefixCache.reset();
+    this._perf.prefixReuseTokens = 0;
+    this._turnPhase = 'idle';
+    this._turnPlanned = false;
+  }
+
+  /**
+   * Records explicit turn telemetry measurements (also populated automatically by `forward`).
+   */
+  recordTurnTelemetry({
+    prefillMs = null,
+    prefillTokens = null,
+    decodeMs = null,
+    decodeTokens = null,
+    prefixReuseTokens = null,
+  } = {}) {
+    if (typeof prefillMs === 'number' && Number.isFinite(prefillMs)) {
+      this._perf.prefillMs = Math.max(0, prefillMs);
+    }
+    if (typeof prefillTokens === 'number' && Number.isFinite(prefillTokens)) {
+      this._perf.prefillTokens = Math.max(0, prefillTokens);
+    }
+    if (typeof decodeMs === 'number' && Number.isFinite(decodeMs)) {
+      this._perf.decodeMs = Math.max(0, decodeMs);
+    }
+    if (typeof decodeTokens === 'number' && Number.isFinite(decodeTokens)) {
+      this._perf.decodeTokens = Math.max(0, decodeTokens);
+    }
+    if (typeof prefixReuseTokens === 'number' && Number.isFinite(prefixReuseTokens)) {
+      this._perf.prefixReuseTokens = Math.max(0, prefixReuseTokens);
+    }
+  }
+
+  /**
+   * Returns clean per-turn throughput and prefix-cache reuse telemetry.
+   */
+  getPerfTelemetry() {
+    const p = this._perf;
+    const decodeTps = p.decodeMs > 0 ? (p.decodeTokens / p.decodeMs) * 1000 : 0;
+    const prefillTps = p.prefillMs > 0 ? (p.prefillTokens / p.prefillMs) * 1000 : 0;
+    return {
+      prefillMs: +p.prefillMs.toFixed(2),
+      decodeTps: +decodeTps.toFixed(2),
+      prefixReuseTokens: p.prefixReuseTokens,
+      kvQuantMode: this.kvQuantMode,
+      prefillTokens: p.prefillTokens,
+      prefillTps: +prefillTps.toFixed(2),
+      decodeTokens: p.decodeTokens,
+      decodeMs: +p.decodeMs.toFixed(2),
+      totalPrefixReuseTokens: p.totalPrefixReuseTokens,
+      cachedPrefixLength: this.prefixCache.getCachedLength(),
+      turns: p.turns,
+      backendLabel: this.backendLabel,
+      worldSize: this.worldSize,
+      relaxedSimd: this.relaxedSimd,
+      useSab: this.useSab,
     };
   }
 
@@ -198,15 +429,55 @@ export class WasmLLMEngine {
    * Forward pass over `tokens` starting at KV cache position `startPos`.
    * Returns `{ batchCnt, topK, ids: Uint32Array, vals: Float32Array }` (or null if `skipLmHead`).
    */
-  async forward(tokens, startPos, { lastOnly = true, topK = 16, skipLmHead = false } = {}) {
+  async forward(tokens, startPos, { lastOnly = true, topK = 16, skipLmHead = false, isPrefill = null } = {}) {
+    const tokArr = Array.isArray(tokens) ? tokens : Array.from(tokens);
+    const t0 = nowMs();
     const res = await this._sendCoord({
       type: 'forward',
-      tokens: Array.isArray(tokens) ? tokens : Array.from(tokens),
+      tokens: tokArr,
       startPos,
       lastOnly,
       topK,
       skipLmHead,
     });
+    const elapsedMs = Math.max(0, nowMs() - t0);
+
+    const cachedLenBefore = this.prefixCache.getCachedLength();
+    const isRollbackPrefill = this._turnPhase === 'decode' && startPos < cachedLenBefore;
+    const prefillStep = isPrefill !== null
+      ? Boolean(isPrefill)
+      : (skipLmHead || startPos === 0 || (lastOnly && tokArr.length > 1) || (this._turnPhase === 'prefill' && lastOnly) || isRollbackPrefill);
+
+    if (prefillStep) {
+      if (this._turnPhase !== 'prefill' || (!this._turnPlanned && startPos === 0)) {
+        if (!this._turnPlanned) {
+          const inferredReuse = startPos > 0 ? Math.min(startPos, cachedLenBefore) : 0;
+          this._perf.prefillMs = 0;
+          this._perf.prefillTokens = 0;
+          this._perf.decodeMs = 0;
+          this._perf.decodeTokens = 0;
+          this._perf.prefixReuseTokens = inferredReuse;
+          this._perf.totalPrefixReuseTokens += inferredReuse;
+          this._perf.turns += 1;
+        }
+        this._turnPhase = 'prefill';
+      }
+      this._perf.prefillMs += elapsedMs;
+      this._perf.prefillTokens += tokArr.length;
+      if (!skipLmHead) {
+        this._turnPhase = 'decode';
+        this._turnPlanned = false;
+      }
+    } else {
+      this._turnPhase = 'decode';
+      this._turnPlanned = false;
+      this._perf.decodeMs += elapsedMs;
+      this._perf.decodeTokens += tokArr.length;
+    }
+
+    this._perf.lastStepMs = elapsedMs;
+    this.prefixCache.commitTokens(tokArr, startPos);
+
     return skipLmHead ? null : res;
   }
 
@@ -223,5 +494,8 @@ export class WasmLLMEngine {
     this.workers = [];
     this.coord = null;
     this._pending.clear();
+    this.prefixCache.reset();
+    this._turnPhase = 'idle';
+    this._turnPlanned = false;
   }
 }

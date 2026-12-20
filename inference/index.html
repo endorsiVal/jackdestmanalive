@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://jackdestmanalive.com/inference/">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <meta name="theme-color" content="#2D3A50">
+  <meta name="theme-color" content="#1B2E4B">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://jackdestmanalive.com/inference/">
   <meta property="og:title" content="Freedom AI — Every Top AI. Free to Start.">
@@ -128,10 +128,11 @@
             <div class="sidebar-util-row">
               <button type="button" class="util-btn" id="btn-open-memory-side">My Memory</button>
               <button type="button" class="util-btn" id="btn-open-library-side">Saved &amp; Prompts</button>
+              <button type="button" class="util-btn" id="btn-open-connectors-side">Apps &amp; Vault</button>
               <button type="button" class="util-btn" id="btn-open-studio-side">Code Builder</button>
               <button type="button" class="util-btn" id="btn-open-arena-side" data-toggle-arena="true">Compare AIs</button>
               <button type="button" class="util-btn" id="btn-open-savings">Savings Estimator</button>
-              <button type="button" class="util-btn" id="btn-open-verve">Speed &amp; Proofs</button>
+              <button type="button" class="util-btn util-btn-wide" id="btn-open-verve">Speed &amp; Proofs</button>
             </div>
 
             <div class="sidebar-backup-row">
@@ -165,14 +166,17 @@
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
 
-          <button type="button" class="model-trigger" id="btn-open-models" aria-haspopup="dialog">
-            <span class="model-dot" id="active-model-dot"></span>
-            <span class="model-trigger-text">
-              <strong id="active-model-name">Best Free AI</strong>
-              <small id="active-model-sub">Automatic · Free</small>
-            </span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
-          </button>
+          <div class="popover-anchor" id="model-dropdown-wrap">
+            <button type="button" class="model-trigger" id="btn-open-models" aria-haspopup="menu" aria-expanded="false" aria-controls="model-dropdown-menu">
+              <span class="model-dot" id="active-model-dot"></span>
+              <span class="model-trigger-text">
+                <strong id="active-model-name">Best Free AI</strong>
+                <small id="active-model-sub">Free Online or Local</small>
+              </span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="popover-menu popover-menu-down model-dropdown-menu" id="model-dropdown-menu" role="menu" hidden></div>
+          </div>
         </div>
 
         <div class="topbar-right">
@@ -194,6 +198,10 @@
               <button type="button" class="popover-item" id="btn-open-library" role="menuitem">
                 <span class="popover-item-title">Saved &amp; Prompts</span>
                 <small class="popover-item-meta" id="library-count-badge">0 saved</small>
+              </button>
+              <button type="button" class="popover-item" id="btn-open-connectors" role="menuitem">
+                <span class="popover-item-title">Connected Apps &amp; Vault</span>
+                <small class="popover-item-meta" id="vault-menu-badge">Locked</small>
               </button>
               <button type="button" class="popover-item" id="btn-top-temp-chat" role="menuitem" aria-pressed="false">
                 <span class="popover-item-title">Temporary Chat</span>
@@ -320,6 +328,14 @@
               </div>
 
               <div class="playbook-grid" id="playbook-grid"></div>
+
+              <section class="welcome-recent-wrap" id="welcome-recent-wrap" aria-label="Continue a previous chat" hidden>
+                <div class="welcome-recent-head">
+                  <h3>Continue a previous chat</h3>
+                  <span id="welcome-recent-count"></span>
+                </div>
+                <div class="welcome-recent-bubbles" id="welcome-recent-bubbles"></div>
+              </section>
 
               <div class="trust-strip">
                 <div class="trust-item">
@@ -870,6 +886,7 @@
         <div class="lab-actions-row">
           <button type="button" class="btn-primary" id="btn-run-verve-bench">Run Live Speed Test</button>
           <button type="button" class="btn-secondary" id="btn-run-llm-bench">Test On-Device AI Speed</button>
+          <a class="btn-ghost-sm" href="./compare.html#harness-benchmarks">Harness Benchmarks &nearr;</a>
           <a class="btn-ghost-sm" href="./wasm/verve_core.vv" target="_blank" rel="noopener">Read Source Code &nearr;</a>
         </div>
 
@@ -1000,6 +1017,34 @@
 
         <div class="memory-section-head">Your Saved Notes</div>
         <ul class="memory-list" id="memory-list" role="list"></ul>
+
+        <section class="dream-memory-card" id="dream-memory-section" aria-label="Nightly Dreaming and Living Memory">
+          <div class="dream-card-head">
+            <h3>Nightly Dreaming &amp; Living Memory</h3>
+            <p>Privately reviews your saved chats on this device to distill helpful preferences and retire outdated ones. Temporary chats and sensitive details are always skipped.</p>
+          </div>
+          <div class="dream-controls-row">
+            <label class="dream-toggle-label">
+              <input type="checkbox" id="chk-dreaming-enabled">
+              <span>Enable Nightly Memory Consolidation (Dreaming)</span>
+            </label>
+            <div class="dream-schedule-group">
+              <select id="select-dream-hour" class="dream-hour-select" aria-label="Nightly consolidation time">
+                <option value="0">12:00 AM</option>
+                <option value="2" selected>2:00 AM</option>
+                <option value="4">4:00 AM</option>
+              </select>
+              <button type="button" class="btn-primary btn-sm" id="btn-run-dream-now">Run Consolidation Now</button>
+            </div>
+          </div>
+          <p class="dream-status-line" id="dream-status-line" aria-live="polite">Disabled (turn on to enable)</p>
+
+          <div class="memory-section-head">Learned Insights</div>
+          <ul class="memory-list dream-insights-list" id="dream-insights-list" role="list"></ul>
+
+          <div class="memory-section-head" style="margin-top: 14px;">Dream Journal</div>
+          <ul class="memory-list dream-journal-list" id="dream-journal-list" role="list"></ul>
+        </section>
       </div>
     </div>
   </div>
@@ -1070,6 +1115,193 @@
           <div class="library-templates-footer">
             <a class="btn-secondary btn-sm library-browse-link" href="./prompts.html">Browse 18 Ready-Made Templates &rarr;</a>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 8: GUIDED ACCESS & SERVICE ACCOUNTS ================= -->
+  <div class="modal-backdrop" id="modal-quick-connect" role="dialog" aria-modal="true" aria-labelledby="qc-title" hidden>
+    <div class="modal-card modal-qc-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="qc-title">Connect Online AI</h2>
+          <p id="qc-subcopy">Sign in once with OpenRouter (1 click, no credit card) or paste any provider key—saved privately on this device.</p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="modal-quick-connect" aria-label="Close guided setup">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="qc-section qc-oauth-box" id="qc-oauth-wrap">
+          <span class="pkce-eyebrow">FASTEST · 1-CLICK SIGN-IN · NO CREDIT CARD</span>
+          <button type="button" class="btn-primary btn-full" id="btn-qc-openrouter-pkce">Sign In Free with OpenRouter (1 Click · No Card)</button>
+        </div>
+
+        <div class="qc-section qc-direct-box">
+          <div class="qc-direct-head">
+            <span class="qc-step-copy" id="qc-direct-step">Or open your provider key screen and paste your key below (auto-detected):</span>
+            <a class="btn-secondary btn-sm" id="link-qc-provider-screen" href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">Open Key Screen &nearr;</a>
+          </div>
+          <div class="qc-paste-row">
+            <input type="password" id="qc-smart-key-input" class="memory-input" placeholder="Paste any API key (sk-or-, AIza, gsk_, csk-, sk-, sk-ant-, xai-, hf_)…" autocomplete="off" aria-label="Paste provider API key">
+            <button type="button" class="btn-primary btn-sm" id="btn-qc-save-key">Save &amp; Continue</button>
+          </div>
+          <p class="qc-feedback" id="qc-key-feedback" aria-live="polite"></p>
+        </div>
+
+        <div class="qc-section qc-sub-bridge-box" id="qc-sub-bridge-wrap" hidden>
+          <p>Already pay for ChatGPT, Claude, or Gemini? Use your existing web subscription with zero API key.</p>
+          <button type="button" class="btn-secondary btn-sm" id="btn-qc-sub-bridge">Open Subscription Bridge &rarr;</button>
+        </div>
+
+        <details class="advanced-drawer qc-accounts-drawer" id="qc-accounts-drawer">
+          <summary>All 9 Supported AI Service Accounts</summary>
+          <div class="qc-accounts-list" id="qc-accounts-list"></div>
+        </details>
+
+        <div class="qc-footer-bar">
+          <button type="button" class="btn-secondary" id="btn-qc-use-local">Skip Login — Use Free Local AI</button>
+          <button type="button" class="btn-ghost-sm" id="btn-qc-open-all-models">All 28 Models &amp; Keys</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 9: CONNECTED APPS & QUANTUM VAULT ================= -->
+  <div class="modal-backdrop" id="modal-connectors" role="dialog" aria-modal="true" aria-labelledby="modal-connectors-title" hidden>
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-connectors-title">Connected Apps &amp; Quantum Vault</h2>
+          <p>Encrypt personal tokens locally on your device and analyze statements 100% in browser memory.</p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="modal-connectors" aria-label="Close connected apps and vault">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <section class="vault-header-card" aria-label="Quantum-Resilient Local Vault">
+          <div class="vault-header-top">
+            <div>
+              <span class="vault-spec-pill">AES-256-GCM · PBKDF2-SHA-512 (600k) · HKDF-SHA-512</span>
+              <h3>Quantum-Resilient Local Vault</h3>
+            </div>
+            <span class="vault-state-pill" id="vault-state-pill">Not Set Up</span>
+          </div>
+          <div class="vault-pass-row">
+            <input type="password" id="vault-passphrase-input" class="memory-input" placeholder="Create or enter your private vault passphrase…" autocomplete="off" aria-label="Vault passphrase">
+            <button type="button" class="btn-primary btn-sm" id="btn-vault-lock-unlock">Create &amp; Unlock Vault</button>
+          </div>
+          <p class="vault-status-text" id="vault-status-text" aria-live="polite">Set a passphrase to protect connector tokens with local AES-256-GCM encryption.</p>
+          <p class="vault-pqc-note" id="vault-pqc-note">Uses NIST CNSA 2.0 256-bit symmetric AES-256-GCM (128-bit post-quantum Grover margin) with Web Crypto PBKDF2-SHA-512 and non-extractable HKDF-SHA-512 domain keys.</p>
+        </section>
+
+        <div class="connectors-grid" id="connectors-grid">
+          <!-- 1. GitHub -->
+          <article class="connector-card" data-connector-id="github">
+            <div class="connector-card-head">
+              <div>
+                <h4>GitHub</h4>
+                <span class="connector-badge">Read-Only PAT · Quantum Vault</span>
+              </div>
+              <a class="btn-ghost-sm" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">New Token &nearr;</a>
+            </div>
+            <p class="connector-desc">Connect with a fine-grained read-only token encrypted in Quantum Vault. Direct TLS to api.github.com.</p>
+            <div class="connector-input-row">
+              <input type="password" id="conn-github-token" class="library-input" placeholder="github_pat_… or ghp_…" autocomplete="off" aria-label="GitHub Personal Access Token">
+            </div>
+            <div class="connector-actions">
+              <button type="button" class="btn-secondary btn-sm" id="btn-conn-save-github">Save to Vault</button>
+              <button type="button" class="btn-primary btn-sm" id="btn-conn-test-github">Test Connection</button>
+            </div>
+            <p class="connector-status" id="conn-github-status" aria-live="polite"></p>
+          </article>
+
+          <!-- 2. Google Account & Gmail -->
+          <article class="connector-card" data-connector-id="google-gmail">
+            <div class="connector-card-head">
+              <div>
+                <h4>Google Account &amp; Gmail</h4>
+                <span class="connector-badge">OAuth Guide or 100% Offline .eml/.txt</span>
+              </div>
+              <a class="btn-ghost-sm" href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer">Takeout &nearr;</a>
+            </div>
+            <p class="connector-desc">Analyze bills or emails 100% offline in browser RAM with automatic SSN &amp; card redaction, or configure your own read-only OAuth client.</p>
+            <div class="connector-actions">
+              <label class="btn-secondary btn-sm" for="conn-gmail-file">Upload .eml / .txt</label>
+              <input type="file" id="conn-gmail-file" accept=".eml,.txt,text/plain,message/rfc822" hidden>
+              <button type="button" class="btn-ghost-sm" id="btn-conn-parse-gmail">Analyze Pasted Text</button>
+            </div>
+            <textarea id="conn-gmail-paste" class="library-textarea conn-mini-area" rows="2" placeholder="Optional: paste raw email text here for instant offline redaction &amp; digest…" aria-label="Paste email text"></textarea>
+            <div class="conn-output-box" id="conn-gmail-output" hidden></div>
+          </article>
+
+          <!-- 3. Capital One -->
+          <article class="connector-card" data-connector-id="capital-one">
+            <div class="connector-card-head">
+              <div>
+                <h4>Capital One (Zero-Password Privacy Mode)</h4>
+                <span class="connector-badge">Zero-Password · 100% Local CSV</span>
+              </div>
+              <a class="btn-ghost-sm" href="https://myaccounts.capitalone.com/" target="_blank" rel="noopener noreferrer">Export CSV &nearr;</a>
+            </div>
+            <div class="conn-warning-box" role="note">
+              <strong>Zero-Password Protection:</strong> Never enter your bank username, password, or 2FA code in any AI app. Drop your exported Capital One CSV below—parsed 100% in RAM with card numbers masked (<code>****</code>).
+            </div>
+            <div class="connector-actions">
+              <label class="btn-primary btn-sm" for="conn-capone-file">Choose Capital One CSV</label>
+              <input type="file" id="conn-capone-file" accept=".csv,text/csv" hidden>
+            </div>
+            <div class="conn-output-box" id="conn-capone-output" hidden></div>
+          </article>
+
+          <!-- 4. Vanguard -->
+          <article class="connector-card" data-connector-id="vanguard">
+            <div class="connector-card-head">
+              <div>
+                <h4>Vanguard (Zero-Password Privacy Mode)</h4>
+                <span class="connector-badge">Zero-Password · 100% Local CSV</span>
+              </div>
+              <a class="btn-ghost-sm" href="https://investor.vanguard.com/" target="_blank" rel="noopener noreferrer">Export CSV &nearr;</a>
+            </div>
+            <div class="conn-warning-box" role="note">
+              <strong>Zero-Password Protection:</strong> Never enter your brokerage login in any AI app. Upload your exported Vanguard Holdings CSV—parsed 100% in RAM with account numbers masked (<code>****</code>).
+            </div>
+            <div class="connector-actions">
+              <label class="btn-primary btn-sm" for="conn-vanguard-file">Choose Vanguard CSV</label>
+              <input type="file" id="conn-vanguard-file" accept=".csv,text/csv" hidden>
+            </div>
+            <div class="conn-output-box" id="conn-vanguard-output" hidden></div>
+          </article>
+
+          <!-- 5. Custom MCP / HTTPS Endpoint -->
+          <article class="connector-card connector-card-wide" data-connector-id="custom-mcp">
+            <div class="connector-card-head">
+              <div>
+                <h4>Custom MCP / HTTPS Tool Endpoint</h4>
+                <span class="connector-badge">HTTPS / Localhost · SSRF-Guarded</span>
+              </div>
+              <a class="btn-ghost-sm" href="https://modelcontextprotocol.io/" target="_blank" rel="noopener noreferrer">MCP Spec &nearr;</a>
+            </div>
+            <p class="connector-desc">Connect a trusted public HTTPS tool server or local loopback MCP endpoint. Strictly blocks private LAN, metadata IPs, and unsafe schemes.</p>
+            <div class="conn-mcp-grid">
+              <input type="url" id="conn-mcp-url" class="library-input" placeholder="https://tools.example.com/mcp or http://localhost:3333" autocomplete="off" aria-label="Custom MCP endpoint URL">
+              <input type="password" id="conn-mcp-token" class="library-input" placeholder="Optional Bearer token (encrypted in Vault)" autocomplete="off" aria-label="Optional MCP Bearer token">
+              <button type="button" class="btn-primary btn-sm" id="btn-conn-save-mcp">Validate &amp; Save</button>
+            </div>
+            <div class="connector-actions">
+              <button type="button" class="btn-secondary btn-sm" id="btn-conn-test-mcp">Test MCP Handshake</button>
+              <button type="button" class="btn-ghost-sm" id="btn-detect-local-servers">Auto-Detect Local AI Servers</button>
+            </div>
+            <p class="connector-status" id="conn-mcp-status" aria-live="polite"></p>
+            <div class="conn-output-box" id="conn-mcp-tools-output" hidden></div>
+            <div class="conn-output-box" id="conn-local-servers-output" hidden></div>
+            <div class="mcp-builtin-pack">
+              <span class="mcp-pack-label">Built-in Zero-Trust Read-Only MCP Tools (6):</span>
+              <div class="mcp-tool-pills" id="conn-common-mcp-tools"></div>
+            </div>
+          </article>
         </div>
       </div>
     </div>

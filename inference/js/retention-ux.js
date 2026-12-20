@@ -220,7 +220,7 @@ export function buildMemorySystemBlock(memories = [], memoryEnabled = true) {
  * Always returns EXACTLY 3 plain-English follow-up chips:
  *   `[{ label, prompt, action }]` where `action` is `'send'` or `'arena'`.
  *
- * @param {{ userPrompt?: string, assistantText?: string }} [input]
+ * @param {{ userPrompt?: string, assistantText?: string, appArtifact?: { templateId?: string } | null }} [input]
  * @returns {Array<{ label: string, prompt: string, action: 'send' | 'arena' }>}
  */
 export function generateFollowUpSuggestions(input = {}) {
@@ -229,6 +229,50 @@ export function generateFollowUpSuggestions(input = {}) {
     typeof safeInput.userPrompt === 'string'
       ? stripNullsAndControls(safeInput.userPrompt).trim()
       : '';
+
+  if (safeInput.appArtifact) {
+    const templateId =
+      typeof safeInput.appArtifact === 'object' ? safeInput.appArtifact.templateId : '';
+    if (templateId === 'tic-tac-toe') {
+      return [
+        {
+          label: 'Switch to dark theme & move history',
+          prompt:
+            'Switch the Tic-Tac-Toe game to dark theme and add a live move history list.',
+          action: 'send',
+        },
+        {
+          label: 'Try a 4x4 board challenge',
+          prompt:
+            'Upgrade the Tic-Tac-Toe game to a 4x4 board challenge with resettable scores.',
+          action: 'send',
+        },
+        {
+          label: 'Compare with a second AI',
+          prompt: cleanUserPrompt || 'Build an interactive tic tac toe game',
+          action: 'arena',
+        },
+      ];
+    }
+    return [
+      {
+        label: 'Switch to dark theme',
+        prompt: 'Update this interactive app to a sleek dark theme.',
+        action: 'send',
+      },
+      {
+        label: 'Add a quick summary & reset',
+        prompt: 'Add a clear summary section and reset button to this interactive app.',
+        action: 'send',
+      },
+      {
+        label: 'Compare with a second AI',
+        prompt: cleanUserPrompt,
+        action: 'arena',
+      },
+    ];
+  }
+
   const cleanAssistantText =
     typeof safeInput.assistantText === 'string'
       ? stripNullsAndControls(safeInput.assistantText).trim()
