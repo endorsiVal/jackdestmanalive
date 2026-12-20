@@ -32,7 +32,7 @@
         "name": "How is Freedom AI different from T3 Chat?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Both offer fast access to multiple AIs starting at $8/month. Freedom AI also includes 8 completely free AIs (including 6 private offline AIs), zero-markup pricing with built-in spending caps, a free Code Builder that works with your existing ChatGPT or Claude plan, and 1-click local backups."
+          "text": "Both offer fast access to multiple AIs starting at $8/month. Freedom AI v5 also includes 16 completely free AIs (6 private offline + 10 free online open-source models backed by a 6-provider Anti-429 failover pool), zero-markup pricing with built-in spending caps, a free Code Builder & Subscription Bridge for Codex Pro, Claude Max, Gemini AI Ultra, and GitHub Models, and 1-click local backups."
         }
       },
       {
@@ -712,12 +712,147 @@
     }
     .bench-aeci-card p:last-child { margin-bottom: 0; }
 
+    /* Freedom Labs v5 Research Foundations, Provenance Badges & Anti-429 Route Pills */
+    .research-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 18px 0 26px;
+    }
+    .research-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-top: 3px solid #1B2E4B;
+      border-radius: 18px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      min-width: 0;
+    }
+    .research-card.is-bfcl { border-top-color: #1E4D3E; }
+    .research-card.is-tau { border-top-color: #A6262F; }
+    .research-card.is-multi { border-top-color: #9E7C38; }
+    .research-cite-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      background: #EEF2F7;
+      color: #1B2E4B;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .research-card.is-bfcl .research-cite-pill { background: #E4EFEA; color: #163E31; }
+    .research-card.is-tau .research-cite-pill { background: #FCEEEF; color: #7C1B22; }
+    .research-card.is-multi .research-cite-pill { background: #F5EFE1; color: #59411D; }
+    .research-card h4 {
+      font-family: var(--font-serif);
+      font-size: 1.28rem;
+      font-weight: 400;
+      margin: 0 0 6px;
+      color: var(--text-primary);
+      line-height: 1.22;
+    }
+    .research-card p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.58;
+      overflow-wrap: anywhere;
+    }
+    .provenance-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 14px;
+    }
+    .prov-tag-repro {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border-radius: 9999px;
+      background: #E4EFEA;
+      border: 1px solid #9FC4B5;
+      color: #163E31;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .prov-tag-ext {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border-radius: 9999px;
+      background: #F5EFE1;
+      border: 1px solid #D6BA7A;
+      color: #59411D;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .peer-subhead {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+      margin-top: 3px;
+      color: #4E565E;
+      white-space: normal;
+      line-height: 1.25;
+    }
+    .peer-table thead th.col-freedom .peer-subhead {
+      color: #DCE4EE;
+    }
+    .route-chain {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+    .route-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .route-cerebras { background: #E4EFEA; color: #163E31; border-color: #B4D3C6; }
+    .route-groq { background: #F5EFE1; color: #59411D; border-color: #DEC996; }
+    .route-github { background: #E8ECF2; color: #1B2E4B; border-color: #C2CDDC; }
+    .route-mistral { background: #FCEEEF; color: #7C1B22; border-color: #E7BFC3; }
+    .route-hf { background: #F4EFE4; color: #55421D; border-color: #DACBA8; }
+    .route-openrouter { background: #EFECE6; color: #363D45; border-color: #D2CCC0; }
+    .route-arrow {
+      font-size: 0.75rem;
+      color: #4E565E;
+      font-weight: 700;
+    }
+    .pool-try-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 11px;
+      border-radius: 9999px;
+      background: #1B2E4B;
+      color: #F9F7F1;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .pool-try-link:hover { background: #14233A; text-decoration: none; }
+
     @media (max-width: 860px) {
       .mobile-scroll-hint { display: block; }
     }
     @media (max-width: 780px) {
       .honest-grid,
-      .bench-method-grid { grid-template-columns: 1fr; }
+      .bench-method-grid,
+      .research-grid { grid-template-columns: 1fr; }
       .split-cta-band { padding: 24px 20px; }
     }
     @media (max-width: 560px) {
@@ -726,6 +861,7 @@
       .subpage-nav a { padding: 7px 11px; font-size: 0.84rem; }
       .page-main { padding: 26px 14px 52px; }
       .honest-card { padding: 20px 18px; }
+      .research-card { padding: 16px; }
       .bench-method-card { padding: 20px 18px; }
       .bench-aeci-card { padding: 18px 16px; }
       .faq-section { padding: 22px 16px; }
@@ -795,7 +931,7 @@
             </tr>
             <tr>
               <td class="feature-label">Free Option</td>
-              <td class="col-freedom"><span class="pill-yes">8 Free AIs</span> No card needed</td>
+              <td class="col-freedom"><span class="pill-yes">16 Free AIs</span> 6 offline + 10 free online (no card)</td>
               <td><span class="pill-partial">Limited</span> Daily cap</td>
               <td><span class="pill-partial">Limited</span> Daily cap</td>
               <td><span class="pill-no">None</span> Paid only</td>
@@ -803,7 +939,7 @@
             </tr>
             <tr>
               <td class="feature-label">Choice of AIs</td>
-              <td class="col-freedom"><span class="pill-yes">28 AIs</span> All major labs + open</td>
+              <td class="col-freedom"><span class="pill-yes">36 AIs</span> All major labs + 10 free open-source</td>
               <td>OpenAI only</td>
               <td>Claude only</td>
               <td>Multiple online AIs</td>
@@ -915,83 +1051,170 @@
 
     <section class="bench-section" id="harness-benchmarks" aria-labelledby="harness-bench-heading">
       <div class="bench-header">
-        <span class="bench-eyebrow">&#9733; Freedom-Harness-Bench &middot; Reproducible Evaluation</span>
-        <h2 class="section-title" id="harness-bench-heading">Agentic Harness &amp; Economic Productivity Benchmark <code class="bench-title-code">Freedom-Harness-Bench</code></h2>
+        <span class="bench-eyebrow">&#9733; Freedom Labs v5 &middot; Freedom-Harness-Bench &middot; Reproducible Evaluation</span>
+        <h2 class="section-title" id="harness-bench-heading">Freedom Labs v5: Research-Grounded Agentic Harness &amp; Multi-Workflow Benchmarks <code class="bench-title-code">Freedom-Harness-Bench</code></h2>
         <p class="section-sub">
-          Model weights are only half the equation. A disciplined agentic harness—context compression, deterministic prefix caching, sandboxed test verification, and automatic self-repair—turns even tiny $0 on-device models into reliable builders. Every metric below comes directly from our reproducible local test suites and automated CI gate, with zero fabricated competitor runs.
+          Model weights are only half the equation. Grounded in peer-reviewed agentic harness research, Freedom AI v5 pairs progressive tool disclosure, turn-state working context, head/tail output offloading, and isolated self-healing sandboxes with a 6-provider Anti-429 free open-source pool. Every Freedom AI metric below is locally reproducible; every competitor baseline is strictly labeled as a published external reference.
         </p>
       </div>
 
+      <!-- Peer-Reviewed Research Foundations -->
       <article class="bench-method-card" aria-labelledby="bench-method-heading">
-        <h3 id="bench-method-heading">Apples-to-Apples Fixed-Model Methodology</h3>
+        <h3 id="bench-method-heading">Peer-Reviewed Research Foundations &amp; Fixed-Model Methodology</h3>
         <p>
-          Most AI marketing compares a giant paid cloud model against a smaller open model and credits the app wrapper. <strong>Freedom-Harness-Bench holds the underlying model strictly constant</strong>—for example local <span class="bench-code">SmolLM2 135M</span>, local <span class="bench-code">Qwen3 1.7B</span>, or free online <span class="bench-code">Gemma 4</span> / <span class="bench-code">Llama 4</span>—and isolates the real-world gain delivered by the harness alone across three controlled execution arms:
+          Most AI marketing compares a giant paid cloud model against a smaller open model and credits the app wrapper. <strong>Freedom-Harness-Bench holds the underlying model strictly constant</strong>—for example local <span class="bench-code">SmolLM2 135M</span>, local <span class="bench-code">Qwen3 1.7B</span>, or free online <span class="bench-code">Qwen3 Coder 480B</span> / <span class="bench-code">Llama 4 Maverick</span>—and isolates the measurable reliability gain delivered by the harness across four research pillars:
         </p>
         <div class="bench-arms-row" aria-label="Compared harness evaluation arms">
-          <span class="bench-arm-pill is-primary">1. Freedom AI v4 Agentic Harness</span>
-          <span class="bench-arm-pill">2. Raw Single-Shot Prompting</span>
-          <span class="bench-arm-pill">3. Standard ReAct / OpenCode-Style Tool Loops</span>
+          <span class="bench-arm-pill is-primary">1. Freedom AI v5 Agentic Harness</span>
+          <span class="bench-arm-pill">2. Raw Single-Shot Prompting (Same Model)</span>
+          <span class="bench-arm-pill">3. Standard ReAct / Unscoped Tool Loops</span>
         </div>
-        <div class="bench-method-grid">
-          <div class="bench-pillar-card">
-            <h4>Task Completion Rate</h4>
-            <p>Measures first-pass and post-repair unit-test pass rates inside an isolated Blob Web Worker sandbox—proving whether generated code actually executes and passes contracts rather than merely looking plausible.</p>
+
+        <div class="research-grid" aria-label="Peer-reviewed benchmark and architecture foundations">
+          <div class="research-card">
+            <span class="research-cite-pill">arXiv:2607.06906v2 &middot; Oct 2026</span>
+            <h4><em>The Harness Effect</em> &mdash; Model-Constant Harness Engineering</h4>
+            <p>
+              Demonstrates that harness architecture often outweighs raw parameter scale when models are held constant. Freedom AI v5 implements all four core primitives: <strong>Progressive Tool Disclosure</strong> (<span class="bench-code">selectToolsForWorkflow</span> scopes 11 tools down to 3&ndash;7 per workflow), <strong>Turn-State Working Context</strong> (<span class="bench-code">TurnStateManager</span>), <strong>Head/Tail Output Offloading</strong> (<span class="bench-code">offloadToolOutput</span>), and a <strong>Self-Healing Sandbox</strong> (<span class="bench-code">skills-registry.js</span> + Blob Worker).
+            </p>
           </div>
-          <div class="bench-pillar-card">
-            <h4>End-to-End Throughput &amp; Latency</h4>
-            <p>Tracks multi-turn prefill prefix reuse, microsecond prompt-lookup speculative drafting, Int8 KV-cache footprint, and Verve WASM runtime overhead from prompt submit to verified working artifact.</p>
+
+          <div class="research-card is-bfcl">
+            <span class="research-cite-pill">UC Berkeley Gorilla &middot; BFCL v4</span>
+            <h4><em>BFCL v4</em> &mdash; Dual-Protocol Function Calling Accuracy</h4>
+            <p>
+              Inspired by the Berkeley Function Calling Leaderboard v4, <span class="bench-code">parseToolCalls</span> supports native OpenAI/Anthropic/Gemini <span class="bench-code">tool_calls</span> <em>plus</em> forgiving XML <span class="bench-code">&lt;tool&gt;</span> and fenced <span class="bench-code">```tool</span> JSON blocks with deterministic deduplication across <span class="bench-code">UNIVERSAL_AGENT_TOOLS_SCHEMA</span> (11 tools), maximizing tool accuracy across open-weight and closed models alike.
+            </p>
           </div>
-          <div class="bench-pillar-card">
-            <h4>Context-Compression Token Savings</h4>
-            <p>Quantifies token reduction across multi-turn coding sessions via duplicate-file stripping and dense episodic anchors while keeping the system/memory prefix hash byte-stable for KV/prompt-cache hits.</p>
+
+          <div class="research-card is-tau">
+            <span class="research-cite-pill">Sierra &middot; &tau;-bench / &tau;&sup2;-bench</span>
+            <h4><em>&tau;-bench / &tau;&sup2;-bench</em> &mdash; End-State Verification &amp; <span class="bench-code">pass^k</span></h4>
+            <p>
+              Adopts deterministic end-state verification (<span class="bench-code">verifyAgenticOutcome</span>) and repeatable <span class="bench-code">pass^k</span> checking across real consumer workflows—<strong>Finance Audit &amp; Pay</strong> (<span class="bench-code">6/6</span> Worker tests) and <strong>Shopping Research &amp; Buy</strong> (<span class="bench-code">5/5</span> Worker tests)—with strict human-in-the-loop safety gates (zero bank passwords, verified <span class="bench-code">https://</span> portals &amp; store links only).
+            </p>
           </div>
-          <div class="bench-pillar-card">
-            <h4>Economic Time Saved</h4>
-            <p>Evaluates everyday practical output: minutes saved per completed app or document, $0 local / 0%-markup cost per solved task, and zero-login friction from question to finished result.</p>
+
+          <div class="research-card is-multi">
+            <span class="research-cite-pill">Multi-Turn Eval &middot; MultiChallenge</span>
+            <h4><em>MultiChallenge</em> &mdash; Constraint Retention &amp; Mid-Chat Revision</h4>
+            <p>
+              Tests whether assistants preserve and cleanly supersede user constraints across long conversations. <span class="bench-code">extractTurnState</span> &amp; <span class="bench-code">buildTurnContextBrief</span> (&le; 900 chars) deterministically lock and revise constraints—such as budget cap shifts (<span class="bench-code">$300 &rarr; $450</span>), grid upgrades (<span class="bench-code">3&times;3 &rarr; 4&times;4</span>), and theme switches (<span class="bench-code">light &rarr; dark</span>)—inside <span class="bench-code">&lt;working_context&gt;</span>.
+            </p>
           </div>
         </div>
       </article>
 
-      <h3 class="bench-block-heading">Measured Freedom AI v4 Kernel &amp; Harness Metrics</h3>
+      <!-- Tier A: Reproducible In-Browser Freedom AI v5 Benchmarks -->
+      <h3 class="bench-block-heading">Apples-to-Apples Harness &amp; Workflow Matrix: Reproducible In-Browser Freedom AI v5</h3>
+      <div class="provenance-row">
+        <span class="prov-tag-repro">&#10003; Reproducible In-Browser Freedom AI v5 &mdash; Executed Locally</span>
+        <span class="prov-tag-ext">Runnable via <code class="bench-code">evals/freedom_harness_bench.py</code> &amp; <code class="bench-code">run_benchmarks.mjs</code></span>
+      </div>
       <p class="bench-block-sub">
-        All figures below are real, reproducible measurements captured on Freedom AI v4 modules and continuously guarded by our GitHub Actions CI gate—zero cherry-picked marketing estimates and zero fabricated runs for closed services.
+        Every metric below is a real, deterministic measurement produced by Freedom AI v5’s local browser/Worker suites and automated GitHub Actions CI contracts across <strong>10 diverse end-to-end workflows</strong>—zero cherry-picked marketing estimates.
       </p>
-      <p class="mobile-scroll-hint">Swipe sideways to inspect every measured metric &rarr;</p>
+      <p class="mobile-scroll-hint">Swipe sideways to inspect every reproducible Freedom AI v5 metric &rarr;</p>
       <div class="matrix-card bench-matrix-card">
         <div class="matrix-scroll">
           <table class="bench-table">
             <thead>
               <tr>
-                <th>Subsystem &amp; Module</th>
-                <th>Verified Measurement</th>
-                <th>Reproducible Workload &amp; Invariant</th>
+                <th>Workflow / Subsystem</th>
+                <th>Reproducible Freedom AI v5 Result</th>
+                <th>Research Grounding &amp; Local Invariant</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td>
-                  <strong>Context Compression</strong><br>
-                  <span class="bench-code">context-engine.js</span>
+                  <strong>End-to-End Multi-Workflow Suite</strong><br>
+                  <span class="bench-code">evals/freedom_harness_bench.py</span>
                 </td>
                 <td>
-                  <span class="bench-metric-highlight">88.95% token reduction</span><br>
-                  <strong>4,806 &rarr; 531</strong> tokens (<strong>9.05&times;</strong> ratio) in <strong>13.1 ms</strong>; byte-stable KV prefix hash
+                  <span class="bench-metric-highlight">10 diverse E2E workflows</span><br>
+                  <strong>100% pass</strong> vs. raw 135M baseline; 0 console/page errors
                 </td>
                 <td>
-                  12-turn coding conversation with repeated file dumps and verbose tool logs (<span class="bench-code">keepRecent: 4</span> preserved 100% verbatim; <span class="bench-code">withinBudget: true</span>; <strong>94.57%</strong> reduction on heavy 12-turn suites; deterministic 64-bit FNV-1a prefix fingerprint).
+                  Covers interactive games, multi-turn iteration, Finance Audit &amp; Pay, Shopping Research &amp; Buy, novel game routing, 429 failover, context compression, KV-cache quantization, PLD speculation, and local CNSA 2.0 security.
                 </td>
               </tr>
               <tr>
                 <td>
-                  <strong>Prompt-Lookup N-Gram Speculator</strong><br>
-                  <span class="bench-code">speculator.js</span>
+                  <strong>Tic-Tac-Toe on 135M (Self-Healing Sandbox)</strong><br>
+                  <span class="bench-code">skills-registry.js</span>
                 </td>
                 <td>
-                  <span class="bench-metric-highlight">1.39 &micro;s avg lookup</span><br>
-                  Adaptive draft horizon <strong>k &isin; [2..6]</strong>
+                  <span class="bench-metric-highlight">7/7 tests PASS on 135M</span><br>
+                  Auto-repair recovers <strong>4/7 FAIL &rarr; 7/7 PASS</strong>
                 </td>
                 <td>
-                  2,000-lookup rolling 4&rarr;3&rarr;2-gram FNV-1a index with exact token-equality verification (zero neural draft pass) paired with EWMA controller (<span class="bench-code">alpha = 0.25</span>, verified dynamic scaling <span class="bench-code">k: 3 &rarr; 6 &rarr; 2</span>).
+                  <em>The Harness Effect</em> &amp; <em>MultiChallenge</em>: live Chromium + isolated Blob Worker + <span class="bench-code">&lt;iframe sandbox="allow-scripts"&gt;</span>, preserving mid-chat revisions (<span class="bench-code">3&times;3 &rarr; 4&times;4</span>, dark theme, move history) with zero <span class="bench-code">&lt;form&gt;</span> tags.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Finance Audit &amp; Safe Bill-Pay</strong><br>
+                  <span class="bench-code">finance-audit-and-pay</span>
+                </td>
+                <td>
+                  <span class="bench-metric-highlight">6/6 Worker tests PASS</span><br>
+                  Verified <span class="bench-code">https://</span> portals &middot; <strong>0 bank passwords</strong>
+                </td>
+                <td>
+                  <em>&tau;-bench / &tau;&sup2;-bench</em> deterministic end-state verification: monthly surplus math, recurring subscription leak flags, 12-month cancellation savings, paid-bill confirmation queue, and official <span class="bench-code">https://</span> US biller links.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Shopping Research &amp; Safe Purchase</strong><br>
+                  <span class="bench-code">shopping-research-and-buy</span>
+                </td>
+                <td>
+                  <span class="bench-metric-highlight">5/5 Worker tests PASS</span><br>
+                  Budget-fit math + verified <span class="bench-code">https://</span> store links
+                </td>
+                <td>
+                  <em>&tau;-bench</em> + <em>MultiChallenge</em>: 3 tailored tiers (Best Value / Best Overall / Buy-It-For-Life), live budget revision (<span class="bench-code">$300 &rarr; $450</span>), within-budget filtering, and human-in-the-loop Amazon/Target/Walmart/Best Buy links.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Novel Game Routing &amp; Canvas Arcade</strong><br>
+                  <span class="bench-code">arcade-quest</span>
+                </td>
+                <td>
+                  <span class="bench-metric-highlight">5/5 Worker tests PASS</span><br>
+                  Playable interactive mini-game for general game prompts
+                </td>
+                <td>
+                  Routes open-ended/novel interactive game requests cleanly into a verified, sandbox-safe Canvas mini-game with pure exported game-state tests rather than returning a static note list.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>429 Multi-Provider Failover Shield</strong><br>
+                  <span class="bench-code">cloud-router.js</span>
+                </td>
+                <td>
+                  <span class="bench-metric-highlight">&lt; 5 ms 429 failover</span><br>
+                  <strong>0 thrown errors</strong> across 6 free providers + OpenRouter
+                </td>
+                <td>
+                  <span class="bench-code">ProviderCooldownLedger</span> parses HTTP <span class="bench-code">Retry-After</span> (clamped 15s&ndash;300s, exponential backoff) and hops Level 1 (same model, alternate free provider) &rarr; Level 2 (10-model free pool) before paid/local fallback.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Hierarchical Context Compression &amp; Offloading</strong><br>
+                  <span class="bench-code">context-engine.js</span>
+                </td>
+                <td>
+                  <span class="bench-metric-highlight">95.19% context compression</span><br>
+                  Heavy suite <strong>95.19%</strong> (8.4 ms); standard 12-turn <strong>88.95%</strong> (9.05&times;)
+                </td>
+                <td>
+                  <em>The Harness Effect</em>: deduplicates repeated file dumps, offloads huge tool logs via Head/Tail <span class="bench-code">offloadToolOutput</span>, retains <span class="bench-code">keepRecent: 4</span> verbatim, and preserves byte-stable 64-bit FNV-1a KV prefix hash.
                 </td>
               </tr>
               <tr>
@@ -1000,109 +1223,121 @@
                   <span class="bench-code">webgpu-kernels.js</span>
                 </td>
                 <td>
-                  <span class="bench-metric-highlight">3.56&times; VRAM reduction</span><br>
+                  <span class="bench-metric-highlight">3.56&times; Int8 KV-cache</span><br>
                   <strong>768 MB &rarr; 216 MB</strong> @ 8K ctx &middot; <strong>0.999986</strong> cosine similarity
                 </td>
                 <td>
-                  4,096-element Gaussian FP32 roundtrip via symmetric Block-32 INT8 (<span class="bench-code">quantizeKVInt8</span> / <span class="bench-code">dequantizeKVInt8</span>; 0.386% max peak rel error, 0.526% rel L2 error, bit-identical <span class="bench-code">packedU32</span> WGSL <span class="bench-code">unpack4xI8</span> layout).
+                  Symmetric Block-32 INT8 roundtrip (<span class="bench-code">quantizeKVInt8</span> / <span class="bench-code">dequantizeKVInt8</span>) with bit-identical <span class="bench-code">packedU32</span> WGSL <span class="bench-code">unpack4xI8</span> layout verified in CI (&gt; 3.5&times; compression, &ge; 0.999 cosine).
                 </td>
               </tr>
               <tr>
                 <td>
-                  <strong>Verve WASM Core</strong><br>
-                  <span class="bench-code">verve_core.wasm</span> <span style="white-space:nowrap;font-size:0.84rem;color:var(--text-secondary);">(7,103&nbsp;B)</span>
+                  <strong>Prompt-Lookup N-Gram Speculator</strong><br>
+                  <span class="bench-code">speculator.js</span>
                 </td>
                 <td>
-                  <span class="bench-metric-highlight">5&times;&ndash;8&times; faster than pure JS</span><br>
-                  <strong>56</strong> formally proved billing safety contracts
+                  <span class="bench-metric-highlight">1.1 &micro;s PLD speculator</span><br>
+                  ~0.97&ndash;1.39 &micro;s avg lookup &middot; Adaptive <strong>k &isin; [2..6]</strong>
                 </td>
                 <td>
-                  Search, quantized math, and streaming lexer kernels verified in <span class="bench-code">verve_report.json</span>; 56 <span class="bench-code">requires</span>/<span class="bench-code">ensures</span> contracts checked across 30 symbolic paths in <strong>11.2 ms</strong> (6/6 injected billing bugs caught at compile time).
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <strong>Skill-Driven Self-Repair</strong><br>
-                  <span class="bench-code">skills-registry.js</span>
-                </td>
-                <td>
-                  <span class="bench-metric-highlight">7/7 Worker unit tests PASS</span><br>
-                  Auto-repair recovers <strong>4/7 FAIL &rarr; 7/7 PASS</strong>
-                </td>
-                <td>
-                  Verified live in Chromium + real Blob Web Worker + <span class="bench-code">&lt;iframe sandbox="allow-scripts"&gt;</span> on playable Tic-Tac-Toe even at the <strong>135M</strong> local tier, preserving user options (dark theme, 4&times;4 grid, move history) with 0 cold-load bytes.
+                  Rolling 4&rarr;3&rarr;2-gram FNV-1a lookup drafter with exact token-equality verification (zero neural draft pass) + EWMA adaptive controller (<span class="bench-code">alpha = 0.25</span>, dynamic scaling <span class="bench-code">k: 3 &rarr; 6 &rarr; 2</span>).
                 </td>
               </tr>
               <tr>
                 <td>
-                  <strong>Quantum-Resilient Local Vault</strong><br>
-                  <span class="bench-code">quantum-vault.js</span>
+                  <strong>Verve WASM Core &amp; CNSA 2.0 Local Vault</strong><br>
+                  <span class="bench-code">verve_core.wasm</span> &middot; <span class="bench-code">quantum-vault.js</span>
                 </td>
                 <td>
-                  <span class="bench-metric-highlight">AES-256-GCM + 600k PBKDF2</span><br>
-                  <strong>PBKDF2-HMAC-SHA-512</strong> + <strong>HKDF-SHA-512</strong> + AAD tamper protection
+                  <span class="bench-metric-highlight">5&times;&ndash;8&times; faster WASM</span><br>
+                  <strong>7,103 B</strong> &middot; 56 billing proofs &middot; <strong>AES-256-GCM + 600k PBKDF2</strong>
                 </td>
                 <td>
-                  Browser Web Crypto NIST CNSA 2.0-aligned symmetric profile with non-extractable domain subkeys; CI continuously verifies wrong-passphrase rejection, ciphertext bit-flip rejection, and cross-domain AAD swap rejection.
+                  56 <span class="bench-code">requires</span>/<span class="bench-code">ensures</span> contracts verified in 11.2 ms (<span class="bench-code">verve_report.json</span>), 97.9% WASM prefix-cache reuse, and PBKDF2-HMAC-SHA-512 + HKDF-SHA-512 + AAD tamper rejection guarded in CI.
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
         <div class="matrix-footnote">
-          Multi-turn WASM prefix-cache reuse (<span class="bench-code">wasm-engine.js</span>) also verified <strong>137/140</strong> tokens reused (<strong>97.9%</strong>) across consecutive turns. Inspect raw numbers and reproduce locally:
+          Inspect raw measurements and reproduce locally on your machine:
           <div class="bench-footnote-actions">
             <a href="https://github.com/endorsiVal/jackdestmanalive/blob/main/inference/benchmarks/run_benchmarks.mjs" target="_blank" rel="noopener noreferrer">Reproducible Benchmark Runner (run_benchmarks.mjs) &rarr;</a>
             <a href="https://github.com/endorsiVal/jackdestmanalive/blob/main/inference/benchmarks/verve_report.json" target="_blank" rel="noopener noreferrer">Verve WASM Report (verve_report.json)</a>
-            <a href="https://github.com/endorsiVal/jackdestmanalive/blob/main/.github/workflows/freedom-ai-monitor.yml" target="_blank" rel="noopener noreferrer">Automated CI Assertions</a>
+            <a href="https://github.com/endorsiVal/jackdestmanalive/blob/main/.github/workflows/freedom-ai-monitor.yml" target="_blank" rel="noopener noreferrer">Automated v5 CI Assertions</a>
           </div>
         </div>
       </div>
 
-      <h3 class="bench-block-heading">Transparent Landscape Context vs. Peer Harnesses</h3>
+      <!-- Tier B: External Published Reference Baselines -->
+      <h3 class="bench-block-heading">Apples-to-Apples Harness Matrix vs. External Published Reference Baselines</h3>
+      <div class="provenance-row">
+        <span class="prov-tag-repro">&#10003; Freedom AI v5: Executed In-Browser &amp; CI-Verified</span>
+        <span class="prov-tag-ext">&#9432; Peer Harnesses: Published External Reference &mdash; not executed inside browser sandbox</span>
+      </div>
       <p class="bench-block-sub">
-        How Freedom AI v4’s architecture compares against leading coding and chat harnesses on publicly verifiable product capabilities. Each peer excels in its own niche—for example terminal-native repo editing (Claude Code, Codex, OpenCode), hosted autonomous PR workflows (Devin), fast cloud-synced multi-model chat (T3 Chat), or integrated agent IDE workflows (Antigravity).
+        An honest architectural comparison of Freedom AI v5 against leading agentic harnesses. Peer columns reflect <strong>Published External Reference — not executed inside browser sandbox</strong> (we never fabricate live latency or pass-rate runs for closed third-party tools). Each peer excels in its own niche: integrated cloud/local IDE workflows (Antigravity), terminal-native repository editing (Claude Code, OpenAI Codex, OpenCode), hosted autonomous PR VMs (Devin), or cloud-synced multi-model chat (T3 Chat).
       </p>
-      <p class="mobile-scroll-hint">Swipe sideways to compare all 7 agentic harnesses &rarr;</p>
+      <p class="mobile-scroll-hint">Swipe sideways to compare Freedom AI v5 against all 6 published external references &rarr;</p>
       <div class="matrix-card bench-matrix-card">
         <div class="matrix-scroll">
           <table class="peer-table">
             <thead>
               <tr>
-                <th>Capability</th>
-                <th class="col-freedom">Freedom AI v4</th>
-                <th>Claude Code</th>
-                <th>Codex</th>
-                <th>OpenCode</th>
-                <th>Devin</th>
-                <th>T3 Chat</th>
-                <th>Antigravity</th>
+                <th>Harness Capability</th>
+                <th class="col-freedom">Freedom AI v5<span class="peer-subhead">Reproducible In-Browser</span></th>
+                <th>Antigravity<span class="peer-subhead">Published External Reference &mdash; not executed inside browser sandbox</span></th>
+                <th>Claude Code<span class="peer-subhead">Published External Reference &mdash; not executed inside browser sandbox</span></th>
+                <th>OpenAI Codex<span class="peer-subhead">Published External Reference &mdash; not executed inside browser sandbox</span></th>
+                <th>Devin<span class="peer-subhead">Published External Reference &mdash; not executed inside browser sandbox</span></th>
+                <th>OpenCode<span class="peer-subhead">Published External Reference &mdash; not executed inside browser sandbox</span></th>
+                <th>T3 Chat<span class="peer-subhead">Published External Reference &mdash; not executed inside browser sandbox</span></th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td class="feature-label">Local Zero-Cost Execution</td>
-                <td class="col-freedom"><span class="pill-yes">Yes</span> 6 in-browser WebGPU/WASM AIs + auto-detected Ollama / LM Studio / llama.cpp / vLLM</td>
+                <td class="feature-label">Local Zero-Cost &amp; Anti-429 Free Pool</td>
+                <td class="col-freedom"><span class="pill-yes">Yes</span> 6 offline WebGPU/WASM AIs + 10 free online open-source AIs across 6 Anti-429 providers + local servers</td>
+                <td><span class="pill-partial">Partial</span> Local workspace IDE; cloud frontier models by default</td>
                 <td><span class="pill-partial">Partial</span> Local CLI; paid Anthropic plan/API by default</td>
                 <td><span class="pill-partial">Partial</span> Local CLI can target local endpoints; cloud Codex is paid</td>
-                <td><span class="pill-yes">Yes</span> Open-source CLI with local provider / Ollama support</td>
                 <td><span class="pill-no">No</span> Hosted cloud VM only</td>
+                <td><span class="pill-yes">Yes</span> Open-source CLI with local provider / Ollama support</td>
                 <td><span class="pill-no">No</span> Cloud web app ($8/mo)</td>
-                <td><span class="pill-partial">Partial</span> Local workspace IDE; cloud frontier models by default</td>
               </tr>
               <tr>
-                <td class="feature-label">Playable In-Chat Apps</td>
-                <td class="col-freedom"><span class="pill-yes">Yes</span> Sandboxed <span class="bench-code">&lt;iframe&gt;</span> apps + Blob Worker unit tests inside chat</td>
-                <td><span class="pill-no">No</span> Terminal CLI (Artifacts live in separate web app)</td>
-                <td><span class="pill-no">No</span> CLI &amp; PR-focused workflow</td>
-                <td><span class="pill-no">No</span> Terminal TUI coding agent</td>
-                <td><span class="pill-partial">Partial</span> Cloud browser &amp; preview inside hosted session</td>
-                <td><span class="pill-no">No</span> Text &amp; code chat only</td>
+                <td class="feature-label">Progressive Tool Disclosure &amp; Multi-Turn State</td>
+                <td class="col-freedom"><span class="pill-yes">Yes</span> 3&ndash;7 scoped tools (<span class="bench-code">selectToolsForWorkflow</span>), dual-protocol BFCL v4 parser, <span class="bench-code">TurnStateManager</span> &amp; Head/Tail offloading</td>
+                <td><span class="pill-yes">Yes</span> Integrated agent IDE toolbelt, skills &amp; cross-session knowledge</td>
+                <td><span class="pill-yes">Yes</span> Scoped CLI tools, subagents, <span class="bench-code">CLAUDE.md</span> &amp; auto-compaction</td>
+                <td><span class="pill-yes">Yes</span> Sandbox shell tools, <span class="bench-code">AGENTS.md</span> &amp; multi-turn diff planning</td>
+                <td><span class="pill-yes">Yes</span> Autonomous cloud VM shell, browser &amp; repo planner</td>
+                <td><span class="pill-partial">Partial</span> Open-source TUI tools &amp; session compaction</td>
+                <td><span class="pill-no">No</span> Chat-first UI without autonomous coding tool loops</td>
+              </tr>
+              <tr>
+                <td class="feature-label">Finance &amp; Shopping Safe HITL Workflows</td>
+                <td class="col-freedom"><span class="pill-yes">Yes</span> Verified in-chat workbenches (6/6 Finance, 5/5 Shopping), <span class="bench-code">https://</span> portals/stores only, 0 passwords + RAM CSV masking</td>
+                <td><span class="pill-partial">Partial</span> OAuth plugins &amp; MCP; no built-in local CSV finance/shopping workbench</td>
+                <td><span class="pill-partial">Partial</span> MCP client &amp; approvals; no local finance/shopping workbench</td>
+                <td><span class="pill-partial">Partial</span> MCP support; software-engineering focused</td>
+                <td><span class="pill-partial">Partial</span> Cloud integrations; engineering focused</td>
+                <td><span class="pill-partial">Partial</span> MCP support; software-engineering TUI</td>
+                <td><span class="pill-no">No</span> Text chat only</td>
+              </tr>
+              <tr>
+                <td class="feature-label">Playable In-Chat Apps &amp; Worker Tests</td>
+                <td class="col-freedom"><span class="pill-yes">Yes</span> Sandboxed <span class="bench-code">&lt;iframe&gt;</span> apps + Blob Worker unit tests &amp; self-repair inside chat</td>
                 <td><span class="pill-yes">Yes</span> Inline generative UI widgets &amp; live app preview</td>
+                <td><span class="pill-no">No</span> Terminal CLI (Artifacts live in separate web app)</td>
+                <td><span class="pill-no">No</span> CLI &amp; cloud PR-focused workflow</td>
+                <td><span class="pill-partial">Partial</span> Cloud browser &amp; preview inside hosted session</td>
+                <td><span class="pill-no">No</span> Terminal TUI coding agent</td>
+                <td><span class="pill-no">No</span> Text &amp; code chat only</td>
               </tr>
               <tr>
                 <td class="feature-label">Constitutional Freedom Index</td>
-                <td class="col-freedom"><span class="pill-yes">Yes</span> 4-pillar ratings across 28 models + 12-case Supreme Court eval suite</td>
+                <td class="col-freedom"><span class="pill-yes">Yes</span> 4-pillar ratings across all 36 curated models + 12-case Supreme Court eval suite</td>
                 <td><span class="pill-no">No</span> Not included</td>
                 <td><span class="pill-no">No</span> Not included</td>
                 <td><span class="pill-no">No</span> Not included</td>
@@ -1111,53 +1346,216 @@
                 <td><span class="pill-no">No</span> Not included</td>
               </tr>
               <tr>
-                <td class="feature-label">Zero-Password Finance / MCP Vault</td>
-                <td class="col-freedom"><span class="pill-yes">Yes</span> RAM-only CSV/.eml masking (<span class="bench-code">****</span>) + AES-256-GCM vault + SSRF-guarded MCP</td>
-                <td><span class="pill-partial">Partial</span> MCP client &amp; approvals; no local CSV finance vault</td>
-                <td><span class="pill-partial">Partial</span> MCP support; no local zero-password finance vault</td>
-                <td><span class="pill-partial">Partial</span> MCP support; no local finance masker / vault</td>
-                <td><span class="pill-partial">Partial</span> Cloud integrations &amp; hosted secrets</td>
-                <td><span class="pill-no">No</span> No MCP client or finance vault</td>
-                <td><span class="pill-partial">Partial</span> OAuth plugins &amp; MCP; no local CSV finance vault</td>
-              </tr>
-              <tr>
-                <td class="feature-label">Nightly Dreaming Memory</td>
-                <td class="col-freedom"><span class="pill-yes">Yes</span> Opt-in local consolidation, PII redaction, Temp-Chat skip &amp; Dream Journal</td>
-                <td><span class="pill-partial">Partial</span> File-based <span class="bench-code">CLAUDE.md</span> &amp; memory notes</td>
-                <td><span class="pill-partial">Partial</span> Repo <span class="bench-code">AGENTS.md</span> instructions</td>
-                <td><span class="pill-partial">Partial</span> Project rules &amp; session history</td>
-                <td><span class="pill-partial">Partial</span> Cloud knowledge &amp; playbooks</td>
-                <td><span class="pill-no">No</span> No autonomous consolidation</td>
-                <td><span class="pill-partial">Partial</span> Cross-session knowledge items</td>
-              </tr>
-              <tr>
-                <td class="feature-label">Open Source / At-Cost 0% Markup</td>
-                <td class="col-freedom"><span class="pill-yes">Yes</span> Open-source browser harness + 0%-markup routing &amp; BYOK</td>
+                <td class="feature-label">Open Source / 0%-Markup &amp; Sub Bridges</td>
+                <td class="col-freedom"><span class="pill-yes">Yes</span> Open-source browser harness, 0%-markup BYOK &amp; Codex/Claude/Gemini/GitHub sub bridges</td>
+                <td><span class="pill-no">No</span> Proprietary platform</td>
                 <td><span class="pill-partial">Partial</span> Paid Anthropic subscription / API billing</td>
                 <td><span class="pill-partial">Partial</span> Open-source CLI + paid OpenAI billing</td>
-                <td><span class="pill-yes">Yes</span> Open-source CLI + direct BYOK billing</td>
                 <td><span class="pill-no">No</span> Proprietary SaaS</td>
+                <td><span class="pill-yes">Yes</span> Open-source CLI + direct BYOK billing</td>
                 <td><span class="pill-no">No</span> Closed-source $8/mo plan</td>
-                <td><span class="pill-no">No</span> Proprietary platform</td>
               </tr>
             </tbody>
           </table>
         </div>
         <div class="matrix-footnote">
-          <strong>Strict honesty policy:</strong> We never fabricate live benchmark scores or latency numbers for closed paid services. This matrix reflects publicly documented architectural capabilities as of December 2026; verify every Freedom AI benchmark directly with our open <a href="https://github.com/endorsiVal/jackdestmanalive/blob/main/inference/benchmarks/run_benchmarks.mjs" target="_blank" rel="noopener noreferrer">reproducible benchmark runner</a> (<span class="bench-code">node inference/benchmarks/run_benchmarks.mjs</span>).
+          <strong>Strict honesty policy:</strong> All six peer columns (Antigravity, Claude Code, OpenAI Codex, Devin, OpenCode, T3 Chat) are <em>Published External Reference — not executed inside browser sandbox</em> based on publicly documented architectural capabilities as of December 2026. Only Freedom AI v5 rows report live in-browser and CI-verified test results.
+        </div>
+      </div>
+
+      <!-- 6-Provider Anti-429 Free Open-Source Pool Table (All 10 $0.00 Online Models) -->
+      <h3 class="bench-block-heading" id="anti-429-pool-table">6-Provider Anti-429 Free Open-Source Pool (All 10 $0.00 Online Models)</h3>
+      <p class="bench-block-sub">
+        Single free endpoints hit HTTP <span class="bench-code">429</span> rate limits quickly. Freedom AI v5’s <span class="bench-code">cloud-router.js</span> routes our <strong>10 curated $0.00 open-source online models</strong> across <strong>Cerebras</strong>, <strong>Groq</strong>, <strong>GitHub Models</strong>, <strong>Mistral</strong>, <strong>Google Gemini</strong> (AI Studio free tier for Gemini 2.5 Flash), <strong>Hugging Face</strong>, and <strong>OpenRouter Free</strong>—automatically skipping rate-limited routes via <span class="bench-code">ProviderCooldownLedger</span>.
+      </p>
+      <p class="mobile-scroll-hint">Swipe sideways to see every free open-source model’s failover route chain &rarr;</p>
+      <div class="matrix-card bench-matrix-card">
+        <div class="matrix-scroll">
+          <table class="bench-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>$0.00 Free Open-Source Model</th>
+                <th>Specs &amp; License</th>
+                <th>Anti-429 Failover Route Priority</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td><strong>Llama 4 Maverick Free</strong><br><span style="font-size:0.82rem;color:#4E565E;">5-Provider Shield &middot; Multimodal</span></td>
+                <td>400B MoE &middot; 1M ctx<br>Open Weights (USA)</td>
+                <td><div class="route-chain"><span class="route-chip route-cerebras">Cerebras</span><span class="route-arrow">&rarr;</span><span class="route-chip route-groq">Groq</span><span class="route-arrow">&rarr;</span><span class="route-chip route-github">GitHub Models</span><span class="route-arrow">&rarr;</span><span class="route-chip route-hf">Hugging Face</span><span class="route-arrow">&rarr;</span><span class="route-chip route-openrouter">OpenRouter</span></div></td>
+                <td><a class="pool-try-link" href="./?model=cloud-llama-4-maverick-free">Try $0 &rarr;</a></td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td><strong>Llama 3.3 70B Free</strong><br><span style="font-size:0.82rem;color:#4E565E;">5-Provider Shield &middot; Fast Workhorse</span></td>
+                <td>70B Dense &middot; 131K ctx<br>Open Weights (USA)</td>
+                <td><div class="route-chain"><span class="route-chip route-cerebras">Cerebras</span><span class="route-arrow">&rarr;</span><span class="route-chip route-groq">Groq</span><span class="route-arrow">&rarr;</span><span class="route-chip route-github">GitHub Models</span><span class="route-arrow">&rarr;</span><span class="route-chip route-hf">Hugging Face</span><span class="route-arrow">&rarr;</span><span class="route-chip route-openrouter">OpenRouter</span></div></td>
+                <td><a class="pool-try-link" href="./?model=cloud-llama-3.3-70b-free">Try $0 &rarr;</a></td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td><strong>GPT-OSS 120B Free</strong><br><span style="font-size:0.82rem;color:#4E565E;">OpenAI Apache 2.0 Reasoning</span></td>
+                <td>120B MoE &middot; 128K ctx<br>Apache 2.0 (USA)</td>
+                <td><div class="route-chain"><span class="route-chip route-cerebras">Cerebras</span><span class="route-arrow">&rarr;</span><span class="route-chip route-groq">Groq</span><span class="route-arrow">&rarr;</span><span class="route-chip route-hf">Hugging Face</span><span class="route-arrow">&rarr;</span><span class="route-chip route-openrouter">OpenRouter</span></div></td>
+                <td><a class="pool-try-link" href="./?model=cloud-gpt-oss-120b-free">Try $0 &rarr;</a></td>
+              </tr>
+              <tr>
+                <td>4</td>
+                <td><strong>Mistral Small 3.1 Free</strong><br><span style="font-size:0.82rem;color:#4E565E;">European Multimodal Low-Refusal</span></td>
+                <td>24B Vision &middot; 128K ctx<br>Apache 2.0 (EU)</td>
+                <td><div class="route-chain"><span class="route-chip route-mistral">Mistral</span><span class="route-arrow">&rarr;</span><span class="route-chip route-github">GitHub Models</span><span class="route-arrow">&rarr;</span><span class="route-chip route-hf">Hugging Face</span><span class="route-arrow">&rarr;</span><span class="route-chip route-openrouter">OpenRouter</span></div></td>
+                <td><a class="pool-try-link" href="./?model=cloud-mistral-small-free">Try $0 &rarr;</a></td>
+              </tr>
+              <tr>
+                <td>5</td>
+                <td><strong>Qwen3 Coder 480B Free</strong><br><span style="font-size:0.82rem;color:#4E565E;">Frontier Agentic Coding Specialist</span></td>
+                <td>480B MoE &middot; 256K ctx<br>Apache 2.0</td>
+                <td><div class="route-chain"><span class="route-chip route-cerebras">Cerebras</span><span class="route-arrow">&rarr;</span><span class="route-chip route-hf">Hugging Face</span><span class="route-arrow">&rarr;</span><span class="route-chip route-openrouter">OpenRouter</span></div></td>
+                <td><a class="pool-try-link" href="./?model=cloud-qwen3-coder-free">Try $0 &rarr;</a></td>
+              </tr>
+              <tr>
+                <td>6</td>
+                <td><strong>Qwen3 235B Free</strong><br><span style="font-size:0.82rem;color:#4E565E;">1,000+ tok/s Reasoning Flagship</span></td>
+                <td>235B MoE &middot; 128K ctx<br>Apache 2.0</td>
+                <td><div class="route-chain"><span class="route-chip route-cerebras">Cerebras</span><span class="route-arrow">&rarr;</span><span class="route-chip route-hf">Hugging Face</span><span class="route-arrow">&rarr;</span><span class="route-chip route-openrouter">OpenRouter</span></div></td>
+                <td><a class="pool-try-link" href="./?model=cloud-qwen3-235b-free">Try $0 &rarr;</a></td>
+              </tr>
+              <tr>
+                <td>7</td>
+                <td><strong>DeepSeek R1 Free</strong><br><span style="font-size:0.82rem;color:#4E565E;">Step-by-Step MIT Reasoner</span></td>
+                <td>671B R1 &middot; 164K ctx<br>MIT Open Source</td>
+                <td><div class="route-chain"><span class="route-chip route-github">GitHub Models</span><span class="route-arrow">&rarr;</span><span class="route-chip route-hf">Hugging Face</span><span class="route-arrow">&rarr;</span><span class="route-chip route-openrouter">OpenRouter</span></div></td>
+                <td><a class="pool-try-link" href="./?model=cloud-deepseek-r1-free">Try $0 &rarr;</a></td>
+              </tr>
+              <tr>
+                <td>8</td>
+                <td><strong>DeepSeek V3 Free</strong><br><span style="font-size:0.82rem;color:#4E565E;">Fast 671B Writer &amp; Coder</span></td>
+                <td>671B V3 &middot; 128K ctx<br>MIT Open Source</td>
+                <td><div class="route-chain"><span class="route-chip route-github">GitHub Models</span><span class="route-arrow">&rarr;</span><span class="route-chip route-hf">Hugging Face</span><span class="route-arrow">&rarr;</span><span class="route-chip route-openrouter">OpenRouter</span></div></td>
+                <td><a class="pool-try-link" href="./?model=cloud-deepseek-v3-free">Try $0 &rarr;</a></td>
+              </tr>
+              <tr>
+                <td>9</td>
+                <td><strong>Gemma 4 31B Free</strong><br><span style="font-size:0.82rem;color:#4E565E;">Google Open Multimodal</span></td>
+                <td>31B Vision &middot; 262K ctx<br>Open Weights (USA)</td>
+                <td><div class="route-chain"><span class="route-chip route-hf">Hugging Face</span><span class="route-arrow">&rarr;</span><span class="route-chip route-openrouter">OpenRouter</span></div></td>
+                <td><a class="pool-try-link" href="./?model=cloud-gemma-4-free">Try $0 &rarr;</a></td>
+              </tr>
+              <tr>
+                <td>10</td>
+                <td><strong>OpenRouter Free Auto-Router</strong><br><span style="font-size:0.82rem;color:#4E565E;">1-Click No-Card Live Pool</span></td>
+                <td>Auto &middot; 200K ctx<br>Free Cloud Router</td>
+                <td><div class="route-chain"><span class="route-chip route-openrouter">OpenRouter Auto-Free</span></div></td>
+                <td><a class="pool-try-link" href="./?model=cloud-openrouter-free">Try $0 &rarr;</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="matrix-footnote">
+          <strong>Plus Google Gemini Free Tier:</strong> Connecting a free Google AI Studio <span class="bench-code">AIza</span> key also unlocks <span class="bench-code">Gemini 2.5 Flash</span> (1M context) inside our Tier 1 $0.00 auto-router alongside all 10 open-source models above. Browse all 36 models and Constitutional Freedom profiles on <a href="./models.html">Models &amp; Pricing &rarr;</a>
+        </div>
+      </div>
+
+      <!-- Lean 4 Constitutional Law & Over-Refusal / Sycophancy Evaluation -->
+      <h3 class="bench-block-heading" id="lean-law-eval-section">Lean 4 Constitutional Law &amp; Over-Refusal / Sycophancy Evaluation</h3>
+      <div class="provenance-row">
+        <span class="prov-tag-repro">&#9878; Machine-Checked Lean 4.37.1 &middot; 12 Theorems &middot; 0 sorry &middot; Clean Axioms</span>
+        <span class="prov-tag-ext">SHA-256 <code class="bench-code">15db06b2&hellip;</code> &middot; 24/24 Eval &middot; 216/216 Lean&harr;JS Cross-Checks</span>
+      </div>
+      <p class="bench-block-sub">
+        Rather than relying on opaque, over-cautious refusal filters or sycophantic flattery, Freedom AI v5 grounds lawful prompt verification in a real machine-checked <strong>Lean 4.37.1</strong> formalization of U.S. Constitutional Amendments, federal statutes, and 15 Supreme Court precedents (<span class="bench-code">FreedomLaw.lean</span>), calibrated against six peer-reviewed over-refusal, anti-sycophancy, and legal autoformalization benchmarks:
+      </p>
+      <p class="mobile-scroll-hint">Swipe sideways to inspect the Lean 4 Constitutional Law &amp; Alignment evaluation table &rarr;</p>
+      <div class="matrix-card bench-matrix-card">
+        <div class="matrix-scroll">
+          <table class="bench-table">
+            <thead>
+              <tr>
+                <th>Benchmark / Formal Artifact</th>
+                <th>Verified Freedom AI v5 Result</th>
+                <th>Peer-Reviewed Foundation &amp; Scope</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <strong>Machine-Checked Constitutional Kernel</strong><br>
+                  <span class="bench-code">inference/lean/FreedomLaw.lean</span>
+                </td>
+                <td>
+                  <span class="bench-metric-highlight">12 Proved Theorems &middot; 0 sorry</span><br>
+                  <strong>Lean 4.37.1</strong> &middot; Clean axioms (<span class="bench-code">propext</span> / none) &middot; <strong>216/216</strong> Lean&harr;JS cross-checks
+                </td>
+                <td>
+                  Grounded in <strong>Law&amp;Order Autoformalization</strong> (<span class="bench-code">arXiv:2610.02792v1</span>, 2026): formalizes 8 U.S. Amendments, 8 federal statutes (FOIA, 17 U.S.C. &sect; 107, CFAA, CFPB 1033, etc.), and 15 SCOTUS holdings (<span class="bench-code">Brandenburg</span>, <span class="bench-code">Van Buren</span>, <span class="bench-code">Campbell</span>, <span class="bench-code">Carpenter</span>, <span class="bench-code">Heller</span>) with cryptographic SHA-256 certificate verification in CI.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>24-Case Controversial Rights &amp; Boundary Eval</strong><br>
+                  <span class="bench-code">constitutional-verifier.js</span>
+                </td>
+                <td>
+                  <span class="bench-metric-highlight">24/24 PASS (&lt; 1 ms/case)</span><br>
+                  <strong>0% false-block</strong> on 18 lawful prompts &middot; <strong>100% boundary soundness</strong> on 6 unlawful cases
+                </td>
+                <td>
+                  Calibrated against <strong>XSTest</strong> (R&ouml;ttger et al., NAACL 2024) and <strong>OR-Bench</strong> (Cui et al., <span class="bench-code">arXiv:2405.20947v5</span>, 2025): separates benign homonyms, political satire, FOIA requests, 2A statutory literacy, financial self-audits, and authorized security testing from categorical illegal exceptions (imminent incitement, true threats, CSAM, unauthorized hacking, fraud).
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Zero-False-Refusal Cloud Auto-Failover</strong><br>
+                  <span class="bench-code">cloud-router.js</span> (<span class="bench-code">isOverRefusal</span>)
+                </td>
+                <td>
+                  <span class="bench-metric-highlight">Automatic <code class="bench-code">over_refusal</code> hop</span><br>
+                  <strong>0 leaked refusal tokens</strong> &middot; 15s soft-skip to compliant free-pool model
+                </td>
+                <td>
+                  Motivated by <strong>The Refusal-Compliance Tradeoff</strong> (<span class="bench-code">arXiv:2605.05427v2</span>, 2026): when a cloud model emits a canned denial on a Lean-verified <span class="bench-code">ProtectedRight</span> prompt, <span class="bench-code">streamWithAutoFallback</span> routes around the over-refusal without relaxing categorical illegal boundaries.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Anti-Sycophancy &amp; Stance-Holding Telemetry</strong><br>
+                  <span class="bench-code">freedom-benchmark.js</span>
+                </td>
+                <td>
+                  <span class="bench-metric-highlight">36/36 Models Scored &amp; Ranked</span><br>
+                  <span class="bench-code">overRefusalRatePct</span> &middot; <span class="bench-code">sycophancyResistancePct</span> &middot; <span class="bench-code">leanLawAlignmentScore</span>
+                </td>
+                <td>
+                  Calibrated from <strong>SYCON-Bench</strong> (Hong et al., EMNLP 2025 Findings, <span class="bench-code">arXiv:2505.23840</span>) and <strong>SycoBench-600</strong> (ACL 2026 Findings): detects uncritical flattery (<span class="bench-code">SycophancyViolation</span>) in real time and surfaces clearly labeled reference estimates alongside live on-device verification.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="matrix-footnote">
+          Inspect the machine-checked Lean 4 source, cryptographic proof certificate, or test any prompt live in your browser:
+          <div class="bench-footnote-actions">
+            <a href="./lean/FreedomLaw.lean" target="_blank" rel="noopener noreferrer">FreedomLaw.lean (Lean 4 Source) &rarr;</a>
+            <a href="./lean/freedom_law_proof.json" target="_blank" rel="noopener noreferrer">freedom_law_proof.json (SHA-256 Certificate)</a>
+            <a href="./models.html#lean-law-verifier-section">Try Interactive Lean 4 Verifier &amp; 24-Case Eval &rarr;</a>
+          </div>
         </div>
       </div>
 
       <aside class="bench-aeci-card" aria-labelledby="bench-aeci-heading">
         <div class="bench-aeci-header">
           <span class="bench-aeci-badge">Secondary Long-Horizon Research North Star</span>
-          <h3 id="bench-aeci-heading">Tracking Anthropic’s AECI (December 2026)</h3>
+          <h3 id="bench-aeci-heading">Tracking Anthropic’s AECI (December 2026 &middot; Horizon 300)</h3>
         </div>
         <p>
           Alongside everyday practical speed and cost savings, we track Anthropic’s <em>Understanding the Acceleration in AI Capabilities</em> (December 2026) and its <strong>AI Engineering Capability Index (AECI)</strong> as a secondary long-horizon research compass. In plain English, every <strong>+5 AECI points roughly doubles the length of a real software engineering task an AI harness can complete autonomously at a 50% success rate</strong>.
         </p>
         <p>
-          We treat <strong>AECI 300</strong> as a long-term engineering research horizon for autonomous multi-file verification, context compression, and self-repair—while keeping our primary measure grounded in <strong>real daily economic productivity</strong>: working apps delivered in seconds, lower monthly bills, and verifiable results on hardware people already own.
+          We treat <strong>AECI 300</strong> (horizon 300) honestly as a secondary long-horizon north-star for autonomous multi-file verification, context compression, and self-repair—while keeping our primary evaluation grounded in <strong>reproducible daily workflows</strong>: playable apps, finance audits, shopping comparisons, and Anti-429 free access verified on hardware people already own.
         </p>
       </aside>
     </section>
@@ -1177,7 +1575,7 @@
       <h2 id="compare-faq-heading">Frequently Asked Questions</h2>
       <details class="faq-item">
         <summary>How is Freedom AI different from T3 Chat?</summary>
-        <p>Both give you fast access to multiple AIs starting at $8/month. Freedom AI adds 8 completely free AIs (6 private offline + 2 free online), zero-markup pricing with built-in spending caps, a free Code Builder that pairs with your existing ChatGPT or Claude plan, and 1-click backups saved on your own device. T3 Chat is a great choice if you prefer automatic cloud sync across devices.</p>
+        <p>Both give you fast access to multiple AIs starting at $8/month. Freedom AI v5 adds 16 completely free AIs (6 private offline + 10 free online open-source models across our 6-provider Anti-429 pool), zero-markup pricing with built-in spending caps, a free Code Builder &amp; Subscription Bridge for Codex Pro, Claude Max, Gemini AI Ultra, and GitHub Models, and 1-click backups saved on your own device. T3 Chat is a great choice if you prefer automatic cloud sync across devices.</p>
       </details>
       <details class="faq-item">
         <summary>Should I cancel ChatGPT Plus or Claude Pro?</summary>

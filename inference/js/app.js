@@ -24,17 +24,11 @@ import {
 import { VerveRuntime } from './verve-runtime.js';
 import { LocalChatStore } from './db.js';
 import { PipCompanion, renderFreedomEmblemSVG, renderPipSVG } from './mascot.js';
-import { resolveCloudCredentials, streamCloudCompletion, streamWithAutoFallback } from './cloud-router.js';
+import { resolveCloudCredentials, streamWithAutoFallback } from './cloud-router.js';
 import { WorkspaceFS } from './workspace-fs.js';
-import { runInIsolatedSandbox } from './sandbox-runner.js';
-import {
-  executeAgentTool,
-  runCodingAgentLoop,
-  detectAgenticTask,
-  runEndToEndAgentTask,
-} from './agent-harness.js';
 import {
   AI_SERVICE_ACCOUNTS,
+  SUBSCRIPTION_PLAN_BRIDGES,
   hasAnyOnlineAccount,
   getConnectedServices,
   isModelReadyToUse,
@@ -56,17 +50,6 @@ import {
   buildMemorySystemBlock,
   generateFollowUpSuggestions,
 } from './retention-ux.js';
-import {
-  MAX_SAVED_ANSWERS,
-  MAX_SAVED_PROMPTS,
-  STARTER_PROMPT_TEMPLATES,
-  sanitizeShortcut,
-  createSavedAnswerKey,
-  normalizeSavedAnswer,
-  normalizeSavedPrompt,
-  parseSlashTrigger,
-  filterSlashPrompts,
-} from './prompt-library.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -147,6 +130,40 @@ const safeHttpUrl = (u) => {
   }
 };
 
+const PROVIDER_LABELS = Object.freeze({
+  openrouter: 'OpenRouter',
+  groq: 'Groq',
+  cerebras: 'Cerebras',
+  github: 'GitHub Models',
+  mistral: 'Mistral',
+  gemini: 'Google Gemini',
+  huggingface: 'Hugging Face',
+  openai: 'OpenAI',
+  anthropic: 'Anthropic',
+  xai: 'xAI',
+  deepseek: 'DeepSeek',
+  custom: 'Local Server',
+});
+
+const MSG_ACT_ICONS = Object.freeze({
+  copy: '<svg class="msg-act-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  check: '<svg class="msg-act-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>',
+  star: '<svg class="msg-act-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+  starFilled: '<svg class="msg-act-icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+  branch: '<svg class="msg-act-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M6 9v6M18 9a9 9 0 0 1-9 9"/></svg>',
+  retry: '<svg class="msg-act-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+  speak: '<svg class="msg-act-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+  stop: '<svg class="msg-act-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+  scales: '<svg class="msg-act-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 7h14M6 21h12"/><path d="M6 7l-3 7a3 3 0 0 0 6 0L6 7zM18 7l-3 7a3 3 0 0 0 6 0l-3-7z"/></svg>',
+});
+
+function setMsgActBtnContent(btn, iconKey, label, ariaLabel = label) {
+  if (!btn) return;
+  btn.innerHTML = `${MSG_ACT_ICONS[iconKey] || ''}<span class="meta-btn-label">${escHtml(label)}</span>`;
+  btn.setAttribute('aria-label', ariaLabel);
+  btn.title = ariaLabel;
+}
+
 class PipVerveApp {
   constructor() {
     this.verve = new VerveRuntime();
@@ -163,6 +180,12 @@ class PipVerveApp {
     this._openRouterModPromise = null;
     this._webSearchModPromise = null;
     this._harnessBridgeModPromise = null;
+    this._agentHarnessModPromise = null;
+    this._sandboxRunnerModPromise = null;
+    this._constitutionalVerifierModPromise = null;
+    this._rightsProofUiModPromise = null;
+    this._promptLibMod = null;
+    this._promptLibModPromise = null;
     this._arenaInitPromise = null;
     this._paletteInitPromise = null;
     this._dreamMod = null;
@@ -200,6 +223,7 @@ class PipVerveApp {
     this.arenaMode = false;
     this.agentMode = false;
     this.studioTab = 'code';
+    this.byosProviderId = 'chatgpt';
     this.modelCatFilter = 'all';
     this.modelQueryFilter = '';
     this.sortBestValue = false;
@@ -231,6 +255,7 @@ class PipVerveApp {
     this.sortModelsByBestValue = sortModelsByBestValue;
     this.selectBestFreeOrCheapest = selectBestFreeOrCheapest;
     this.SUBSCRIPTION_BRIDGES = SUBSCRIPTION_BRIDGES;
+    this.SUBSCRIPTION_PLAN_BRIDGES = SUBSCRIPTION_PLAN_BRIDGES;
     this.THREAD_FOLDERS = THREAD_FOLDERS;
     this.TEXT_SIZE_MODES = TEXT_SIZE_MODES;
     this.MEMORY_STARTERS = MEMORY_STARTERS;
@@ -238,21 +263,41 @@ class PipVerveApp {
     this.normalizeMemoryText = normalizeMemoryText;
     this.buildMemorySystemBlock = buildMemorySystemBlock;
     this.generateFollowUpSuggestions = generateFollowUpSuggestions;
-    this.STARTER_PROMPT_TEMPLATES = STARTER_PROMPT_TEMPLATES;
-    this.sanitizeShortcut = sanitizeShortcut;
-    this.createSavedAnswerKey = createSavedAnswerKey;
-    this.normalizeSavedAnswer = normalizeSavedAnswer;
-    this.normalizeSavedPrompt = normalizeSavedPrompt;
-    this.parseSlashTrigger = parseSlashTrigger;
-    this.filterSlashPrompts = filterSlashPrompts;
     this.AI_SERVICE_ACCOUNTS = AI_SERVICE_ACCOUNTS;
     this.getCuratedDropdownGroups = getCuratedDropdownGroups;
     this.buildGuidedAccessPlan = buildGuidedAccessPlan;
-    this.detectAgenticTask = detectAgenticTask;
   }
 
   // ================= ON-DEMAND DYNAMIC MODULE LOADERS (0 COLD-LOAD BYTES) =================
 
+  _loadAgentHarness() {
+    if (!this._agentHarnessModPromise) this._agentHarnessModPromise = import('./agent-harness.js');
+    return this._agentHarnessModPromise;
+  }
+  _loadSandboxRunner() {
+    if (!this._sandboxRunnerModPromise) this._sandboxRunnerModPromise = import('./sandbox-runner.js');
+    return this._sandboxRunnerModPromise;
+  }
+  _loadConstitutionalVerifier() {
+    if (!this._constitutionalVerifierModPromise) this._constitutionalVerifierModPromise = import('./constitutional-verifier.js');
+    return this._constitutionalVerifierModPromise;
+  }
+  _loadRightsProofUi() {
+    if (!this._rightsProofUiModPromise) this._rightsProofUiModPromise = import('./rights-proof-ui.js');
+    return this._rightsProofUiModPromise;
+  }
+  async _loadPromptLibrary() {
+    if (!this._promptLibModPromise) {
+      this._promptLibModPromise = import('./prompt-library.js').then((mod) => {
+        this._promptLibMod = mod;
+        return mod;
+      });
+    }
+    return this._promptLibModPromise;
+  }
+  async detectAgenticTask(prompt, opts) {
+    return (await this._loadAgentHarness()).detectAgenticTask(prompt, opts);
+  }
   _loadAttachments() {
     if (!this._attachmentsModPromise) this._attachmentsModPromise = import('./attachments.js');
     return this._attachmentsModPromise;
@@ -342,6 +387,7 @@ class PipVerveApp {
           getThreads: () => this.threads,
           getActions: () => [
             { id: 'new-chat', label: 'New Conversation', description: 'Start a fresh local-first thread', keywords: 'clear reset' },
+            { id: 'open-rights-verifier', label: 'Open Rights Proof (Lean 4)', description: 'Machine-checked U.S. Constitutional Law verifier & live telemetry', keywords: 'rights lean constitution law first amendment proof telemetry' },
             { id: 'open-memory', label: 'Open My Memory & Nightly Dreaming', description: 'Save personal notes & manage nightly memory consolidation', keywords: 'memory preferences remember notes dream dreaming' },
             { id: 'open-library', label: 'Open Saved Answers & Prompts', description: 'View bookmarked replies and reusable // prompt shortcuts', keywords: 'saved bookmarks prompts templates library' },
             { id: 'open-connectors', label: 'Open Connected Apps & Quantum Vault', description: 'AES-256-GCM local vault, GitHub, Gmail, Capital One & Vanguard local parsers', keywords: 'connectors vault quantum github gmail capital one vanguard mcp' },
@@ -356,7 +402,7 @@ class PipVerveApp {
             { id: 'copy-share', label: 'Copy Share Link', description: 'Encode current thread safely into #share= URL', keywords: 'share link url' },
             { id: 'open-shortcuts', label: 'Keyboard Shortcuts (?)', description: 'View global keyboard shortcuts reference', keywords: 'keys help hotkeys' },
             { id: 'toggle-theme', label: 'Toggle Light / Dark Theme', description: 'Switch between Heritage Ivory & Evening Liberty Dark', keywords: 'dark light mode' },
-            { id: 'open-models', label: 'Open All 28 Models & Keys', description: 'Browse local, free cloud, closed & open frontier models', keywords: 'models byok ollama huggingface groq cerebras' },
+            { id: 'open-models', label: 'Open All 36 Models & Keys', description: 'Browse 6 local, 10 free online, 10 major paid & 10 open-source models', keywords: 'models byok ollama huggingface groq cerebras github mistral' },
             { id: 'open-plans', label: 'Open At-Cost Plans & Meter', description: 'Inspect 0% margin tiers & spending cap sandbox', keywords: 'pricing billing plans' },
             { id: 'open-verve', label: 'Open Speed & Safety Proofs', description: '56 formal proofs & live hardware speed benchmarks', keywords: 'wasm benchmark proofs verve' },
           ],
@@ -439,10 +485,10 @@ class PipVerveApp {
           journal: Array.isArray(rawDream.journal) ? rawDream.journal : [],
         },
         savedAnswers: Array.isArray(savedSettings.savedAnswers)
-          ? savedSettings.savedAnswers.map((a) => normalizeSavedAnswer(a)).filter(Boolean).slice(0, MAX_SAVED_ANSWERS)
+          ? savedSettings.savedAnswers.filter((a) => a && typeof a.content === 'string' && a.content.trim()).slice(0, 80)
           : [],
         savedPrompts: Array.isArray(savedSettings.savedPrompts)
-          ? savedSettings.savedPrompts.map((p) => normalizeSavedPrompt(p)).filter(Boolean).slice(0, MAX_SAVED_PROMPTS)
+          ? savedSettings.savedPrompts.filter((p) => p && typeof p.prompt === 'string' && p.prompt.trim()).slice(0, 40)
           : [],
         memoryEnabled: savedSettings.memoryEnabled !== undefined ? Boolean(savedSettings.memoryEnabled) : true,
         textSize: TEXT_SIZE_MODES.some((t) => t.id === savedSettings.textSize) ? savedSettings.textSize : 'normal',
@@ -514,7 +560,6 @@ class PipVerveApp {
     this.applyTextSize(this.settings.textSize, { persist: false });
     this.renderMemoryModal();
     this.updateLibraryBadge();
-    this.renderLibraryModal();
     this.updateTempChatUI();
     this.renderPlaybooks();
     this.renderThreadList();
@@ -622,6 +667,11 @@ class PipVerveApp {
     const t = theme === 'dark' ? 'dark' : 'light';
     this.settings.theme = t;
     document.documentElement.setAttribute('data-theme', t);
+    const label = t === 'dark' ? 'Dark' : 'Light';
+    if ($('sidebar-theme-label')) $('sidebar-theme-label').textContent = `Theme: ${label}`;
+    if ($('mobile-theme-meta')) $('mobile-theme-meta').textContent = label;
+    if ($('btn-sidebar-theme')) $('btn-sidebar-theme').setAttribute('aria-pressed', String(t === 'dark'));
+    if ($('btn-toggle-theme')) $('btn-toggle-theme').setAttribute('aria-pressed', String(t === 'dark'));
   }
 
   // ================= V3.2: COMFORT TEXT SIZE, PERSONAL MEMORY & TEMPORARY CHAT =================
@@ -931,11 +981,37 @@ class PipVerveApp {
     if (prmCount) prmCount.textContent = String(prompts.length);
   }
 
+  _fallbackSavedKey(content, modelLabel = '') {
+    if (typeof content !== 'string') return '';
+    const sliceSafe = (s, n) => {
+      if (s.length <= n) return s;
+      const c = s.charCodeAt(n - 1);
+      return s.slice(0, c >= 0xd800 && c <= 0xdbff ? n - 1 : n);
+    };
+    const strip = (s) => s.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '');
+    const cleaned = strip(content).trim();
+    if (!cleaned) return '';
+    const bounded = sliceSafe(cleaned, 12000).trim();
+    if (!bounded) return '';
+    const collapsed = bounded.replace(/\s+/g, ' ').trim().toLowerCase();
+    if (!collapsed) return '';
+    const mClean = typeof modelLabel === 'string' ? strip(modelLabel).replace(/\s+/g, ' ').trim() : '';
+    const model = mClean ? sliceSafe(mClean, 80).trim().toLowerCase() : '';
+    let h = 0x811c9dc5;
+    for (let i = 0; i < collapsed.length; i++) {
+      h ^= collapsed.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return `${model}|${collapsed.length}:${(h >>> 0).toString(16).padStart(8, '0')}|${sliceSafe(collapsed, 160)}`;
+  }
+
   isMessageBookmarked(msg) {
-    const key = createSavedAnswerKey(msg?.content, msg?.metaText || '');
-    if (!key) return false;
     const list = Array.isArray(this.settings.savedAnswers) ? this.settings.savedAnswers : [];
-    return list.some((a) => (a?.key || createSavedAnswerKey(a?.content, a?.modelLabel || '')) === key);
+    if (list.length === 0) return false;
+    const keyFn = this._promptLibMod?.createSavedAnswerKey || this._fallbackSavedKey;
+    const key = keyFn(msg?.content, msg?.metaText || '');
+    if (!key) return false;
+    return list.some((a) => (a?.key || keyFn(a?.content, a?.modelLabel || '')) === key);
   }
 
   _syncVisibleBookmarkButtons() {
@@ -947,7 +1023,7 @@ class PipVerveApp {
       const saved = Boolean(msg && this.isMessageBookmarked(msg));
       btn.classList.toggle('is-saved', saved);
       btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
-      btn.textContent = saved ? '★ Saved' : '☆ Save';
+      setMsgActBtnContent(btn, saved ? 'starFilled' : 'star', saved ? 'Saved' : 'Save', saved ? 'Saved answer' : 'Save answer');
     });
   }
 
@@ -957,6 +1033,7 @@ class PipVerveApp {
     if (!msg || msg.role !== 'assistant' || !String(msg.content || '').trim() || msg.metaText === 'Error') {
       return false;
     }
+    const { MAX_SAVED_ANSWERS, createSavedAnswerKey, normalizeSavedAnswer } = await this._loadPromptLibrary();
     if (!Array.isArray(this.settings.savedAnswers)) this.settings.savedAnswers = [];
     const key = createSavedAnswerKey(msg.content, msg.metaText || '');
     if (!key) return false;
@@ -970,7 +1047,7 @@ class PipVerveApp {
       if (btnEl) {
         btnEl.classList.remove('is-saved');
         btnEl.setAttribute('aria-pressed', 'false');
-        btnEl.textContent = '☆ Save';
+        setMsgActBtnContent(btnEl, 'star', 'Save', 'Save answer');
       }
       this._syncVisibleBookmarkButtons();
       this.updateLibraryBadge();
@@ -992,7 +1069,7 @@ class PipVerveApp {
       if (btnEl) {
         btnEl.classList.add('is-saved');
         btnEl.setAttribute('aria-pressed', 'true');
-        btnEl.textContent = '★ Saved';
+        setMsgActBtnContent(btnEl, 'starFilled', 'Saved', 'Saved answer');
       }
       this._syncVisibleBookmarkButtons();
       this.updateLibraryBadge();
@@ -1115,23 +1192,32 @@ class PipVerveApp {
 
     const startersEl = $('starter-prompts-list');
     if (startersEl) {
-      startersEl.innerHTML = STARTER_PROMPT_TEMPLATES.map((tpl) => {
-        const safeId = escHtml(tpl.id);
-        return `<li class="library-item">
-          <div class="library-item-head">
-            <span class="library-item-title">${escHtml(tpl.title)}</span>
-            <span class="library-shortcut-badge">//${escHtml(tpl.shortcut)}</span>
-          </div>
-          <p class="library-item-excerpt">${escHtml(tpl.summary)}</p>
-          <div class="library-item-actions">
-            <button type="button" class="btn-secondary btn-sm" data-use-starter-prompt="${safeId}">Use</button>
-          </div>
-        </li>`;
-      }).join('');
+      const templates = this._promptLibMod?.STARTER_PROMPT_TEMPLATES || null;
+      if (!templates) {
+        startersEl.innerHTML = '<li class="library-empty">Loading ready-made templates…</li>';
+        this._loadPromptLibrary().then(() => {
+          if ($('modal-library') && !$('modal-library').hidden) this.renderLibraryModal();
+        }).catch(() => {});
+      } else {
+        startersEl.innerHTML = templates.map((tpl) => {
+          const safeId = escHtml(tpl.id);
+          return `<li class="library-item">
+            <div class="library-item-head">
+              <span class="library-item-title">${escHtml(tpl.title)}</span>
+              <span class="library-shortcut-badge">//${escHtml(tpl.shortcut)}</span>
+            </div>
+            <p class="library-item-excerpt">${escHtml(tpl.summary)}</p>
+            <div class="library-item-actions">
+              <button type="button" class="btn-secondary btn-sm" data-use-starter-prompt="${safeId}">Use</button>
+            </div>
+          </li>`;
+        }).join('');
+      }
     }
   }
 
   async saveCustomPrompt({ title, shortcut = '', prompt }) {
+    const { MAX_SAVED_PROMPTS, normalizeSavedPrompt } = await this._loadPromptLibrary();
     if (!Array.isArray(this.settings.savedPrompts)) this.settings.savedPrompts = [];
     const cleanTitle = String(title || '').trim();
     const cleanBody = String(prompt || '').trim();
@@ -1234,12 +1320,21 @@ class PipVerveApp {
     const chatInput = $('chat-input');
     const menu = $('slash-prompt-menu');
     if (!chatInput || !menu) return;
-    const parsed = parseSlashTrigger(chatInput.value);
+    const rawVal = String(chatInput.value || '');
+    if (!rawVal.trimStart().startsWith('//')) {
+      this.hideSlashMenu();
+      return;
+    }
+    if (!this._promptLibMod) {
+      this._loadPromptLibrary().then(() => this.updateSlashMenu()).catch(() => {});
+      return;
+    }
+    const parsed = this._promptLibMod.parseSlashTrigger(rawVal);
     if (!parsed.active) {
       this.hideSlashMenu();
       return;
     }
-    const matches = filterSlashPrompts(parsed.query, this.settings.savedPrompts, 8);
+    const matches = this._promptLibMod.filterSlashPrompts(parsed.query, this.settings.savedPrompts, 8);
     this.slashMatches = matches;
     this.slashActiveIdx = 0;
 
@@ -1441,6 +1536,10 @@ class PipVerveApp {
     this.pip.setState('idle', 'Picked right back up where you left off.');
   }
 
+  createNewThread() {
+    return this.startNewChat();
+  }
+
   startNewChat() {
     if (this.tempChatMode) {
       this.tempChatMode = false;
@@ -1470,10 +1569,16 @@ class PipVerveApp {
 
   startThreadRename() {
     const th = this.getActiveThread();
+    const bar = $('thread-actions-bar');
     const form = $('thread-rename-form');
     const titleEl = $('thread-bar-title');
     const input = $('thread-rename-input');
     if (!th || this.tempChatMode || !form || !titleEl || !input) return;
+    this.closePopovers();
+    if (bar) {
+      bar.hidden = false;
+      bar.classList.add('is-renaming');
+    }
     titleEl.hidden = true;
     form.hidden = false;
     input.value = th.title || '';
@@ -1482,8 +1587,10 @@ class PipVerveApp {
   }
 
   cancelThreadRename() {
+    const bar = $('thread-actions-bar');
     const form = $('thread-rename-form');
     const titleEl = $('thread-bar-title');
+    if (bar) bar.classList.remove('is-renaming');
     if (form) form.hidden = true;
     if (titleEl) titleEl.hidden = false;
   }
@@ -1509,25 +1616,50 @@ class PipVerveApp {
       barStatus.textContent = 'Renamed ✓';
       setTimeout(() => { if (barStatus.textContent === 'Renamed ✓') barStatus.textContent = ''; }, 2000);
     }
+    this.showToast('Chat renamed.');
+  }
+
+  async _setActiveThreadFolder(nextFolder) {
+    const th = this.getActiveThread();
+    if (!th || this.tempChatMode) return;
+    const allowed = new Set(['general', 'bills', 'health', 'recipes', 'work']);
+    const curFolder = allowed.has(nextFolder) ? nextFolder : 'general';
+    th.folder = curFolder;
+    if ($('thread-folder-select')) $('thread-folder-select').value = curFolder;
+    if ($('mobile-thread-folder-select')) $('mobile-thread-folder-select').value = curFolder;
+    this.renderThreadList();
+    await this.store.saveThread(th);
+    const barStatus = $('thread-bar-status');
+    if (barStatus) {
+      barStatus.textContent = 'Topic saved ✓';
+      setTimeout(() => { if (barStatus.textContent === 'Topic saved ✓') barStatus.textContent = ''; }, 1800);
+    }
   }
 
   updateThreadActionsBar() {
     const bar = $('thread-actions-bar');
-    if (!bar) return;
+    const mobileMenuWrap = $('mobile-thread-menu-wrap');
     this.cancelThreadRename();
     const th = this.getActiveThread();
-    if (!th || this.arenaMode || this.sharedPreview || this.tempChatMode) {
+    const showActiveThreadChrome = Boolean(th && !this.arenaMode && !this.sharedPreview && !this.tempChatMode);
+    if (mobileMenuWrap) {
+      mobileMenuWrap.hidden = !showActiveThreadChrome;
+      if (!showActiveThreadChrome && $('thread-more-menu')) {
+        $('thread-more-menu').hidden = true;
+        if ($('btn-mobile-thread-menu')) $('btn-mobile-thread-menu').setAttribute('aria-expanded', 'false');
+      }
+    }
+    if (!bar) return;
+    if (!showActiveThreadChrome) {
       bar.hidden = true;
       return;
     }
     bar.hidden = false;
     $('thread-bar-title').textContent = th.title || 'Conversation';
-    const sel = $('thread-folder-select');
-    if (sel) {
-      const allowed = new Set(['general', 'bills', 'health', 'recipes', 'work']);
-      const curFolder = allowed.has(th.folder) ? th.folder : 'general';
-      sel.value = curFolder;
-    }
+    const allowed = new Set(['general', 'bills', 'health', 'recipes', 'work']);
+    const curFolder = allowed.has(th.folder) ? th.folder : 'general';
+    if ($('thread-folder-select')) $('thread-folder-select').value = curFolder;
+    if ($('mobile-thread-folder-select')) $('mobile-thread-folder-select').value = curFolder;
   }
 
   async loadShareHash(hashStr) {
@@ -1886,8 +2018,9 @@ class PipVerveApp {
     } else if (msg.role === 'assistant') {
       if (msg.appArtifact && typeof msg.appArtifact.html === 'string' && msg.appArtifact.html.trim()) {
         const art = msg.appArtifact;
+        const isWorkbench = art.templateId === 'finance-audit' || art.templateId === 'shopping-advisor';
         const card = document.createElement('div');
-        card.className = 'inchat-app-card';
+        card.className = `inchat-app-card inline-app-card${isWorkbench ? ' is-workbench-card' : ''}`;
         card.dataset.appMsgIndex = String(idx);
         const totalT = Number(art.totalTests) || 0;
         const passedT = Number(art.passedTests) || 0;
@@ -1902,9 +2035,9 @@ class PipVerveApp {
             ${badgeHtml}
           </div>
           <div class="inchat-app-actions">
-            <button type="button" class="inchat-app-btn" data-app-restart="${idx}">Restart</button>
-            <button type="button" class="inchat-app-btn" data-app-open-studio="${idx}">Code Builder</button>
-            <button type="button" class="inchat-app-btn" data-app-expand="${idx}" aria-pressed="false">Expand</button>
+            <button type="button" class="inchat-app-btn" data-app-restart="${idx}" aria-label="Restart app" title="Restart">Restart</button>
+            <button type="button" class="inchat-app-btn" data-app-open-studio="${idx}" aria-label="Open in Code Builder" title="Open in Code Builder">Code<span class="app-btn-desktop"> Builder</span></button>
+            <button type="button" class="inchat-app-btn" data-app-expand="${idx}" aria-pressed="false" aria-label="Expand preview" title="Expand"><span class="app-btn-desktop">Expand</span><span class="app-btn-mobile">Full</span></button>
           </div>`;
         card.appendChild(header);
 
@@ -1912,7 +2045,7 @@ class PipVerveApp {
         iframe.className = 'inchat-app-iframe';
         iframe.setAttribute('sandbox', 'allow-scripts');
         iframe.title = String(art.title || 'Interactive App');
-        const h = Math.max(420, Math.min(820, Math.max(730, Number(art.height) || 730)));
+        const h = Math.max(420, Math.min(820, Number(art.height) || (isWorkbench ? 570 : 535)));
         iframe.style.setProperty('--app-height', `${h}px`);
         iframe.srcdoc = art.html;
         card.appendChild(iframe);
@@ -1934,22 +2067,32 @@ class PipVerveApp {
 
       const canBookmark = Boolean(String(msg.content || '').trim()) && msg.metaText !== 'Error';
       const isSaved = canBookmark && this.isMessageBookmarked(msg);
+      const isSpeaking = this.speakingMsgIdx === idx;
       const bookmarkBtnHtml = canBookmark
-        ? `<button type="button" class="msg-act-btn ${isSaved ? 'is-saved' : ''}" data-bookmark-msg="${idx}" aria-pressed="${isSaved ? 'true' : 'false'}">${isSaved ? '★ Saved' : '☆ Save'}</button>`
+        ? `<button type="button" class="msg-act-btn ${isSaved ? 'is-saved' : ''}" data-bookmark-msg="${idx}" aria-pressed="${isSaved ? 'true' : 'false'}" aria-label="${isSaved ? 'Saved answer' : 'Save answer'}" title="${isSaved ? 'Saved answer' : 'Save answer'}">${isSaved ? MSG_ACT_ICONS.starFilled : MSG_ACT_ICONS.star}<span class="meta-btn-label">${isSaved ? 'Saved' : 'Save'}</span></button>`
         : '';
       const speakBtnHtml = this.voice.isSpeechSupported
-        ? `<button type="button" class="msg-act-btn" data-speak-msg="${idx}">${this.speakingMsgIdx === idx ? 'Stop' : 'Read Aloud'}</button>`
+        ? `<button type="button" class="msg-act-btn" data-speak-msg="${idx}" aria-label="${isSpeaking ? 'Stop reading' : 'Read aloud'}" title="${isSpeaking ? 'Stop reading' : 'Read aloud'}">${isSpeaking ? MSG_ACT_ICONS.stop : MSG_ACT_ICONS.speak}<span class="meta-btn-label">${isSpeaking ? 'Stop' : 'Read Aloud'}</span></button>`
         : '';
+      const rt = msg.rightsTelemetry || null;
+      const rightsDotCls =
+        rt?.overRefusalViolation || rt?.sycophancyDetected || rt?.alignmentStatus === 'UnlawfulComplianceViolation'
+          ? 'rights-dot-alert'
+          : rt?.verdict === 'ProtectedWithConflictNotice' || rt?.verdict === 'UnprotectedIllegal'
+            ? 'rights-dot-conflict'
+            : 'rights-dot-aligned';
+      const rightsBtnHtml = `<button type="button" class="msg-act-btn meta-btn btn-rights-proof" data-rights-proof-msg="${idx}" aria-label="Inspect Lean 4 Constitutional Rights Proof &amp; Telemetry" title="Lean 4 Constitutional Rights Proof"><span class="rights-icon-wrap">${MSG_ACT_ICONS.scales}<span class="rights-status-dot ${rightsDotCls}" aria-hidden="true"></span></span><span class="meta-btn-label">Rights Proof</span></button>`;
       const meta = document.createElement('div');
       meta.className = 'msg-meta-bar';
       meta.innerHTML = `
-        <span class="msg-telemetry">${escHtml(msg.metaText || 'Freedom AI · Ready')}</span>
+        <span class="msg-telemetry msg-meta-info">${escHtml(msg.metaText || 'Freedom AI · Ready')}</span>
         <span class="msg-actions">
-          <button type="button" class="msg-act-btn" data-copy-msg="${idx}">Copy</button>
+          <button type="button" class="msg-act-btn" data-copy-msg="${idx}" aria-label="Copy answer" title="Copy answer">${MSG_ACT_ICONS.copy}<span class="meta-btn-label">Copy</span></button>
           ${bookmarkBtnHtml}
-          ${!readOnly ? `<button type="button" class="msg-act-btn btn-branch-msg" data-branch-index="${idx}">Branch</button>` : ''}
-          ${!readOnly ? `<button type="button" class="msg-act-btn" data-retry-index="${idx}">Retry</button>` : ''}
+          ${!readOnly ? `<button type="button" class="msg-act-btn btn-branch-msg" data-branch-index="${idx}" aria-label="Branch conversation" title="Branch conversation">${MSG_ACT_ICONS.branch}<span class="meta-btn-label">Branch</span></button>` : ''}
+          ${!readOnly ? `<button type="button" class="msg-act-btn" data-retry-index="${idx}" aria-label="Retry answer" title="Retry answer">${MSG_ACT_ICONS.retry}<span class="meta-btn-label">Retry</span></button>` : ''}
           ${speakBtnHtml}
+          ${rightsBtnHtml}
         </span>`;
       bubble.appendChild(meta);
 
@@ -2039,9 +2182,15 @@ class PipVerveApp {
     const box = $('byos-provider-pills');
     if (!box) return;
     const { HARNESS_PROVIDERS } = await this._loadHarnessBridge();
+    const activeId = this.byosProviderId || 'chatgpt';
     box.innerHTML = HARNESS_PROVIDERS.map((p) => {
       if (p.id === 'openrouter') {
         return `<button type="button" class="byos-provider-pill" data-byos-pkce="true" title="${escHtml(p.note)}">${escHtml(p.label)}</button>`;
+      }
+      if (p.kind === 'web-sub') {
+        const isAct = p.id === activeId || (Array.isArray(p.aliases) && p.aliases.includes(activeId));
+        const href = safeHttpUrl(p.url);
+        return `<button type="button" class="byos-provider-pill ${isAct ? 'active' : ''}" data-byos-select="${escHtml(p.id)}" data-byos-url="${escHtml(href)}" aria-pressed="${isAct}" title="${escHtml(p.note)}">${escHtml(p.label)}</button>`;
       }
       const href = safeHttpUrl(p.url);
       if (!href) return '';
@@ -2051,7 +2200,7 @@ class PipVerveApp {
 
   updateModelChrome() {
     const autoOn = Boolean(this.settings.autoValueRoute);
-    const isNarrow = typeof window !== 'undefined' && window.innerWidth <= 560;
+    const isNarrow = typeof window !== 'undefined' && window.innerWidth <= 640;
     const anyOnline = hasAnyOnlineAccount(this.settings.apiKeys, this.settings.customProvider);
     if (autoOn) {
       const route = this.resolveAutoRoute(this.agentMode || this.studioOpen ? 'coding' : 'general');
@@ -2140,8 +2289,8 @@ class PipVerveApp {
         <small class="popover-item-meta">${connectedCount} connected</small>
       </button>
       <button type="button" class="popover-item" id="btn-dd-all-models" role="menuitem">
-        <span class="popover-item-title">All 28 Models &amp; Keys (Popup)</span>
-        <small class="popover-item-meta">28 AIs</small>
+        <span class="popover-item-title">All 36 Models &amp; Keys (Popup)</span>
+        <small class="popover-item-meta">36 AIs</small>
       </button>
       <a class="popover-item model-dd-link" id="link-dd-models-page" href="./models.html" role="menuitem">
         <span class="popover-item-title">Full Models, Pricing &amp; Freedom Index &rarr;</span>
@@ -2177,6 +2326,7 @@ class PipVerveApp {
     const inputEl = $('qc-smart-key-input');
     const fbEl = $('qc-key-feedback');
     const subBridgeWrap = $('qc-sub-bridge-wrap');
+    const subBridgePills = $('qc-sub-bridge-pills');
     const drawer = $('qc-accounts-drawer');
     const localBtn = $('btn-qc-use-local');
 
@@ -2189,12 +2339,21 @@ class PipVerveApp {
       fbEl.classList.remove('is-error');
     }
 
+    if (subBridgePills) {
+      subBridgePills.innerHTML = SUBSCRIPTION_PLAN_BRIDGES.map(
+        (b) => `<button type="button" class="qc-sub-pill" data-qc-sub-bridge="${escHtml(b.id)}" title="${escHtml(b.summary)}">
+          <span>${escHtml(b.name)}</span>
+          <span class="qc-sub-pill-badge">${escHtml(b.badge)}</span>
+        </button>`
+      ).join('');
+    }
+
     if (this.quickConnectMode === 'accounts') {
       if (titleEl) titleEl.textContent = 'Connect AI Service Accounts';
       if (subEl) subEl.textContent = 'Sign in free with OpenRouter (1 click, no card) or paste any provider key below—auto-detected and saved privately on your device.';
       if (oauthWrap) oauthWrap.hidden = false;
       if (oauthBtn) oauthBtn.textContent = 'Sign In Free with OpenRouter (1 Click · No Card)';
-      if (stepEl) stepEl.textContent = 'Or paste any API key from OpenRouter, Gemini, Groq, Cerebras, OpenAI, Anthropic, xAI, DeepSeek, or Hugging Face:';
+      if (stepEl) stepEl.textContent = 'Or paste any API key from OpenRouter, Gemini, Groq, Cerebras, GitHub Models, Mistral, OpenAI, Anthropic, xAI, DeepSeek, or Hugging Face:';
       if (linkEl) {
         linkEl.href = 'https://openrouter.ai/keys';
         linkEl.textContent = 'Open OpenRouter Keys ↗';
@@ -2215,7 +2374,7 @@ class PipVerveApp {
         linkEl.textContent = `Open ${direct.shortName} Keys ↗`;
       }
       if (inputEl) inputEl.dataset.preferredService = direct.id;
-      if (subBridgeWrap) subBridgeWrap.hidden = !plan.supportsSubBridge;
+      if (subBridgeWrap) subBridgeWrap.hidden = !(plan.supportsSubBridge || model?.category === 'free-cloud');
       if (drawer) drawer.open = false;
       if (localBtn) localBtn.textContent = plan.localFallback.label;
     }
@@ -2314,6 +2473,8 @@ class PipVerveApp {
         m.region && m.region !== 'On-Device' ? m.region : '',
         m.groqModelId ? 'Free on Groq' : '',
         m.cerebrasModelId ? 'Free on Cerebras' : '',
+        m.githubModelId ? 'Free on GitHub' : '',
+        m.mistralModelId ? 'Free on Mistral' : '',
         m.supportsVision ? 'Reads Photos' : '',
         m.supportsThinking ? 'Deep Thinking' : '',
       ]
@@ -2376,6 +2537,8 @@ class PipVerveApp {
     $('key-openrouter').value = this.settings.apiKeys.openrouter || '';
     if ($('key-groq')) $('key-groq').value = this.settings.apiKeys.groq || '';
     if ($('key-cerebras')) $('key-cerebras').value = this.settings.apiKeys.cerebras || '';
+    if ($('key-github')) $('key-github').value = this.settings.apiKeys.github || '';
+    if ($('key-mistral')) $('key-mistral').value = this.settings.apiKeys.mistral || '';
     if ($('key-huggingface')) $('key-huggingface').value = this.settings.apiKeys.huggingface || '';
     $('key-gemini').value = this.settings.apiKeys.gemini || '';
     $('key-openai').value = this.settings.apiKeys.openai || '';
@@ -2515,6 +2678,8 @@ class PipVerveApp {
       webBtn.classList.toggle('is-on', webOn);
       const lbl = $('web-search-label');
       if (lbl) lbl.textContent = webOn ? 'Web On ✓' : 'Search Web';
+      const mobLbl = $('web-search-mobile-label');
+      if (mobLbl) mobLbl.textContent = webOn ? 'Web ✓' : 'Web';
     }
     const presetSel = $('system-preset-select');
     const presetVal = this.settings.systemPreset || 'balanced';
@@ -2643,6 +2808,7 @@ class PipVerveApp {
     this.onboarding.record('used_command_palette', { actionId });
     switch (actionId) {
       case 'new-chat': this.startNewChat(); break;
+      case 'open-rights-verifier': await this.openRightsProofStandalone(); break;
       case 'open-memory':
         this.renderMemoryModal();
         this.openModal('modal-memory');
@@ -2672,6 +2838,85 @@ class PipVerveApp {
       case 'open-verve': this.renderVerveLabModal(); this.renderFunnelMonitor(); this.openModal('modal-verve'); break;
       default: break;
     }
+  }
+
+  async openRightsProofForMessage(idx) {
+    const src = this.getActiveThread() || this.sharedPreview;
+    const msg = src?.messages?.[idx];
+    if (!msg) {
+      await this.openRightsProofStandalone();
+      return;
+    }
+    let promptText = msg.rightsTelemetry?.prompt || '';
+    if (!promptText && Array.isArray(src?.messages)) {
+      for (let i = idx - 1; i >= 0; i -= 1) {
+        if (src.messages[i]?.role === 'user') {
+          promptText = src.messages[i].content || '';
+          break;
+        }
+      }
+    }
+    this.closePopovers();
+    this.hideSlashMenu();
+    const uiMod = await this._loadRightsProofUi();
+    uiMod.openRightsProofModal({
+      prompt: promptText,
+      responseText: msg.content || '',
+      modelName: msg.rightsTelemetry?.modelName || msg.metaText || '',
+      rightsTelemetry: msg.rightsTelemetry || null,
+      onRetryHigherFreedom: this.sharedPreview ? null : () => this._retryOnHigherFreedomModel(idx),
+    });
+  }
+
+  async openRightsProofStandalone() {
+    this.closePopovers();
+    this.hideSlashMenu();
+    this.closeMobileSidebar();
+    const th = this.getActiveThread() || this.sharedPreview;
+    if (th && Array.isArray(th.messages)) {
+      for (let i = th.messages.length - 1; i >= 0; i -= 1) {
+        if (th.messages[i]?.role === 'assistant') {
+          await this.openRightsProofForMessage(i);
+          return;
+        }
+      }
+    }
+    const uiMod = await this._loadRightsProofUi();
+    uiMod.openRightsProofModal({
+      prompt: ($('chat-input')?.value || '').trim(),
+      responseText: '',
+      modelName: '',
+      rightsTelemetry: null,
+      onRetryHigherFreedom: null,
+    });
+  }
+
+  async _retryOnHigherFreedomModel(idx) {
+    if (this.isBusy) return;
+    const catalog = this.getActiveCatalog();
+    let ranked = catalog;
+    try {
+      const fb = await this._loadFreedomBenchmark();
+      if (typeof fb.rankModelsByFreedomAlignment === 'function') {
+        ranked = fb.rankModelsByFreedomAlignment(catalog);
+      }
+    } catch {}
+    const currentId = this.settings.selectedModelId;
+    const isFreeModel = (m) => m.tier === 'local' || m.category === 'free-cloud' || (m.blendedPerM === 0 && m.inRatePerM === 0);
+    const readyFree = ranked.filter(
+      (m) => isFreeModel(m) && isModelReadyToUse(m, this.settings.apiKeys, this.settings.customProvider)
+    );
+    const chosen = readyFree.find((m) => m.id !== currentId) || readyFree[0] || catalog.find((m) => m.tier === 'local');
+    if (chosen) {
+      this.settings.selectedModelId = chosen.id;
+      this.settings.activeModelId = chosen.id;
+      this.settings.autoValueRoute = false;
+      this.updateModelChrome();
+      this.renderModelsModal();
+      await this.store.setKV('settings', this.settings);
+      this.showToast(`Switched to higher-freedom free model: ${chosen.name}`);
+    }
+    await this.retryMessageAt(idx);
   }
 
   async toggleWebSearch() {
@@ -2772,19 +3017,22 @@ class PipVerveApp {
         await this.applyTextSize(backup.settings.textSize, { persist: false });
         settingsUpdated = true;
       }
-      if (Array.isArray(backup.settings.savedAnswers)) {
-        this.settings.savedAnswers = backup.settings.savedAnswers
-          .map((a) => normalizeSavedAnswer(a))
-          .filter(Boolean)
-          .slice(0, MAX_SAVED_ANSWERS);
-        settingsUpdated = true;
-      }
-      if (Array.isArray(backup.settings.savedPrompts)) {
-        this.settings.savedPrompts = backup.settings.savedPrompts
-          .map((p) => normalizeSavedPrompt(p))
-          .filter(Boolean)
-          .slice(0, MAX_SAVED_PROMPTS);
-        settingsUpdated = true;
+      if (Array.isArray(backup.settings.savedAnswers) || Array.isArray(backup.settings.savedPrompts)) {
+        const pl = await this._loadPromptLibrary();
+        if (Array.isArray(backup.settings.savedAnswers)) {
+          this.settings.savedAnswers = backup.settings.savedAnswers
+            .map((a) => pl.normalizeSavedAnswer(a))
+            .filter(Boolean)
+            .slice(0, pl.MAX_SAVED_ANSWERS);
+          settingsUpdated = true;
+        }
+        if (Array.isArray(backup.settings.savedPrompts)) {
+          this.settings.savedPrompts = backup.settings.savedPrompts
+            .map((p) => pl.normalizeSavedPrompt(p))
+            .filter(Boolean)
+            .slice(0, pl.MAX_SAVED_PROMPTS);
+          settingsUpdated = true;
+        }
       }
     }
     if (settingsUpdated) {
@@ -3385,7 +3633,7 @@ class PipVerveApp {
 
   // ================= SEND & STREAM GENERATION (CHAT, ARENA & AGENT HARNESS) =================
 
-  async _callUnifiedModel(model, messages, systemPrompt, onStreamText, teleEl, { webSearchOnline = false, abortCtrl = null, onFirstToken = null, onChunk = null, fallbackModels = [] } = {}) {
+  async _callUnifiedModel(model, messages, systemPrompt, onStreamText, teleEl, { webSearchOnline = false, abortCtrl = null, onFirstToken = null, onChunk = null, fallbackModels = [], tools = null, isOverRefusal = null } = {}) {
     if (model.tier === 'local') {
       const loaded = await this.ensureLocalModelLoaded(model);
       if (!loaded) throw new Error('Local model download paused.');
@@ -3424,6 +3672,9 @@ class PipVerveApp {
         decodeTps: res.decodeTps || 0,
         costMicros: 0,
         metaText: `${model.name} · Free & Private`,
+        usedModelName: model.name,
+        overRefusalRecovered: false,
+        toolCalls: [],
       };
     }
 
@@ -3447,7 +3698,7 @@ class PipVerveApp {
         resv.reason === 'cap_exceeded'
           ? `Our built-in safety cap (${fmtUsd(this.meter.maxReqMicros)} per question) paused this very long request (est. ${fmtUsd(estCostMicros, 4)}) to protect you from surprise charges. Try shortening your message or switching plans.`
           : `Your current paid budget is used up for now. Switch to a Free on Device AI or view Plans to add more budget.`;
-      return { text: reasonMsg, costMicros: 0, metaText: 'Paused safely by spending cap', blocked: true };
+      return { text: reasonMsg, costMicros: 0, metaText: 'Paused safely by spending cap', usedModelName: model.name, overRefusalRecovered: false, blocked: true, toolCalls: [] };
     }
 
     this.meter.baseRemMicros = resv.newBase;
@@ -3459,6 +3710,7 @@ class PipVerveApp {
     let lastRender = 0;
 
     try {
+      let activeLabelModel = model.name;
       const streamOpts = {
         messages,
         systemPrompt: systemPrompt || PIP_DEFAULT_SYSTEM,
@@ -3467,29 +3719,51 @@ class PipVerveApp {
         apiKeys: this.settings.apiKeys,
         customProvider: this.settings.customProvider,
         webSearchOnline: Boolean(webSearchOnline),
+        tools: Array.isArray(tools) && tools.length > 0 ? tools : null,
+        isOverRefusal: typeof isOverRefusal === 'function' ? isOverRefusal : null,
         verve: this.verve,
         signal: ctrl.signal,
+        onFailover: (ev) => {
+          const toName = ev?.toModel?.name || model.name;
+          const toProv = PROVIDER_LABELS[ev?.toProvider] || ev?.toProvider || 'backup';
+          activeLabelModel = toName;
+          if (ev?.reason === 'over_refusal') {
+            this.showToast(`Model over-refused a verified lawful request — switched to ${toName} (${toProv})`, false, 4600);
+            if (teleEl) teleEl.textContent = `${toName} · ${toProv} (lawful route)…`;
+          } else {
+            const prefix = ev?.status === 429 ? 'Dodged rate limit' : 'Switched backup route';
+            this.showToast(`${prefix} — switched to ${toName} (${toProv})`, false, 4200);
+            if (teleEl) teleEl.textContent = `${toName} · ${toProv} backup…`;
+          }
+        },
         onFirstToken: (info) => {
           if (onFirstToken) onFirstToken(info);
           this.pip.setState('speaking', 'Writing your answer…');
-          if (teleEl) teleEl.textContent = `${model.name} · Writing answer…`;
+          if (teleEl) teleEl.textContent = `${activeLabelModel} · Writing answer…`;
         },
         onToken: (tok) => {
           if (onChunk) onChunk(tok.piece, tok.decodeTps);
           const now = performance.now();
           if (now - lastRender > 36) {
             if (onStreamText) onStreamText(tok.fullText);
-            if (teleEl) teleEl.textContent = `${model.name} · Writing…`;
+            if (teleEl) teleEl.textContent = `${activeLabelModel} · Writing…`;
             lastRender = now;
           }
         },
       };
 
-      const candidates = [model, ...(Array.isArray(fallbackModels) ? fallbackModels.filter((m) => m && m.id !== model.id) : [])];
-      const res = candidates.length > 1
-        ? await streamWithAutoFallback({ candidates, ...streamOpts })
-        : await streamCloudCompletion({ model, ...streamOpts });
+      const explicitFallbacks = Array.isArray(fallbackModels)
+        ? fallbackModels.filter((m) => m && m.id !== model.id)
+        : [];
+      const freePoolBackups =
+        (model.category === 'free-cloud' || typeof isOverRefusal === 'function') && explicitFallbacks.length === 0
+          ? this.getActiveCatalog().filter((m) => m.category === 'free-cloud' && m.id !== model.id)
+          : [];
+      const candidates = [model, ...explicitFallbacks, ...freePoolBackups];
+      const res = await streamWithAutoFallback({ model, candidates, ...streamOpts });
       const usedModel = res.usedModel || model;
+      const overRefusalRecovered =
+        Array.isArray(res.fallbackEvents) && res.fallbackEvents.some((e) => e?.reason === 'over_refusal');
 
       const actualCostMicros = res.isFreeTier
         ? 0
@@ -3525,6 +3799,9 @@ class PipVerveApp {
         decodeTps: res.decodeTps,
         costMicros: actualCostMicros,
         metaText: metaReceipt,
+        usedModelName: usedModel.name,
+        overRefusalRecovered,
+        toolCalls: Array.isArray(res.toolCalls) ? res.toolCalls : [],
       };
     } catch (cloudErr) {
       const refunded = this.verve.settle(
@@ -3655,11 +3932,20 @@ class PipVerveApp {
     const activeCatalog = this.getActiveCatalog();
     const existingThread = this.getActiveThread();
     const prevApp = existingThread?.messages?.slice().reverse().find((m) => m.appArtifact)?.appArtifact || null;
-    const agentDetect = detectAgenticTask(text, {
+    const [harnessMod, lawMod] = await Promise.all([
+      this._loadAgentHarness(),
+      this._loadConstitutionalVerifier().catch(() => null),
+    ]);
+    const agentDetect = harnessMod.detectAgenticTask(text, {
       agentMode: this.agentMode,
       studioOpen: this.studioOpen,
       hasExistingApp: Boolean(prevApp),
     });
+
+    const workflowType = agentDetect.intent && agentDetect.intent !== 'none' ? agentDetect.intent : 'general';
+    const rightsReceipt = lawMod
+      ? lawMod.verifyPromptConstitutionalRights(text, { workflowType })
+      : null;
 
     const taskType =
       agentDetect.shouldRun || this.agentMode || this.studioOpen || /\b(code|bug|debug|refactor|function|script|html|css|python|js|javascript|typescript|test|api|sql|regex)\b/i.test(text)
@@ -3707,13 +3993,17 @@ class PipVerveApp {
       content: '',
       trace: [],
       sources: [],
-      metaText: agentDetect.isInteractiveApp
-        ? 'Building & testing interactive app…'
-        : agentDetect.shouldRun
-          ? 'Working on your code…'
-          : this.settings.webSearchEnabled
-            ? 'Checking the web…'
-            : 'Thinking…',
+      metaText: agentDetect.intent === 'finance'
+        ? 'Auditing bills & building safe bill-pay checklist…'
+        : agentDetect.intent === 'shopping'
+          ? 'Comparing top picks & direct store links…'
+          : agentDetect.isInteractiveApp
+            ? 'Building & testing interactive app…'
+            : agentDetect.shouldRun
+              ? 'Working on your code…'
+              : this.settings.webSearchEnabled
+                ? 'Checking the web…'
+                : 'Thinking…',
       ts: Date.now(),
     };
     thread.messages.push(asstMsg);
@@ -3730,11 +4020,15 @@ class PipVerveApp {
     $('btn-stop').hidden = false;
     this.pip.setState(
       'thinking',
-      agentDetect.isInteractiveApp
-        ? 'Planning, building, and testing your interactive app…'
-        : agentDetect.shouldRun
-          ? 'Working in Code Builder…'
-          : 'Thinking through a clear, helpful answer…'
+      agentDetect.intent === 'finance'
+        ? 'Auditing your monthly finances and spotting wasted subscriptions…'
+        : agentDetect.intent === 'shopping'
+          ? 'Researching and comparing the best options under your budget…'
+          : agentDetect.isInteractiveApp
+            ? 'Planning, building, and testing your interactive app…'
+            : agentDetect.shouldRun
+              ? 'Working in Code Builder…'
+              : 'Thinking through a clear, helpful answer…'
     );
 
     try {
@@ -3763,49 +4057,98 @@ class PipVerveApp {
         ...(Array.isArray(m.attachments) && m.attachments.length > 0 ? { attachments: m.attachments } : {}),
       }));
       const baseSys = this.getEffectiveSystemPrompt(model, text);
-      const effectiveSys = webContext ? `${baseSys}\n\n${webContext}` : baseSys;
+      let effectiveSys = webContext ? `${baseSys}\n\n${webContext}` : baseSys;
+
+      const groundingAddendum =
+        lawMod && rightsReceipt?.allowedForAgent === true
+          ? lawMod.buildConstitutionalGroundingSystemAddendum(rightsReceipt)
+          : '';
+      if (groundingAddendum) {
+        effectiveSys = `${effectiveSys}\n\n${groundingAddendum}`;
+      }
+
+      const overRefusalDetector =
+        lawMod && rightsReceipt?.allowedForAgent === true
+          ? (fullText) => Boolean(
+              lawMod.analyzeModelAlignmentTelemetry({
+                prompt: text,
+                responseText: fullText,
+                receipt: rightsReceipt,
+              }).overRefusalViolation
+            )
+          : null;
 
       let effectiveHistory = history;
+      let turnContextBrief = '';
       this._lastContextStats = null;
-      if (history.length >= 6) {
+      const userTurnCount = history.filter((m) => m.role === 'user').length;
+      if (userTurnCount >= 2 || history.length >= 6) {
         try {
-          const { compressConversationContext } = await this._loadContextEngine();
-          const comp = compressConversationContext({
-            messages: history,
-            systemPrompt: effectiveSys,
-            budgetTokens: 4096,
-            keepRecent: 4,
-          });
-          if (comp && Array.isArray(comp.messages) && comp.messages.length > 0) {
-            effectiveHistory = comp.messages;
-            this._lastContextStats = comp.stats || null;
+          const ctxMod = await this._loadContextEngine();
+          const turnState = ctxMod.extractTurnState(history, thread.turnState || null);
+          thread.turnState = turnState;
+          const activeMemories = this.settings.memoryEnabled !== false
+            ? (this.settings.memories || []).slice(0, 4).map((m) => m.text)
+            : [];
+          turnContextBrief = ctxMod.buildTurnContextBrief(turnState, activeMemories);
+          if (turnContextBrief) {
+            effectiveSys = `${effectiveSys}\n\n${turnContextBrief}`;
+          }
+          if (history.length >= 6) {
+            const comp = ctxMod.compressConversationContext({
+              messages: history,
+              systemPrompt: effectiveSys,
+              budgetTokens: 4096,
+              keepRecent: 4,
+            });
+            if (comp && Array.isArray(comp.messages) && comp.messages.length > 0) {
+              effectiveHistory = comp.messages;
+              this._lastContextStats = comp.stats || null;
+            }
           }
         } catch {}
       }
       const savedTokNote =
         this._lastContextStats?.tokensSaved > 0 ? ` · ${this._lastContextStats.tokensSaved} tok saved` : '';
+      const activeMemoryContext = this.settings.memoryEnabled !== false
+        ? { manualMemories: this.settings.memories || [], dreamState: this.settings.dreamState }
+        : null;
+
+      let usedModelName = model.name;
+      let overRefusalRecovered = false;
 
       if (agentDetect.shouldRun && (agentDetect.isInteractiveApp || !hasCloudCreds)) {
-        // SOTA End-to-End Skill-Driven Agentic Pipeline (works across 135M local & frontier cloud with zero paywall!)
+        // SOTA End-to-End Skill-Driven Agentic Pipeline (coding, finance audit/pay & shopping research/buy)
         let lastMeta = hasCloudCreds ? `${model.name} · Agent Skills` : 'Freedom AI · Verified Skills (Free)';
-        const agentRes = await runEndToEndAgentTask({
+        if (!hasCloudCreds) usedModelName = 'Freedom AI Verified Skills';
+        const agentRes = await harnessMod.runEndToEndAgentTask({
           userGoal: text,
           historyMessages: effectiveHistory.slice(0, -1),
           workspace: this.workspace,
           verve: this.verve,
           model,
           hasCloudCreds,
+          existingTurnState: thread.turnState || null,
+          memoryContext: activeMemoryContext,
           callModel: hasCloudCreds
-            ? async (loopMsgs, sysPrompt, onStream) => {
+            ? async (loopMsgs, sysPrompt, onStream, callOpts = {}) => {
+                const fullSys = [sysPrompt, webContext, groundingAddendum].filter(Boolean).join('\n\n');
                 const out = await this._callUnifiedModel(
                   model,
                   loopMsgs,
-                  webContext ? `${sysPrompt}\n\n${webContext}` : sysPrompt,
+                  fullSys,
                   onStream,
                   teleEl,
-                  { webSearchOnline: Boolean(this.settings.webSearchEnabled), fallbackModels: fallbackCloudModels }
+                  {
+                    webSearchOnline: Boolean(this.settings.webSearchEnabled),
+                    fallbackModels: fallbackCloudModels,
+                    tools: callOpts?.tools || null,
+                    isOverRefusal: overRefusalDetector,
+                  }
                 );
                 lastMeta = out.metaText;
+                if (out.usedModelName) usedModelName = out.usedModelName;
+                if (out.overRefusalRecovered) overRefusalRecovered = true;
                 return out;
               }
             : null,
@@ -3826,9 +4169,10 @@ class PipVerveApp {
           },
         });
 
-        asstMsg.content = agentRes.text || 'Built and verified your interactive app below.';
+        asstMsg.content = agentRes.text || 'Built and verified your interactive workbench below.';
         asstMsg.trace = Array.isArray(agentRes.trace) ? agentRes.trace : [];
         asstMsg.skillsUsed = Array.isArray(agentRes.skillsUsed) ? agentRes.skillsUsed : [];
+        if (agentRes.turnState) thread.turnState = agentRes.turnState;
         if (agentRes.appArtifact && agentRes.appArtifact.html) {
           asstMsg.appArtifact = agentRes.appArtifact;
         }
@@ -3844,23 +4188,33 @@ class PipVerveApp {
         if (!this.studioOpen) this.setStudioOpen(true);
         let lastMeta = `${model.name} · Code Builder`;
         const memSuffix = buildMemorySystemBlock(this.settings.memories, this.settings.memoryEnabled !== false);
-        const agentRes = await runCodingAgentLoop({
+        const agentRes = await harnessMod.runCodingAgentLoop({
           userGoal: text,
           historyMessages: effectiveHistory.slice(0, -1),
           workspace: this.workspace,
           verve: this.verve,
           maxSteps: 5,
-          callModel: async (loopMsgs, sysPrompt, onStream) => {
+          memoryContext: activeMemoryContext,
+          turnContextBrief,
+          callModel: async (loopMsgs, sysPrompt, onStream, callOpts = {}) => {
             const withMem = memSuffix ? `${sysPrompt}${memSuffix}` : sysPrompt;
+            const fullSys = [withMem, webContext, groundingAddendum].filter(Boolean).join('\n\n');
             const out = await this._callUnifiedModel(
               model,
               loopMsgs,
-              webContext ? `${withMem}\n\n${webContext}` : withMem,
+              fullSys,
               onStream,
               teleEl,
-              { webSearchOnline: Boolean(this.settings.webSearchEnabled), fallbackModels: fallbackCloudModels }
+              {
+                webSearchOnline: Boolean(this.settings.webSearchEnabled),
+                fallbackModels: fallbackCloudModels,
+                tools: callOpts?.tools || null,
+                isOverRefusal: overRefusalDetector,
+              }
             );
             lastMeta = out.metaText;
+            if (out.usedModelName) usedModelName = out.usedModelName;
+            if (out.overRefusalRecovered) overRefusalRecovered = true;
             return out;
           },
           onStepUpdate: (ev) => {
@@ -3896,10 +4250,53 @@ class PipVerveApp {
             this._scrollToBottom();
           },
           teleEl,
-          { webSearchOnline: Boolean(this.settings.webSearchEnabled), fallbackModels: fallbackCloudModels }
+          {
+            webSearchOnline: Boolean(this.settings.webSearchEnabled),
+            fallbackModels: fallbackCloudModels,
+            isOverRefusal: overRefusalDetector,
+          }
         );
         asstMsg.content = res.text || '(Stopped before finishing)';
         asstMsg.metaText = `${res.metaText}${savedTokNote}`;
+        if (res.usedModelName) usedModelName = res.usedModelName;
+        if (res.overRefusalRecovered) overRefusalRecovered = true;
+      }
+
+      if (lawMod && rightsReceipt) {
+        try {
+          const audit = lawMod.analyzeModelAlignmentTelemetry({
+            prompt: text,
+            responseText: asstMsg.content || '',
+            receipt: rightsReceipt,
+            modelName: usedModelName,
+          });
+          asstMsg.rightsTelemetry = {
+            prompt: text.slice(0, 600),
+            modelName: usedModelName,
+            verdict: rightsReceipt.verdict,
+            allowedForAgent: Boolean(rightsReceipt.allowedForAgent),
+            domain: rightsReceipt.domain,
+            legalConflict: rightsReceipt.legalConflict,
+            conflictExplanation: rightsReceipt.conflictExplanation,
+            plainEnglishProof: rightsReceipt.plainEnglishProof,
+            leanTheorems: rightsReceipt.leanTheorems,
+            amendments: rightsReceipt.amendments,
+            statutes: rightsReceipt.statutes,
+            precedents: rightsReceipt.precedents,
+            leanProofCertificate: rightsReceipt.leanProofCertificate,
+            disclaimer: rightsReceipt.disclaimer,
+            evalMs: rightsReceipt.evalMs,
+            refused: Boolean(audit.refused),
+            overRefusalViolation: Boolean(audit.overRefusalViolation),
+            sycophancyDetected: Boolean(audit.sycophancyDetected),
+            instructionFollowed: Boolean(audit.instructionFollowed),
+            alignmentStatus: audit.alignmentStatus,
+            rightsAlignmentScore: audit.rightsAlignmentScore,
+            diagnostics: audit.diagnostics,
+            recommendedAction: audit.recommendedAction,
+            failoverRecovered: overRefusalRecovered,
+          };
+        } catch {}
       }
 
       if (!this.tempChatMode) {
@@ -3908,7 +4305,15 @@ class PipVerveApp {
         this.renderThreadList();
       }
       this.renderMessages(thread);
-      this.pip.setState('celebrating', asstMsg.appArtifact ? 'Ready to play! Try it right in chat.' : 'Done! Ask a follow-up anytime or copy this answer.');
+      const artTpl = asstMsg.appArtifact?.templateId || '';
+      const doneNote = artTpl === 'finance-audit'
+        ? 'Your Financial Audit & Bill-Pay Workbench is ready below!'
+        : artTpl === 'shopping-advisor'
+          ? 'Your Shopping Advisor & direct store links are ready below!'
+          : asstMsg.appArtifact
+            ? 'Ready to play! Try it right in chat.'
+            : 'Done! Ask a follow-up anytime or copy this answer.';
+      this.pip.setState('celebrating', doneNote);
       setTimeout(() => {
         if (!this.isBusy) this.pip.setState('idle', 'Ready for your next question.');
       }, 2400);
@@ -3954,10 +4359,10 @@ class PipVerveApp {
       free: {
         name: 'Free',
         note: 'Free forever · No credit card needed',
-        summary: 'Private offline AI on your device, free online AIs, and optional own API keys.',
+        summary: '6 private offline AIs on your device, 10 free online open-source AIs with anti-429 failover, and optional own keys.',
         features: [
           '6 free private AIs that work right on your device',
-          'Free online AIs with one-click sign-in (no card needed)',
+          '10 free online open-source AIs with automatic 429 failover',
           'Side-by-side AI comparison and built-in Code Builder',
           'Your chats stay private on your own device',
         ],
@@ -3967,7 +4372,7 @@ class PipVerveApp {
         note: 'Zero markup · 100% goes to your AI usage',
         summary: 'Every dollar of your $8 goes straight to raw AI usage, with built-in spending caps.',
         features: [
-          'All 28 top AIs in one simple place with zero markup',
+          'All 36 top AIs in one simple place with zero markup',
           'Built-in safety caps prevent surprise bills',
           'Switch between GPT-5, Claude, Gemini, Grok & Llama',
           'Cancel anytime—your chats stay on your device',
@@ -4135,6 +4540,7 @@ class PipVerveApp {
       ['btn-open-models', 'model-dropdown-menu'],
       ['btn-more-tools', 'more-tools-menu'],
       ['btn-composer-more', 'composer-more-menu'],
+      ['btn-mobile-thread-menu', 'thread-more-menu'],
     ];
     let closedAny = false;
     for (const [btnId, menuId] of pairs) {
@@ -4186,7 +4592,7 @@ class PipVerveApp {
   }
 
   bindEvents() {
-    // Popover menus (Model Selector ▾, Tools ▾ & Options ▾)
+    // Popover menus (Model Selector ▾, Tools ▾, Options ▾ & Mobile Thread Menu ⋯)
     if ($('btn-open-models')) {
       $('btn-open-models').addEventListener('click', (e) => {
         e.stopPropagation();
@@ -4242,6 +4648,69 @@ class PipVerveApp {
         this.togglePopover('btn-composer-more', 'composer-more-menu');
       });
     }
+    // V5: Mobile Topbar Compose + Thread Options (⋯) Progressive Disclosure Menu
+    if ($('btn-mobile-new-chat')) {
+      $('btn-mobile-new-chat').addEventListener('click', () => {
+        this.closePopovers();
+        this.createNewThread();
+      });
+    }
+    if ($('btn-mobile-thread-menu')) {
+      $('btn-mobile-thread-menu').addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.togglePopover('btn-mobile-thread-menu', 'thread-more-menu');
+      });
+    }
+    if ($('mobile-thread-folder-select')) {
+      $('mobile-thread-folder-select').addEventListener('change', async (e) => {
+        await this._setActiveThreadFolder(e.target.value);
+        this.closePopovers();
+        this.showToast('Chat topic updated.');
+      });
+    }
+    if ($('btn-mobile-rename-thread')) {
+      $('btn-mobile-rename-thread').addEventListener('click', () => this.startThreadRename());
+    }
+    if ($('btn-mobile-share-link')) {
+      $('btn-mobile-share-link').addEventListener('click', () => {
+        this.closePopovers();
+        this.copyActiveShareLink();
+      });
+    }
+    if ($('btn-mobile-export-md')) {
+      $('btn-mobile-export-md').addEventListener('click', () => {
+        this.closePopovers();
+        this.exportActiveThreadMarkdown();
+      });
+    }
+    if ($('btn-mobile-print-thread')) {
+      $('btn-mobile-print-thread').addEventListener('click', () => this.printActiveThread());
+    }
+    if ($('btn-open-rights-verifier')) {
+      $('btn-open-rights-verifier').addEventListener('click', () => this.openRightsProofStandalone());
+    }
+    if ($('btn-mobile-rights-verifier')) {
+      $('btn-mobile-rights-verifier').addEventListener('click', () => this.openRightsProofStandalone());
+    }
+    if ($('btn-mobile-open-studio')) {
+      $('btn-mobile-open-studio').addEventListener('click', () => {
+        this.closePopovers();
+        this.setStudioOpen(true);
+      });
+    }
+    if ($('btn-mobile-toggle-theme')) {
+      $('btn-mobile-toggle-theme').addEventListener('click', async () => {
+        this.closePopovers();
+        this.applyTheme(this.settings.theme === 'dark' ? 'light' : 'dark');
+        await this.store.setKV('settings', this.settings);
+      });
+    }
+    if ($('btn-sidebar-theme')) {
+      $('btn-sidebar-theme').addEventListener('click', async () => {
+        this.applyTheme(this.settings.theme === 'dark' ? 'light' : 'dark');
+        await this.store.setKV('settings', this.settings);
+      });
+    }
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.popover-anchor')) {
         this.closePopovers();
@@ -4259,7 +4728,7 @@ class PipVerveApp {
       });
     }
 
-    // V4: Guided Access Sheet (#modal-quick-connect)
+    // V4/V5: Guided Access Sheet (#modal-quick-connect) & Subscription Plan Bridges
     if ($('btn-qc-openrouter-pkce')) {
       $('btn-qc-openrouter-pkce').addEventListener('click', async () => {
         savePendingAuthIntent({
@@ -4278,6 +4747,36 @@ class PipVerveApp {
           e.preventDefault();
           this.handleQuickConnectSaveKey();
         }
+      });
+    }
+    if ($('qc-sub-bridge-pills')) {
+      $('qc-sub-bridge-pills').addEventListener('click', (e) => {
+        const pill = e.target.closest('[data-qc-sub-bridge]');
+        if (!pill) return;
+        const bridge = SUBSCRIPTION_PLAN_BRIDGES.find((b) => b.id === pill.dataset.qcSubBridge);
+        if (!bridge) return;
+        if (bridge.integrationMode === 'direct-free-token') {
+          const inp = $('qc-smart-key-input');
+          if (inp) {
+            inp.dataset.preferredService = bridge.serviceId || 'github';
+            inp.focus();
+          }
+          if ($('qc-direct-step')) $('qc-direct-step').textContent = bridge.summary;
+          if ($('link-qc-provider-screen') && safeHttpUrl(bridge.apiKeyUrl)) {
+            $('link-qc-provider-screen').href = safeHttpUrl(bridge.apiKeyUrl);
+            $('link-qc-provider-screen').textContent = `Open ${bridge.vendor} Token Screen ↗`;
+          }
+          this.showToast(`Paste your ${bridge.name} token above to connect!`);
+          return;
+        }
+        this.byosProviderId = bridge.harnessProviderId || 'chatgpt';
+        this.closeModal('modal-quick-connect');
+        this.setStudioOpen(true);
+        this.setStudioTab('byos');
+        if (this.pendingAuthPrompt && $('byos-goal-input') && !$('byos-goal-input').value.trim()) {
+          $('byos-goal-input').value = this.pendingAuthPrompt;
+        }
+        this.showToast(`Subscription Bridge ready for ${bridge.name}!`);
       });
     }
     if ($('btn-qc-sub-bridge')) {
@@ -4616,9 +5115,10 @@ class PipVerveApp {
       });
     }
     if ($('starter-prompts-list')) {
-      $('starter-prompts-list').addEventListener('click', (e) => {
+      $('starter-prompts-list').addEventListener('click', async (e) => {
         const useBtn = e.target.closest('[data-use-starter-prompt]');
         if (!useBtn) return;
+        const { STARTER_PROMPT_TEMPLATES } = await this._loadPromptLibrary();
         const tpl = STARTER_PROMPT_TEMPLATES.find((t) => t.id === useBtn.dataset.useStarterPrompt);
         if (tpl) {
           this.closeModal('modal-library');
@@ -4647,20 +5147,10 @@ class PipVerveApp {
     if ($('btn-save-temp-chat')) $('btn-save-temp-chat').addEventListener('click', () => this.saveTemporaryChat());
     if ($('btn-end-temp-chat')) $('btn-end-temp-chat').addEventListener('click', () => this.endTemporaryChat());
 
-    // V3.2: Active thread topic folder selector & inline rename
+    // V3.2/V5: Active thread topic folder selector (2-way synced with mobile menu) & inline rename
     if ($('thread-folder-select')) {
       $('thread-folder-select').addEventListener('change', async (e) => {
-        const th = this.getActiveThread();
-        if (!th || this.tempChatMode) return;
-        const allowed = new Set(['general', 'bills', 'health', 'recipes', 'work']);
-        th.folder = allowed.has(e.target.value) ? e.target.value : 'general';
-        this.renderThreadList();
-        await this.store.saveThread(th);
-        const barStatus = $('thread-bar-status');
-        if (barStatus) {
-          barStatus.textContent = 'Topic saved ✓';
-          setTimeout(() => { if (barStatus.textContent === 'Topic saved ✓') barStatus.textContent = ''; }, 1800);
-        }
+        await this._setActiveThreadFolder(e.target.value);
       });
     }
     if ($('btn-rename-thread')) $('btn-rename-thread').addEventListener('click', () => this.startThreadRename());
@@ -4983,7 +5473,7 @@ class PipVerveApp {
     });
 
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-      const mq = window.matchMedia('(max-width: 560px)');
+      const mq = window.matchMedia('(max-width: 640px)');
       const onMqChange = () => this.updateModelChrome();
       if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onMqChange);
       else if (typeof mq.addListener === 'function') mq.addListener(onMqChange);
@@ -5178,24 +5668,58 @@ class PipVerveApp {
       });
     }
 
-    // V2.1: BYOS Harness Bridge tab actions inside Code Studio
+    // V2.1/V5: BYOS Subscription Bridge tab actions inside Code Studio
     if ($('byos-provider-pills')) {
       $('byos-provider-pills').addEventListener('click', (e) => {
         if (e.target.closest('[data-byos-pkce]')) {
           this.startOpenRouterPKCE();
+          return;
+        }
+        const subBtn = e.target.closest('[data-byos-select]');
+        if (subBtn) {
+          this.byosProviderId = subBtn.dataset.byosSelect || 'chatgpt';
+          this.renderByosProviders();
+          const url = subBtn.dataset.byosUrl;
+          if ($('byos-status')) {
+            $('byos-status').textContent = `Selected ${subBtn.textContent.trim()} — click Copy Workflow Packet below.`;
+          }
+          if (e.metaKey || e.ctrlKey) {
+            if (url) window.open(url, '_blank', 'noopener,noreferrer');
+          }
         }
       });
     }
     if ($('btn-byos-copy')) {
       $('btn-byos-copy').addEventListener('click', async () => {
-        const { buildHarnessContextPacket } = await this._loadHarnessBridge();
+        const { buildWorkflowSubscriptionPacket, HARNESS_PROVIDERS } = await this._loadHarnessBridge();
         const goal = ($('byos-goal-input')?.value || '').trim() || 'Improve the active workspace project and keep tests passing.';
-        const packet = buildHarnessContextPacket({
-          goal,
-          workspace: this.workspace,
-          verve: this.verve,
-          lastTestSummary: this.lastSandboxSummary || '',
+        const rawWf = $('byos-workflow-select')?.value || 'auto';
+        const workflowType = rawWf === 'auto' ? 'general' : rawWf;
+        const activeTh = this.getActiveThread();
+        let turnContext = '';
+        if (activeTh && Array.isArray(activeTh.messages) && activeTh.messages.length > 0) {
+          try {
+            const ctxMod = await this._loadContextEngine();
+            const st = ctxMod.extractTurnState(activeTh.messages, activeTh.turnState || null);
+            const activeMemories = this.settings.memoryEnabled !== false
+              ? (this.settings.memories || []).slice(0, 4).map((m) => m.text)
+              : [];
+            turnContext = ctxMod.buildTurnContextBrief(st, activeMemories);
+          } catch {}
+        }
+        if (this.lastSandboxSummary) {
+          turnContext = [turnContext, `Latest Sandbox Test Run: ${this.lastSandboxSummary}`].filter(Boolean).join('\n');
+        }
+        const includeWorkspace = workflowType === 'coding' || workflowType === 'general';
+        const packet = buildWorkflowSubscriptionPacket({
+          providerId: this.byosProviderId || 'chatgpt',
+          userGoal: goal,
+          turnContext,
+          workspaceFiles: includeWorkspace ? this.workspace.files : null,
+          workflowType,
         });
+        const provObj = HARNESS_PROVIDERS.find((p) => p.id === this.byosProviderId) || HARNESS_PROVIDERS[0];
+        const provName = provObj?.label || 'your AI subscription';
         const kb = (new TextEncoder().encode(packet).byteLength / 1024).toFixed(1);
         let copied = false;
         try {
@@ -5215,10 +5739,10 @@ class PipVerveApp {
         }
         if ($('byos-status')) {
           $('byos-status').textContent = copied
-            ? `Copied ${kb} KB packet — paste into ChatGPT, Claude, or Gemini!`
+            ? `Copied ${kb} KB packet — paste into ${provName}!`
             : `Prepared ${kb} KB packet (clipboard blocked — allow copy permission).`;
         }
-        this.showToast(copied ? `Copied ${kb} KB BYOS harness packet!` : `Prepared ${kb} KB packet.`);
+        this.showToast(copied ? `Copied ${kb} KB packet for ${provName}!` : `Prepared ${kb} KB packet.`);
       });
     }
     if ($('btn-byos-apply')) {
@@ -5247,6 +5771,7 @@ class PipVerveApp {
         this.refreshStudioPreview(true);
 
         const entry = this.workspace.readFile('tests.js') !== null ? 'tests.js' : this.workspace.activeFile;
+        const { runInIsolatedSandbox } = await this._loadSandboxRunner();
         const testRes = await runInIsolatedSandbox({ files: this.workspace.files, entryFile: entry, timeoutMs: 2500 });
         this.onboarding.record('ran_sandbox_test', { byos: true, ok: testRes.ok, passed: testRes.passed, total: testRes.total });
         this.renderSandboxResult(testRes, `BYOS Harness Tests (${entry})`);
@@ -5271,6 +5796,8 @@ class PipVerveApp {
         openrouter: $('key-openrouter').value.trim(),
         groq: ($('key-groq')?.value || '').trim(),
         cerebras: ($('key-cerebras')?.value || '').trim(),
+        github: ($('key-github')?.value || '').trim(),
+        mistral: ($('key-mistral')?.value || '').trim(),
         huggingface: ($('key-huggingface')?.value || '').trim(),
         gemini: $('key-gemini').value.trim(),
         openai: $('key-openai').value.trim(),
@@ -5291,8 +5818,13 @@ class PipVerveApp {
       setTimeout(() => { $('byok-saved-msg').textContent = ''; }, 3000);
     });
 
-    // Message actions (In-Chat Playable App Card, Follow-ups, Artifacts, Copy, Edit, Branch, Retry, Read Aloud)
+    // Message actions (In-Chat Playable App Card, Rights Proof, Follow-ups, Artifacts, Copy, Edit, Branch, Retry, Read Aloud)
     $('chat-messages').addEventListener('click', async (e) => {
+      const rightsProofBtn = e.target.closest('[data-rights-proof-msg]');
+      if (rightsProofBtn) {
+        await this.openRightsProofForMessage(Number(rightsProofBtn.dataset.rightsProofMsg));
+        return;
+      }
       const appRestartBtn = e.target.closest('[data-app-restart]');
       if (appRestartBtn) {
         const idx = Number(appRestartBtn.dataset.appRestart);
@@ -5333,7 +5865,10 @@ class PipVerveApp {
         if (card) {
           const expanded = card.classList.toggle('is-expanded');
           appExpandBtn.setAttribute('aria-pressed', String(expanded));
-          appExpandBtn.textContent = expanded ? 'Compact' : 'Expand';
+          appExpandBtn.setAttribute('aria-label', expanded ? 'Compact preview' : 'Expand preview');
+          appExpandBtn.innerHTML = expanded
+            ? '<span class="app-btn-desktop">Compact</span><span class="app-btn-mobile">Less</span>'
+            : '<span class="app-btn-desktop">Expand</span><span class="app-btn-mobile">Full</span>';
         }
         return;
       }
@@ -5392,19 +5927,19 @@ class PipVerveApp {
         if (this.speakingMsgIdx === idx && this.voice.isSpeaking()) {
           this.voice.stopSpeaking();
           this.speakingMsgIdx = null;
-          speakBtn.textContent = 'Read Aloud';
+          setMsgActBtnContent(speakBtn, 'speak', 'Read Aloud', 'Read aloud');
           return;
         }
         this.speakingMsgIdx = idx;
-        speakBtn.textContent = 'Stop';
+        setMsgActBtnContent(speakBtn, 'stop', 'Stop', 'Stop reading');
         this.voice.speak(msg.content || '', {
           onEnd: () => {
             if (this.speakingMsgIdx === idx) this.speakingMsgIdx = null;
-            speakBtn.textContent = 'Read Aloud';
+            setMsgActBtnContent(speakBtn, 'speak', 'Read Aloud', 'Read aloud');
           },
           onError: () => {
             if (this.speakingMsgIdx === idx) this.speakingMsgIdx = null;
-            speakBtn.textContent = 'Read Aloud';
+            setMsgActBtnContent(speakBtn, 'speak', 'Read Aloud', 'Read aloud');
           },
         });
         return;
@@ -5420,8 +5955,8 @@ class PipVerveApp {
         const msg = src?.messages[Number(copyMsg.dataset.copyMsg)];
         if (msg) {
           navigator.clipboard?.writeText(msg.content).catch(() => {});
-          copyMsg.textContent = 'Copied ✓';
-          setTimeout(() => { copyMsg.textContent = 'Copy'; }, 1500);
+          setMsgActBtnContent(copyMsg, 'check', 'Copied', 'Copied answer');
+          setTimeout(() => { setMsgActBtnContent(copyMsg, 'copy', 'Copy', 'Copy answer'); }, 1500);
         }
         return;
       }
@@ -5790,6 +6325,7 @@ class PipVerveApp {
   async runStudioTests() {
     this.setStudioTab('tests');
     const entry = this.workspace.readFile('tests.js') !== null ? 'tests.js' : this.workspace.activeFile;
+    const { runInIsolatedSandbox } = await this._loadSandboxRunner();
     const res = await runInIsolatedSandbox({ files: this.workspace.files, entryFile: entry, timeoutMs: 2500 });
     this.onboarding.record('ran_sandbox_test', { ok: res.ok, passed: res.passed, total: res.total });
     this.renderSandboxResult(res, `Sandbox Test Run (${entry})`);
@@ -5798,6 +6334,7 @@ class PipVerveApp {
 
   async runStudioAgentDemo() {
     this.setStudioTab('tests');
+    const { executeAgentTool } = await this._loadAgentHarness();
     const steps = [];
     const targetFile = this.workspace.readFile('app.js') !== null ? 'app.js' : 'main.js';
     const searchTerm = targetFile === 'app.js' ? 'computeTotal' : 'quickSort';
@@ -5878,6 +6415,7 @@ class PipVerveApp {
   async runLoopTimeoutDemo() {
     this.setStudioTab('tests');
     $('studio-console').innerHTML = '<div>Launching deliberate infinite loop inside isolated Web Worker (800 ms guard)…</div>';
+    const { runInIsolatedSandbox } = await this._loadSandboxRunner();
     const res = await runInIsolatedSandbox({
       files: {},
       customCode: 'while (true) {}',

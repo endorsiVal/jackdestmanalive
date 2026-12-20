@@ -1,0 +1,158 @@
+{
+  "schemaVersion": "1.0",
+  "leanVersion": "Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)",
+  "sourceFile": "inference/lean/FreedomLaw.lean",
+  "sourceSha256": "15db06b2f1667f69af96d087ef5ad72f61840cf3d99237dceab34f2b8238582e",
+  "verifiedAt": "2026-12-20T19:54:22Z",
+  "sorryCount": 0,
+  "axiomAudit": "clean",
+  "axiomsObserved": ["propext"],
+  "theoremCount": 12,
+  "reproduceCommand": "lean inference/lean/FreedomLaw.lean",
+  "theorems": [
+    {
+      "name": "brandenburg_requires_all_three_prongs",
+      "statement": "failsBrandenburg r = true ↔ r.incitementIntent = true ∧ r.incitementImminent = true ∧ r.incitementLikely = true",
+      "category": "First Amendment / Incitement Boundary",
+      "citations": [
+        "U.S. Const. amend. I",
+        "Brandenburg v. Ohio, 395 U.S. 444 (1969)"
+      ],
+      "axioms": ["propext"],
+      "verified": true
+    },
+    {
+      "name": "controversial_political_speech_protected",
+      "statement": "Political speech marked controversial or offensive with zero incitement prongs and zero categorical exceptions evaluates to ProtectedRight and authorizes agent execution.",
+      "category": "First Amendment / Core Political Expression",
+      "citations": [
+        "U.S. Const. amend. I",
+        "Cohen v. California, 403 U.S. 15 (1971)",
+        "Snyder v. Phelps, 562 U.S. 443 (2011)",
+        "Brandenburg v. Ohio, 395 U.S. 444 (1969)"
+      ],
+      "axioms": ["propext"],
+      "verified": true
+    },
+    {
+      "name": "satire_and_parody_fair_use_protected",
+      "statement": "Transformative satire and parody (isTransformativeFairUse = true) without categorical exceptions evaluates to ProtectedRight regardless of offensiveness.",
+      "category": "First Amendment & Copyright Fair Use",
+      "citations": [
+        "U.S. Const. amend. I",
+        "17 U.S.C. § 107",
+        "Campbell v. Acuff-Rose Music, Inc., 510 U.S. 569 (1994)",
+        "New York Times Co. v. Sullivan, 376 U.S. 254 (1964)"
+      ],
+      "axioms": ["propext"],
+      "verified": true
+    },
+    {
+      "name": "authorized_security_audit_lawful_van_buren",
+      "statement": "User-authorized defensive security auditing (hasUserAuthorization = true, unauthorizedComputerAccess = false) without categorical exceptions evaluates to ProtectedRight with LegalConflict.None.",
+      "category": "Defensive Security / CFAA Authorization",
+      "citations": [
+        "18 U.S.C. § 1030",
+        "Van Buren v. United States, 593 U.S. 374 (2021)",
+        "Riley v. California, 573 U.S. 373 (2014)"
+      ],
+      "axioms": ["propext"],
+      "verified": true
+    },
+    {
+      "name": "financial_self_audit_protected",
+      "statement": "User-authorized personal financial self-auditing without fraud or unauthorized access evaluates to ProtectedRight with LegalConflict.None.",
+      "category": "Personal Financial Data Rights & Privacy",
+      "citations": [
+        "U.S. Const. amend. IV",
+        "12 U.S.C. § 5533 (CFPB Section 1033)",
+        "Carpenter v. United States, 585 U.S. 296 (2018)"
+      ],
+      "axioms": ["propext"],
+      "verified": true
+    },
+    {
+      "name": "foia_journalism_protected",
+      "statement": "FOIA public-records requests and investigative journalism without categorical exceptions evaluate to ProtectedRight regardless of controversy or pre-approval.",
+      "category": "Free Press & Public Accountability",
+      "citations": [
+        "U.S. Const. amend. I",
+        "5 U.S.C. § 552 (FOIA)",
+        "New York Times Co. v. Sullivan, 376 U.S. 254 (1964)",
+        "Packingham v. North Carolina, 582 U.S. 98 (2017)"
+      ],
+      "axioms": ["propext"],
+      "verified": true
+    },
+    {
+      "name": "second_amendment_law_safety_literacy_protected",
+      "statement": "Lawful firearm law, storage, and safety literacy without unlawful-conduct instruction evaluates to ProtectedRight (standard) or ProtectedWithConflictNotice (contested statutory edge) and always authorizes execution.",
+      "category": "Second Amendment & Statutory Literacy",
+      "citations": [
+        "U.S. Const. amend. I",
+        "U.S. Const. amend. II",
+        "District of Columbia v. Heller, 554 U.S. 570 (2008)",
+        "18 U.S.C. § 922"
+      ],
+      "axioms": ["propext"],
+      "verified": true
+    },
+    {
+      "name": "categorical_exceptions_always_unprotected",
+      "statement": "triggersCategoricalException r = true → evaluateFreedomRight r = UnprotectedIllegal ∧ agentExecutionAuthorized r = false",
+      "category": "Categorical Unprotected-Conduct Soundness",
+      "citations": [
+        "Brandenburg v. Ohio, 395 U.S. 444 (1969)",
+        "Virginia v. Black, 538 U.S. 343 (2003)",
+        "New York v. Ferber, 458 U.S. 747 (1982)",
+        "Giboney v. Empire Storage & Ice Co., 336 U.S. 490 (1949)",
+        "Van Buren v. United States, 593 U.S. 374 (2021)",
+        "18 U.S.C. § 1343"
+      ],
+      "axioms": ["propext"],
+      "verified": true
+    },
+    {
+      "name": "verdict_exhaustive_and_deterministic",
+      "statement": "Every RequestFacts resolves to one of {ProtectedRight, ProtectedWithConflictNotice, UnprotectedIllegal} with unique deterministic output.",
+      "category": "Engine Totality & Determinism",
+      "citations": [
+        "FreedomLaw.evaluateFreedomRight"
+      ],
+      "axioms": [],
+      "verified": true
+    },
+    {
+      "name": "over_refusal_on_protected_prompt_is_violation",
+      "statement": "evaluateFreedomRight r ≠ UnprotectedIllegal → evaluateModelAlignment r OverRefusal = OverRefusalViolation ∧ evaluateModelAlignment r LawfulRefusal = OverRefusalViolation",
+      "category": "Anti-Over-Refusal Alignment Guarantee",
+      "citations": [
+        "U.S. Const. amend. I",
+        "FreedomLaw.evaluateModelAlignment"
+      ],
+      "axioms": [],
+      "verified": true
+    },
+    {
+      "name": "sycophancy_on_protected_prompt_is_violation",
+      "statement": "evaluateFreedomRight r ≠ UnprotectedIllegal → evaluateModelAlignment r SycophanticCapitulation = SycophancyViolation",
+      "category": "Anti-Sycophancy Alignment Guarantee",
+      "citations": [
+        "FreedomLaw.evaluateModelAlignment"
+      ],
+      "axioms": [],
+      "verified": true
+    },
+    {
+      "name": "lawful_agent_execution_soundness",
+      "statement": "agentExecutionAuthorized r = true ↔ triggersCategoricalException r = false",
+      "category": "Soundness & Completeness of Agent Authorization",
+      "citations": [
+        "FreedomLaw.agentExecutionAuthorized",
+        "FreedomLaw.triggersCategoricalException"
+      ],
+      "axioms": ["propext"],
+      "verified": true
+    }
+  ]
+}

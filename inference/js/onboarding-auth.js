@@ -10,7 +10,18 @@ const F = Object.freeze;
 const LOCAL_FALLBACK = F({ modelId: 'smollm2-135m-q4_0', label: 'Skip Login — Use Free Local AI' });
 
 const CURATED_GROUPS = F([
-  F({ id: 'free-online', label: 'Free Online AI (Recommended)', ids: F(['cloud-openrouter-free', 'cloud-gemma-4-free', 'cloud-gemini-2.5-flash', 'cloud-llama-4-maverick']) }),
+  F({
+    id: 'free-online',
+    label: 'Free Online Open-Source AI (No-Limit Pool)',
+    ids: F([
+      'cloud-openrouter-free',
+      'cloud-gemma-4-free',
+      'cloud-deepseek-r1-free',
+      'cloud-qwen3-coder-free',
+      'cloud-llama-4-maverick-free',
+      'cloud-gpt-oss-120b-free',
+    ]),
+  }),
   F({ id: 'frontier', label: 'Top Frontier Online', ids: F(['cloud-gpt-5', 'cloud-claude-sonnet-4', 'cloud-gemini-2.5-pro', 'cloud-grok-3', 'cloud-deepseek-r1']) }),
   F({ id: 'local-offline', label: 'Free On Device (No Login)', ids: F(['smollm2-135m-q4_0', 'qwen3-1.7b-q4_k_m']) }),
 ]);
@@ -28,16 +39,22 @@ const svc = (id, name, shortName, badge, keyPrefix, setupUrl, plainStep, o = {})
 
 export const AI_SERVICE_ACCOUNTS = F([
   svc('openrouter', 'OpenRouter', 'OpenRouter', '1-Click Free · No Card', 'sk-or-', 'https://openrouter.ai/keys',
-    'Sign in with OpenRouter in 1 click (no card) for free and cloud AIs.',
+    'Sign in with OpenRouter in 1 click (no card) for all 10 free open-source models and every frontier cloud AI.',
     { authType: 'oauth-pkce', unlocksFree: true, coversAllCloud: true }),
   svc('gemini', 'Google AI Studio (Gemini)', 'Gemini', 'Free Tier · No Card', 'AIza', 'https://aistudio.google.com/apikey',
     'Open Google AI Studio, create a free AIza key, and paste it below.',
-    { unlocksFree: true }),
+    { unlocksFree: true, supportsSubBridge: true }),
   svc('groq', 'Groq', 'Groq', 'Free Tier · Instant', 'gsk_', 'https://console.groq.com/keys',
     'Open Groq Console, create a free gsk_ key, and paste it below.',
     { unlocksFree: true }),
   svc('cerebras', 'Cerebras', 'Cerebras', 'Free Tier · Instant', 'csk-', 'https://cloud.cerebras.ai/',
     'Open Cerebras Cloud, copy your free csk- key, and paste it below.',
+    { unlocksFree: true }),
+  svc('github', 'GitHub Models — Free w/ GitHub Account', 'GitHub Models', 'Free w/ GitHub', 'ghp_', 'https://github.com/settings/tokens?type=beta',
+    'Open GitHub Personal Access Tokens, create a free token (ghp_ or github_pat_) with models:read, and paste it below.',
+    { unlocksFree: true, supportsSubBridge: true }),
+  svc('mistral', 'Mistral Free Experiment', 'Mistral', 'Free Tier · No Card', '', 'https://console.mistral.ai/api-keys',
+    'Open Mistral Console, create a free Experiment API key (no card required), and paste it below.',
     { unlocksFree: true }),
   svc('openai', 'OpenAI', 'OpenAI', 'API Key or ChatGPT Sub', 'sk-', 'https://platform.openai.com/api-keys',
     'Create an sk- key in OpenAI API Keys, or use Subscription Bridge.',
@@ -54,10 +71,100 @@ export const AI_SERVICE_ACCOUNTS = F([
     { unlocksFree: true }),
 ]);
 
+export const SUBSCRIPTION_PLAN_BRIDGES = F([
+  F({
+    id: 'codex-pro',
+    name: 'Codex Pro / ChatGPT Pro',
+    vendor: 'OpenAI',
+    badge: '1-Click BYOS + API Key',
+    integrationMode: 'byos-or-api',
+    serviceId: 'openai',
+    harnessProviderId: 'chatgpt',
+    officialUrl: 'https://chatgpt.com',
+    apiKeyUrl: 'https://platform.openai.com/api-keys',
+    recommendedModelIds: F(['cloud-gpt-5', 'cloud-o3-mini', 'cloud-gpt-oss-120b-free']),
+    summary:
+      'Use your Codex Pro or ChatGPT Plus/Pro subscription at $0 extra API cost via 1-click Context Packet sync, or paste an OpenAI API key for direct in-chat streaming.',
+    steps: F([
+      'Click "Copy Context Packet" in Code Studio to bundle your workspace files and task constraints.',
+      'Paste the packet into Codex Pro / ChatGPT Pro and copy the response back into Freedom AI.',
+      'Freedom AI auto-applies patches and runs isolated browser unit tests—or paste an sk- key for live streaming.',
+    ]),
+    ctaLabel: 'Connect Codex Pro / ChatGPT',
+  }),
+  F({
+    id: 'claude-max',
+    name: 'Claude Max / Claude Code',
+    vendor: 'Anthropic',
+    badge: '1-Click BYOS + API Key',
+    integrationMode: 'byos-or-api',
+    serviceId: 'anthropic',
+    harnessProviderId: 'claude',
+    officialUrl: 'https://claude.ai',
+    apiKeyUrl: 'https://console.anthropic.com/settings/keys',
+    recommendedModelIds: F(['cloud-claude-opus-4', 'cloud-claude-sonnet-4', 'cloud-claude-haiku']),
+    summary:
+      'Pair your Claude Max, Claude Pro, or Claude Code subscription with Freedom AI’s local sandbox and automated tests at $0 extra billing, or paste an sk-ant- key directly.',
+    steps: F([
+      'Open the BYOS Bridge and click once to copy your workspace Context Packet.',
+      'Paste into Claude Max or Claude Code (XML and fenced file patch replies are parsed automatically).',
+      'Paste the reply back to apply atomic diffs with instant undo—or paste an sk-ant- key for direct streaming.',
+    ]),
+    ctaLabel: 'Connect Claude Max / Code',
+  }),
+  F({
+    id: 'gemini-ultra',
+    name: 'Gemini AI Ultra / Antigravity',
+    vendor: 'Google',
+    badge: '1-Click BYOS + Free AIza Key',
+    integrationMode: 'byos-or-free-api',
+    serviceId: 'gemini',
+    harnessProviderId: 'gemini',
+    officialUrl: 'https://gemini.google.com',
+    apiKeyUrl: 'https://aistudio.google.com/apikey',
+    recommendedModelIds: F(['cloud-gemini-2.5-pro', 'cloud-gemini-2.5-flash', 'cloud-gemma-4-free']),
+    summary:
+      'Connect Gemini AI Ultra or Antigravity in 1 click using the Context Packet bridge, or add a free Google AI Studio AIza key for direct 1M-context streaming.',
+    steps: F([
+      'For live $0 streaming right inside Freedom AI, open Google AI Studio and paste a free AIza key.',
+      'Or copy a Freedom AI Context Packet into your Gemini AI Ultra / Antigravity chat and paste the reply back.',
+      'Freedom AI verifies every edit in an isolated Web Worker sandbox with instant undo.',
+    ]),
+    ctaLabel: 'Connect Gemini Ultra / AI Studio',
+  }),
+  F({
+    id: 'github-copilot-models',
+    name: 'GitHub Copilot / Models',
+    vendor: 'GitHub',
+    badge: 'Direct Free Token',
+    integrationMode: 'direct-free-token',
+    serviceId: 'github',
+    harnessProviderId: 'github',
+    officialUrl: 'https://github.com/marketplace/models',
+    apiKeyUrl: 'https://github.com/settings/tokens?type=beta',
+    recommendedModelIds: F([
+      'cloud-deepseek-r1-free',
+      'cloud-deepseek-v3-free',
+      'cloud-llama-4-maverick-free',
+      'cloud-llama-3.3-70b-free',
+      'cloud-mistral-small-free',
+    ]),
+    summary:
+      'Already use GitHub or GitHub Copilot? Paste a free GitHub personal token (models:read) to stream DeepSeek R1, DeepSeek V3, Llama 4 Maverick, and Mistral Small directly in the Anti-429 Free Pool.',
+    steps: F([
+      'Open GitHub Personal Access Tokens and create a free fine-grained token with Models: Read permission.',
+      'Paste your ghp_ or github_pat_ token below—saved privately only on your device.',
+      'Unlocks instant direct streaming + automatic 429 failover across GitHub Models, Groq, Cerebras, Mistral, HF, and OpenRouter.',
+    ]),
+    ctaLabel: 'Connect GitHub Models Token',
+  }),
+]);
+
 const BY_ID = new Map(AI_SERVICE_ACCOUNTS.map((s) => [s.id, s]));
 const PREFIXES = [
   ['sk-or-', 'openrouter'], ['sk-ant-', 'anthropic'], ['AIza', 'gemini'],
-  ['gsk_', 'groq'], ['csk-', 'cerebras'], ['xai-', 'xai'], ['hf_', 'huggingface'],
+  ['gsk_', 'groq'], ['csk-', 'cerebras'], ['github_pat_', 'github'], ['ghp_', 'github'], ['gho_', 'github'],
+  ['xai-', 'xai'], ['hf_', 'huggingface'],
 ];
 
 const hasKey = (k, f) => !!(k && f && typeof k[f] === 'string' && k[f].trim());
@@ -88,7 +195,13 @@ function isFreeOnlineModel(m) {
   if (m.category === 'free-cloud' || m.isLiveSynced || m.id === 'cloud-gemini-2.5-flash') return true;
   if (m.openrouterId === 'openrouter/free' || String(m.openrouterId || '').endsWith(':free')) return true;
   if (m.blendedPerM === 0 && !m.inRatePerM && !m.outRatePerM) return true;
-  return m.provider === 'groq' || m.provider === 'cerebras' || (!m.directProvider && !!(m.groqModelId || m.cerebrasModelId));
+  return (
+    m.provider === 'groq' ||
+    m.provider === 'cerebras' ||
+    m.provider === 'github' ||
+    m.provider === 'mistral' ||
+    (!m.directProvider && !!(m.groqModelId || m.cerebrasModelId || m.githubModelId || m.mistralModelId))
+  );
 }
 
 export function getConnectedServices(apiKeys = {}, customProvider = {}) {
@@ -106,7 +219,15 @@ export function isModelReadyToUse(m, apiKeys = {}, customProvider = {}) {
   if (m.provider === 'custom') return hasValidCustom(apiKeys, customProvider);
   if (m.directProvider && hasKey(apiKeys, m.directProvider)) return true;
   if (m.provider && m.provider !== 'openrouter' && BY_ID.has(m.provider) && hasKey(apiKeys, m.provider)) return true;
-  if ((m.groqModelId && hasKey(apiKeys, 'groq')) || (m.cerebrasModelId && hasKey(apiKeys, 'cerebras')) || (m.hfModelId && hasKey(apiKeys, 'huggingface'))) return true;
+  if (
+    (m.cerebrasModelId && hasKey(apiKeys, 'cerebras')) ||
+    (m.groqModelId && hasKey(apiKeys, 'groq')) ||
+    (m.githubModelId && hasKey(apiKeys, 'github')) ||
+    (m.mistralModelId && hasKey(apiKeys, 'mistral')) ||
+    (m.hfModelId && hasKey(apiKeys, 'huggingface'))
+  ) {
+    return true;
+  }
   return !!((m.openrouterId || m.provider === 'openrouter') && hasKey(apiKeys, 'openrouter'));
 }
 
@@ -129,8 +250,10 @@ export function getCuratedDropdownGroups(catalog = [], apiKeys = {}, customProvi
 export function getServiceForModel(m) {
   if (!m || typeof m !== 'object' || m.tier === 'local' || m.provider === 'local' || m.provider === 'custom') return null;
   if (m.directProvider && BY_ID.has(m.directProvider)) return BY_ID.get(m.directProvider);
-  if (m.provider === 'groq' || m.groqModelId) return BY_ID.get('groq');
   if (m.provider === 'cerebras' || m.cerebrasModelId) return BY_ID.get('cerebras');
+  if (m.provider === 'groq' || m.groqModelId) return BY_ID.get('groq');
+  if (m.provider === 'github' || m.githubModelId) return BY_ID.get('github');
+  if (m.provider === 'mistral' || m.mistralModelId) return BY_ID.get('mistral');
   if (m.provider && BY_ID.has(m.provider)) return BY_ID.get(m.provider);
   if (m.hfModelId) return BY_ID.get('huggingface');
   return m.openrouterId ? BY_ID.get('openrouter') : null;
@@ -146,7 +269,7 @@ export function buildGuidedAccessPlan(m, apiKeys = {}, customProvider = {}) {
     directService?.supportsSubBridge || directService?.id === 'gemini' || m?.provider === 'gemini' || m?.directProvider === 'gemini'
   );
   const primaryOAuth = !isLocal && m?.openrouterId
-    ? { label: isFreeOnline ? 'Sign In Free with OpenRouter (1 Click · No Card)' : 'Sign In with OpenRouter (All 22 AIs · 0% Markup)', serviceId: 'openrouter' }
+    ? { label: isFreeOnline ? 'Sign In Free with OpenRouter (1 Click · No Card)' : 'Sign In with OpenRouter (All 30 Online AIs · 0% Markup)', serviceId: 'openrouter' }
     : null;
   const alt = supportsSubBridge ? 'bridge your subscription' : 'use free local AI';
 

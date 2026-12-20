@@ -1,10 +1,11 @@
 /**
  * Freedom AI — Zero-API "Use Your Own Subscription" (BYOS) Harness Bridge.
  *
- * Lets users who already pay for ChatGPT, Claude, or Gemini / Antigravity
- * leverage Freedom AI's Code Studio, Verve WASM search, isolated Web Worker
- * test runner, sandboxed Live Preview, and atomic Undo snapshots — with zero
- * extra API cost and zero credential scraping or ToS violations.
+ * Lets users who already pay for OpenAI ChatGPT Pro / Codex Pro, Anthropic
+ * Claude Max / Claude Code, Google Gemini AI Ultra / Antigravity, or GitHub
+ * Copilot / GitHub Models execute full coding, financial audit, and shopping
+ * workflows inside Freedom AI's local sandbox — with $0 extra API cost and
+ * zero credential scraping or ToS violations.
  */
 
 const MAX_PACKET_BYTES = 32 * 1024;
@@ -14,42 +15,116 @@ const ALLOWED_TOOL_NAMES = new Set(['write_file', 'patch_file']);
 const utf8Encoder = new TextEncoder();
 
 export const HARNESS_PROVIDERS = Object.freeze([
-  {
+  Object.freeze({
     id: 'chatgpt',
-    label: 'ChatGPT / OpenAI Sub',
-    url: 'https://chatgpt.com',
+    slug: 'codex',
+    aliases: Object.freeze(['codex', 'codex-pro', 'chatgpt', 'chatgpt-pro', 'openai']),
+    label: 'OpenAI ChatGPT Pro / Codex Pro',
+    url: 'https://chatgpt.com/',
     kind: 'web-sub',
-    note: 'Paste the packet into ChatGPT, then bring the reply back to patch & test locally.',
-  },
-  {
+    supportsWorkflows: true,
+    note: 'Use your ChatGPT Pro or Codex Pro subscription at $0 extra API cost — paste the workflow/code packet, then bring the reply back to apply & test locally.',
+  }),
+  Object.freeze({
     id: 'claude',
-    label: 'Claude Sub',
-    url: 'https://claude.ai',
+    slug: 'claude',
+    aliases: Object.freeze(['claude', 'claude-max', 'claude-code', 'anthropic']),
+    label: 'Anthropic Claude Max / Claude Code',
+    url: 'https://claude.ai/',
     kind: 'web-sub',
-    note: 'Works cleanly with Claude Sonnet / Opus web chats using XML or fenced file blocks.',
-  },
-  {
+    supportsWorkflows: true,
+    note: 'Works seamlessly with Claude Max, Claude Pro, or Claude Code at $0 extra API cost using XML <tool> blocks or structured workflow replies.',
+  }),
+  Object.freeze({
     id: 'gemini',
-    label: 'Gemini / Antigravity Sub',
-    url: 'https://gemini.google.com',
+    slug: 'gemini',
+    aliases: Object.freeze(['gemini', 'gemini-ultra', 'gemini-ai-ultra', 'antigravity', 'google']),
+    label: 'Google Gemini AI Ultra / Antigravity',
+    url: 'https://gemini.google.com/',
     kind: 'web-sub',
-    note: 'Use your existing Gemini or Antigravity session with zero extra API billing.',
-  },
-  {
+    supportsWorkflows: true,
+    note: 'Use your existing Gemini AI Ultra or Antigravity subscription with $0 extra API billing and full sandbox verification.',
+  }),
+  Object.freeze({
+    id: 'github-copilot',
+    slug: 'github-copilot',
+    aliases: Object.freeze(['github-copilot', 'copilot', 'github', 'github-models']),
+    label: 'GitHub Copilot / GitHub Models',
+    url: 'https://github.com/copilot',
+    kind: 'web-sub',
+    supportsWorkflows: true,
+    note: 'Run coding, finance, or research packets with your GitHub Copilot subscription or free GitHub Models quota.',
+  }),
+  Object.freeze({
     id: 'aistudio',
+    slug: 'aistudio',
+    aliases: Object.freeze(['aistudio', 'google-ai-studio']),
     label: 'Google AI Studio (Free API)',
     url: 'https://aistudio.google.com/apikey',
     kind: 'free-api',
+    supportsWorkflows: true,
     note: 'Optional official free-tier Gemini API key for direct in-app streaming.',
-  },
-  {
+  }),
+  Object.freeze({
     id: 'openrouter',
-    label: 'OpenRouter (Free PKCE / 28 Models)',
+    slug: 'openrouter',
+    aliases: Object.freeze(['openrouter']),
+    label: 'OpenRouter (Free PKCE / 36 Models)',
     url: 'https://openrouter.ai',
     kind: 'router',
-    note: 'Optional 1-click OAuth PKCE router with $0.00 free models and 0%-margin paid routing.',
-  },
+    supportsWorkflows: true,
+    note: 'Optional 1-click OAuth PKCE router with $0.00 free open-source models and 0%-margin paid routing.',
+  }),
 ]);
+
+export const LOCAL_BRIDGE_PRESETS = Object.freeze([
+  Object.freeze({
+    id: 'sub-cli-proxy',
+    label: 'Codex / Claude / Gemini Local OpenAI Proxy',
+    shortLabel: 'Sub CLI Proxy (:8317)',
+    baseUrl: 'http://localhost:8317/v1',
+    defaultModelId: 'gpt-5-codex',
+    requiresApiKey: false,
+    note: 'Connect a local Codex Pro, Claude Max, or Gemini AI Ultra OpenAI-compatible proxy on port 8317 at $0 extra API cost.',
+  }),
+  Object.freeze({
+    id: 'litellm',
+    label: 'LiteLLM Local Proxy (:4000)',
+    shortLabel: 'LiteLLM (:4000)',
+    baseUrl: 'http://localhost:4000/v1',
+    defaultModelId: 'gpt-4o-mini',
+    requiresApiKey: false,
+    note: 'Connect a local LiteLLM OpenAI-compatible gateway on port 4000 for multi-provider or subscription CLI routing.',
+  }),
+  Object.freeze({
+    id: 'ollama',
+    label: 'Ollama (Local)',
+    shortLabel: 'Ollama',
+    baseUrl: 'http://localhost:11434/v1',
+    defaultModelId: 'llama3.2',
+    requiresApiKey: false,
+    note: 'Connect your local Ollama server directly with zero API key or cloud billing.',
+  }),
+  Object.freeze({
+    id: 'lmstudio',
+    label: 'LM Studio (Local)',
+    shortLabel: 'LM Studio',
+    baseUrl: 'http://localhost:1234/v1',
+    defaultModelId: 'local-model',
+    requiresApiKey: false,
+    note: 'Connect a local LM Studio OpenAI-compatible server with zero API key.',
+  }),
+  Object.freeze({
+    id: 'vllm',
+    label: 'vLLM Server (Local)',
+    shortLabel: 'vLLM',
+    baseUrl: 'http://localhost:8000/v1',
+    defaultModelId: 'default',
+    requiresApiKey: false,
+    note: 'Connect a self-hosted vLLM OpenAI-compatible inference endpoint.',
+  }),
+]);
+
 
 function byteLen(str) {
   return utf8Encoder.encode(String(str || '')).byteLength;
@@ -466,14 +541,23 @@ export function parseExternalHarnessReply(replyText) {
 }
 
 /**
- * Parses an external AI subscription reply, takes ONE atomic Undo snapshot,
- * and applies all validated writes/patches directly into `workspace`.
+ * Applies an already-parsed array of validated `write_file` / `patch_file`
+ * operations into `workspace` behind ONE atomic Undo snapshot.
+ * Accepts either `(operations, workspace)` or `({ operations, workspace, warnings })`.
  *
- * @param {{ replyText: string, workspace: object }} opts
  * @returns {{ ok: boolean, appliedFiles: string[], operationsCount: number, warnings: string[] }}
  */
-export function applyExternalHarnessReply({ replyText, workspace } = {}) {
-  const { operations, warnings } = parseExternalHarnessReply(replyText);
+export function applyParsedOperations(opsOrOpts, maybeWorkspace) {
+  const isObj = opsOrOpts && !Array.isArray(opsOrOpts) && typeof opsOrOpts === 'object';
+  const operations = isObj
+    ? Array.isArray(opsOrOpts.operations)
+      ? opsOrOpts.operations
+      : []
+    : Array.isArray(opsOrOpts)
+      ? opsOrOpts
+      : [];
+  const workspace = isObj ? opsOrOpts.workspace : maybeWorkspace;
+  const warnings = isObj && Array.isArray(opsOrOpts.warnings) ? opsOrOpts.warnings.slice() : [];
 
   if (!workspace || typeof workspace.writeFile !== 'function' || typeof workspace.patchFile !== 'function') {
     return {
@@ -506,18 +590,24 @@ export function applyExternalHarnessReply({ replyText, workspace } = {}) {
   let operationsCount = 0;
 
   for (const op of operations) {
+    if (!op || typeof op !== 'object') continue;
+    const safePath = validateSafeWorkspacePath(op.path);
+    if (!safePath) {
+      warnings.push(`Rejected unsafe or missing file path in operation: "${String(op.path || '').slice(0, 80)}"`);
+      continue;
+    }
     try {
       if (op.type === 'write_file') {
-        const res = workspace.writeFile(op.path, op.content, null);
-        const appliedPath = res?.path || op.path;
+        const res = workspace.writeFile(safePath, op.content ?? '', null);
+        const appliedPath = res?.path || safePath;
         if (!appliedSet.has(appliedPath)) {
           appliedSet.add(appliedPath);
           appliedFiles.push(appliedPath);
         }
         operationsCount += 1;
       } else if (op.type === 'patch_file') {
-        const res = workspace.patchFile(op.path, op.find, op.replace, null);
-        const appliedPath = res?.path || op.path;
+        const res = workspace.patchFile(safePath, op.find, op.replace, null);
+        const appliedPath = res?.path || safePath;
         if (!appliedSet.has(appliedPath)) {
           appliedSet.add(appliedPath);
           appliedFiles.push(appliedPath);
@@ -526,7 +616,7 @@ export function applyExternalHarnessReply({ replyText, workspace } = {}) {
       }
     } catch (err) {
       warnings.push(
-        `Failed ${op.type} on "${op.path}": ${err?.message ? String(err.message) : 'Unknown error.'}`
+        `Failed ${op.type} on "${safePath}": ${err?.message ? String(err.message) : 'Unknown error.'}`
       );
     }
   }
@@ -542,3 +632,206 @@ export function applyExternalHarnessReply({ replyText, workspace } = {}) {
     warnings,
   };
 }
+
+/**
+ * Parses an external AI subscription reply, takes ONE atomic Undo snapshot,
+ * and applies all validated writes/patches directly into `workspace`.
+ *
+ * @param {{ replyText: string, workspace: object }} opts
+ * @returns {{ ok: boolean, appliedFiles: string[], operationsCount: number, warnings: string[] }}
+ */
+export function applyExternalHarnessReply({ replyText, workspace } = {}) {
+  const { operations, warnings } = parseExternalHarnessReply(replyText);
+  return applyParsedOperations({ operations, workspace, warnings });
+}
+
+function resolveHarnessProvider(providerId) {
+  const key = String(providerId || '').trim().toLowerCase();
+  if (!key) return HARNESS_PROVIDERS[0];
+  for (const p of HARNESS_PROVIDERS) {
+    if (p.id === key || p.slug === key) return p;
+    if (Array.isArray(p.aliases) && p.aliases.includes(key)) return p;
+  }
+  return {
+    id: key,
+    slug: key,
+    label: String(providerId).trim(),
+    url: '',
+    kind: 'web-sub',
+  };
+}
+
+function normalizeWorkflowType(rawType, goal) {
+  const t = String(rawType || '').trim().toLowerCase();
+  if (t === 'coding' || t === 'finance' || t === 'shopping' || t === 'general') return t;
+  const low = String(goal || '').toLowerCase();
+  if (/\b(audit|finances?|bills?|subscriptions?|cashflow|cash flow)\b/.test(low)) return 'finance';
+  if (/\b(shop|shopping|gift ideas?|compare|buy|purchase)\b/.test(low)) return 'shopping';
+  if (/\b(code|build|app|game|bug|refactor|tests?\.js|app\.js)\b/.test(low)) return 'coding';
+  return 'general';
+}
+
+function getWorkflowGuidance(workflowType, hasFiles) {
+  if (workflowType === 'finance') {
+    return [
+      '## Safety & Finance Audit Contract (Human-in-the-Loop Safe Mode)',
+      '- NEVER ask for bank passwords, PINs, card numbers, SSNs, or perform unauthorized transfers.',
+      '- Compute exact monthly income, bills, subscription totals, recurring leak flags, monthly surplus, and 12-month cancellation savings.',
+      '- List ONLY verified official `https://` billing domains (never shortened or guessed URLs) so the user pays bills safely on official sites.',
+      '- Provide a short, polite 1-click cancellation / retention-discount phone & chat script for flagged subscriptions.',
+    ].join('\n');
+  }
+  if (workflowType === 'shopping') {
+    return [
+      '## Safety & Shopping Research Contract (Human-in-the-Loop Safe Mode)',
+      '- Compare 3 honest tiers (**Best Value**, **Best Overall**, **Buy-It-For-Life**) calibrated to the user\'s stated `$` budget cap.',
+      '- For each pick include: realistic price, estimated 1-year ownership cost, 2 genuine pros, and 1 honest trade-off.',
+      '- Include strictly safe `https://` retailer search/store links (Amazon, Target, Walmart, Best Buy, Google Shopping). Never request payment credentials.',
+    ].join('\n');
+  }
+  if (workflowType === 'coding' || hasFiles) {
+    return [
+      '## Code Studio Safety & Verification Contract',
+      '- Keep workspace files self-contained and `<iframe sandbox="allow-scripts">` safe (no `window.parent`, `localStorage`, external CDNs, or HTML form-submission tags).',
+      '- Export pure deterministic logic from `app.js` via `module.exports` and keep DOM wiring inside `if (typeof document !== "undefined")`.',
+      '- Update `tests.js` so 100% of isolated Web Worker unit tests pass.',
+    ].join('\n');
+  }
+  return [
+    '## Response Contract',
+    '- Give a clear, plain-English, directly actionable answer honoring every locked constraint above.',
+    '- Keep calculations exact and cite verified `https://` sources where relevant.',
+  ].join('\n');
+}
+
+/**
+ * Builds a clean, structured copy-paste workflow packet (<= 32 KB UTF-8) so
+ * OpenAI ChatGPT Pro / Codex Pro, Anthropic Claude Max / Claude Code, Google
+ * Gemini AI Ultra / Antigravity, or GitHub Copilot subscribers can run coding,
+ * finance, or shopping workflows at $0 extra API cost and paste replies right
+ * back into Freedom AI.
+ *
+ * @param {object} opts
+ * @param {string} [opts.providerId]
+ * @param {string} opts.userGoal
+ * @param {string} [opts.turnContext]
+ * @param {Record<string, string> | { files?: Record<string, string> } | null} [opts.workspaceFiles]
+ * @param {'coding' | 'finance' | 'shopping' | 'general'} [opts.workflowType]
+ * @returns {string}
+ */
+export function buildWorkflowSubscriptionPacket({
+  providerId = 'codex',
+  userGoal = '',
+  turnContext = '',
+  workspaceFiles = null,
+  workflowType = 'general',
+} = {}) {
+  const provider = resolveHarnessProvider(providerId);
+  const cleanGoal = String(userGoal || '').trim() || 'Help me complete the active Freedom AI workflow safely.';
+  const cleanTurnContext = String(turnContext || '').trim();
+  const rawFiles =
+    workspaceFiles && typeof workspaceFiles === 'object'
+      ? workspaceFiles.files && typeof workspaceFiles.files === 'object'
+        ? workspaceFiles.files
+        : workspaceFiles
+      : null;
+
+  const validPaths = [];
+  if (rawFiles) {
+    for (const p of Object.keys(rawFiles).sort()) {
+      const safe = validateSafeWorkspacePath(p);
+      if (safe && typeof rawFiles[p] === 'string') validPaths.push({ raw: p, safe });
+    }
+  }
+
+  const wf = normalizeWorkflowType(workflowType, cleanGoal);
+  const hasFiles = validPaths.length > 0;
+
+  const headerParts = [
+    `# Freedom AI — BYOS Workflow Packet ($0 Extra API Cost)`,
+    '',
+    `- **Subscription Provider:** ${provider.label}${provider.url ? ` (${provider.url})` : ''}`,
+    `- **Workflow Mode:** \`${wf}\``,
+    '- **Return Loop:** Copy your reply straight back into Freedom AI to apply, verify, and run locally.',
+    '',
+    '## User Goal',
+    cleanGoal,
+    '',
+  ];
+
+  if (cleanTurnContext) {
+    headerParts.push(
+      '## Turn Context & Locked Constraints',
+      truncateUtf8(cleanTurnContext, 3000, '\n... [turn context truncated]'),
+      ''
+    );
+  }
+
+  headerParts.push(getWorkflowGuidance(wf, hasFiles), '');
+
+  const footer = hasFiles || wf === 'coding'
+    ? [
+        '## Reply Format (Paste Back into Freedom AI for 1-Click Auto-Apply)',
+        'Return file updates using `<tool name="patch_file" path="app.js">{"find":"...","replace":"..."}</tool>`, `<tool name="write_file" path="app.js"><![CDATA[...]]></tool>`, or fenced blocks labeled with `file="app.js"`.',
+        'Keep edits minimal, tested, and free of placeholder TODOs.',
+      ].join('\n')
+    : [
+        '## Reply Format (Paste Back into Freedom AI)',
+        wf === 'finance'
+          ? 'Return: (1) Monthly Summary Table (Income, Bills, Leaks, Surplus, 12-Month Cancel Savings), (2) Safe Bill-Pay Checklist with verified `https://` domains only, and (3) Ready-to-use Cancellation Script.'
+          : wf === 'shopping'
+            ? 'Return: (1) 3-Tier Comparison Table (`Best Value`, `Best Overall`, `Buy-It-For-Life`) vs Budget Cap, (2) 1-Year Ownership Cost & Honest Trade-offs, and (3) Verified `https://` Retailer Links.'
+            : 'Return a structured, concise Markdown response I can paste straight back into Freedom AI.',
+      ].join('\n');
+
+  if (!hasFiles) {
+    const combined = headerParts.join('\n') + '\n' + footer;
+    return byteLen(combined) <= MAX_PACKET_BYTES
+      ? combined
+      : truncateUtf8(combined, MAX_PACKET_BYTES, '\n... [packet truncated]');
+  }
+
+  const manifestLines = validPaths.map(({ raw, safe }) => {
+    const lines = String(rawFiles[raw] ?? '').split('\n').length;
+    return `- ${safe} (${lines} lines)`;
+  });
+  headerParts.push('## Workspace Files', ...manifestLines, '', '## File Contents', '');
+
+  const header = headerParts.join('\n');
+  const reserveBytes = byteLen(header) + byteLen(footer) + 128;
+  let remaining = Math.max(0, MAX_PACKET_BYTES - reserveBytes);
+  const sections = [];
+  const omitted = [];
+
+  for (const { raw, safe } of validPaths) {
+    const content = String(rawFiles[raw] ?? '');
+    const fence = chooseFence(content);
+    const lang = langForPath(safe);
+    const blockHead = `### ${safe}\n${fence}${lang} file="${safe}"\n`;
+    const blockFoot = `\n${fence}\n\n`;
+    const fullBlock = blockHead + content + blockFoot;
+    const fullBytes = byteLen(fullBlock);
+    if (fullBytes <= remaining) {
+      sections.push(fullBlock);
+      remaining -= fullBytes;
+    } else {
+      const overhead = byteLen(blockHead) + byteLen(blockFoot);
+      if (remaining > overhead + 220) {
+        sections.push(blockHead + truncateUtf8(content, remaining - overhead) + blockFoot);
+        remaining = 0;
+      } else {
+        omitted.push(safe);
+      }
+    }
+  }
+
+  if (omitted.length > 0) {
+    sections.push(`_Omitted due to 32 KB packet cap: ${omitted.join(', ')}_\n\n`);
+  }
+
+  const combined = header + sections.join('') + footer;
+  return byteLen(combined) <= MAX_PACKET_BYTES
+    ? combined
+    : truncateUtf8(combined, MAX_PACKET_BYTES, '\n... [packet truncated]');
+}
+

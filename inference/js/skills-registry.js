@@ -1,10 +1,12 @@
 /**
- * Freedom AI v4 — Agentic Skills Registry, Multi-Template Interactive App Compiler,
+ * Freedom AI v5 — Agentic Skills Registry, Multi-Template Interactive App & Workflow Compiler,
  * Static Contract Validator & Automated Self-Healing Repair Engine (`js/skills-registry.js`).
  *
  * Dynamically imported on demand by `agent-harness.js` (0 bytes on initial page cold load).
  * Zero DOM dependencies — 100% Node ESM & Browser compatible.
  */
+
+import { buildVerifiedMerchantLinks, buildOfficialBillPortalLinks, OFFICIAL_BILL_PORTALS } from './web-search.js';
 
 function deepFreeze(obj) {
   if (obj && typeof obj === 'object' && !Object.isFrozen(obj)) {
@@ -95,12 +97,79 @@ export const AGENT_SKILLS = deepFreeze([
       'Isolated sandbox run_tests must report ok: true with total >= 4 and passed === total.',
     ],
   },
+  {
+    id: 'finance-audit-and-pay',
+    name: 'Financial Audit & Safe Bill-Pay Workbench',
+    templateId: 'finance-audit',
+    description:
+      'Audits monthly income, recurring bills, and subscriptions to flag duplicate/unused leaks, computes live monthly surplus and 12-month cancellation savings, tracks paid bills with confirmation numbers, generates polite cancellation scripts, and links strictly to verified official https:// billing portals.',
+    triggers: [
+      'audit finances',
+      'audit my finances',
+      'financial audit',
+      'pay bills',
+      'pay my bills',
+      'bill pay',
+      'bill-pay',
+      'subscriptions',
+      'wasted subscriptions',
+      'cancel subscriptions',
+      'cashflow',
+      'cash flow',
+      'recurring charges',
+      'monthly bills',
+    ],
+    guidelines: [
+      'Human-in-the-Loop Safe Execution: NEVER request or store bank passwords, card numbers, SSNs, or execute unauthorized payments.',
+      'Export pure deterministic finance helpers (`auditFinances`, `toggleCancelSubscription`, `markBillPaid`, `addBillItem`, `getRemainingBalance`) via `if (typeof module !== "undefined") module.exports = { ... };`.',
+      'Link ONLY to verified official `https://` US billing portals with `target="_blank" rel="noopener noreferrer"` and manual confirmation tracking.',
+      'Strict `<iframe sandbox="allow-scripts">` safety: avoid HTML submission tags, external CDNs, localStorage, or window.parent; maintain WCAG >= 4.5:1 contrast and 0 horizontal overflow down to 320px.',
+    ],
+    verificationRules: [
+      'validateWorkspaceContracts(files) must return { ok: true, errors: [] }.',
+      'tests.js must execute 6 isolated Web Worker unit tests (surplus math, leak detection, cancellation annual savings, mark-bill-paid remaining balance, addBillItem validation, and negative-amount guard) with 100% pass rate.',
+    ],
+  },
+  {
+    id: 'shopping-research-and-buy',
+    name: 'Shopping Research & Safe Purchase Advisor',
+    templateId: 'shopping-advisor',
+    description:
+      'Researches and compares 3 honest product tiers (Best Value, Best Overall, Buy-It-For-Life) tailored to the requested product, recipient, and budget cap, with live cart totals, within-budget filtering, 1-year ownership costs, and verified official https:// retailer links.',
+    triggers: [
+      'shop for',
+      'shopping',
+      'gift ideas',
+      'compare products',
+      'research and compare',
+      'buy',
+      'purchase',
+      'best under',
+      'store purchase links',
+      'product comparison',
+      'espresso machine',
+      'grilling gift',
+      'headphones',
+      'running shoes',
+    ],
+    guidelines: [
+      'Human-in-the-Loop Safe Execution: NEVER collect credit card numbers or perform autonomous checkouts; provide verified `https://` retailer links (`Amazon`, `Best Buy`, `Target`, `Walmart`, `Google Shopping`) with `target="_blank" rel="noopener noreferrer"`.',
+      'Export pure deterministic shopping helpers (`buildProductMatrix`, `toggleCartItem`, `computeCartSummary`, `filterByBudget`, `setBudgetCap`) via `if (typeof module !== "undefined") module.exports = { ... };`.',
+      'Show honest pros, clear trade-offs, 1-year ownership cost, live budget-fit delta, and within-budget filtering.',
+      'Strict `<iframe sandbox="allow-scripts">` safety: avoid HTML submission tags, external CDNs, localStorage, or window.parent; maintain WCAG >= 4.5:1 contrast and 0 horizontal overflow down to 320px.',
+    ],
+    verificationRules: [
+      'validateWorkspaceContracts(files) must return { ok: true, errors: [] }.',
+      'tests.js must execute 5 isolated Web Worker unit tests (cart sum math, toggle add/remove, budget-fit delta, within-budget filtering, and zero/negative budget safety) with 100% pass rate.',
+    ],
+  },
 ]);
 
 export function listSkills() {
   return AGENT_SKILLS.map((s) => ({
     id: s.id,
     name: s.name,
+    ...(s.templateId ? { templateId: s.templateId } : {}),
     description: s.description,
     triggers: [...s.triggers],
   }));
@@ -125,6 +194,15 @@ function escHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function safeJsonForScript(value) {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
 function serializeAppMeta(meta) {
   const clean = {
     templateId: String(meta.templateId || 'custom-web-app').slice(0, 40),
@@ -135,6 +213,18 @@ function serializeAppMeta(meta) {
     showSummary: meta.showSummary !== false,
     customTitle: meta.customTitle ? String(meta.customTitle).slice(0, 64) : null,
   };
+  if (Number.isFinite(meta.financeIncome) && meta.financeIncome > 0) {
+    clean.financeIncome = Math.round(meta.financeIncome * 100) / 100;
+  }
+  if (typeof meta.productQuery === 'string' && meta.productQuery.trim()) {
+    clean.productQuery = meta.productQuery.trim().slice(0, 80);
+  }
+  if (Number.isFinite(meta.budgetCap) && meta.budgetCap > 0) {
+    clean.budgetCap = Math.round(meta.budgetCap * 100) / 100;
+  }
+  if (typeof meta.recipient === 'string' && meta.recipient.trim()) {
+    clean.recipient = meta.recipient.trim().slice(0, 40);
+  }
   return `<!-- freedom-app-meta: ${JSON.stringify(clean)
     .replace(/</g, '\\u003c')
     .replace(/>/g, '\\u003e')
@@ -163,6 +253,10 @@ function inspectExistingApp(files) {
             showHistory: Boolean(parsed.showHistory),
             showSummary: parsed.showSummary !== false,
             customTitle: typeof parsed.customTitle === 'string' ? parsed.customTitle : null,
+            financeIncome: Number.isFinite(parsed.financeIncome) ? parsed.financeIncome : null,
+            productQuery: typeof parsed.productQuery === 'string' ? parsed.productQuery : null,
+            budgetCap: Number.isFinite(parsed.budgetCap) ? parsed.budgetCap : null,
+            recipient: typeof parsed.recipient === 'string' ? parsed.recipient : null,
           },
         };
       }
@@ -195,6 +289,15 @@ function inspectExistingApp(files) {
   if (/id=["']snake-canvas["']|function\s+stepSnake\b/.test(combined)) {
     return { hasApp: true, templateId: 'snake', options: { theme } };
   }
+  if (/id=["']quest-canvas["']|function\s+stepQuest\b/.test(combined)) {
+    return { hasApp: true, templateId: 'arcade-quest', options: { theme } };
+  }
+  if (/id=["']fin-bill-list["']|function\s+auditFinances\b/.test(combined)) {
+    return { hasApp: true, templateId: 'finance-audit', options: { theme } };
+  }
+  if (/id=["']shop-budget-input["']|function\s+buildProductMatrix\b/.test(combined)) {
+    return { hasApp: true, templateId: 'shopping-advisor', options: { theme } };
+  }
   if (/id=["']inc-input["']|function\s+computeBudgetSummary\b/.test(combined)) {
     return { hasApp: true, templateId: 'budget-calculator', options: { theme } };
   }
@@ -210,7 +313,147 @@ function inspectExistingApp(files) {
   return { hasApp: false, templateId: null, options: {} };
 }
 
-function detectExplicitTemplate(low) {
+function parseDollarNumber(rawNum) {
+  if (!rawNum) return null;
+  const cleaned = String(rawNum).replace(/,/g, '').trim();
+  const n = Number(cleaned);
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
+}
+
+function extractFinancePromptData(raw) {
+  const text = String(raw || '');
+  const low = text.toLowerCase();
+
+  let financeIncome = null;
+  const incPatterns = [
+    /(?:monthly\s+)?(?:take[\s-]?home|income|salary|paycheck|net\s+pay|earn|make)\s*(?:is|of|:|=)?\s*\$\s*([\d,]+(?:\.\d{1,2})?)/i,
+    /\$\s*([\d,]+(?:\.\d{1,2})?)\s*(?:\/\s*mo(?:nth)?|per\s+month|a\s+month|monthly)\s*(?:income|take[\s-]?home|pay|salary)/i,
+  ];
+  for (const re of incPatterns) {
+    const m = text.match(re);
+    if (m) {
+      financeIncome = parseDollarNumber(m[1]);
+      if (financeIncome) break;
+    }
+  }
+
+  const financeMerchants = [];
+  const financeBills = [];
+  const seenIds = new Set();
+
+  for (const portal of OFFICIAL_BILL_PORTALS) {
+    for (const alias of portal.aliases) {
+      const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const aliasRe = new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, 'i');
+      if (!aliasRe.test(low)) continue;
+      if (seenIds.has(portal.id)) break;
+      seenIds.add(portal.id);
+      financeMerchants.push(portal.name);
+
+      const amtRe = new RegExp(`${escaped}[^\\d$\\n]{0,20}\\$\\s*([\\d,]+(?:\\.\\d{1,2})?)`, 'i');
+      const amtMatch = text.match(amtRe);
+      const amt = amtMatch ? parseDollarNumber(amtMatch[1]) : null;
+      financeBills.push({
+        id: 'bill_' + portal.id,
+        name: portal.name,
+        amount: amt,
+        category: portal.category,
+        portalUrl: portal.url,
+      });
+      break;
+    }
+  }
+
+  const genericBillSpecs = [
+    { key: 'rent', name: 'Rent / Housing', category: 'housing' },
+    { key: 'mortgage', name: 'Mortgage', category: 'housing' },
+    { key: 'electric', name: 'Electric Utility', category: 'utility' },
+    { key: 'water', name: 'Water Utility', category: 'utility' },
+    { key: 'gym', name: 'Gym Membership', category: 'subscription', group: 'fitness' },
+    { key: 'hulu', name: 'Hulu', category: 'subscription', group: 'streaming' },
+    { key: 'disney\\+', name: 'Disney+', category: 'subscription', group: 'streaming' },
+    { key: 'max', name: 'Max Streaming', category: 'subscription', group: 'streaming' },
+  ];
+  for (const spec of genericBillSpecs) {
+    const amtRe = new RegExp(`\\b${spec.key}\\b[^\\d$\\n]{0,18}\\$\\s*([\\d,]+(?:\\.\\d{1,2})?)`, 'i');
+    const m = text.match(amtRe);
+    if (m) {
+      const amt = parseDollarNumber(m[1]);
+      if (amt) {
+        financeBills.push({
+          id: 'bill_' + spec.name.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+          name: spec.name,
+          amount: amt,
+          category: spec.category,
+          group: spec.group || spec.category,
+          portalUrl: '',
+        });
+      }
+    }
+  }
+
+  return { financeIncome, financeMerchants, financeBills };
+}
+
+function extractShoppingPromptData(raw, { isIteration = false } = {}) {
+  const text = String(raw || '').trim();
+  const low = text.toLowerCase();
+
+  let budgetCap = null;
+  const capPatterns = [
+    /(?:under|below|max(?:imum)?|up\s+to|budget(?:\s+cap|\s+of|\s+to)?|less\s+than|at\s+most|<=?|around|about|to)\s*\$\s*([\d,]+(?:\.\d{1,2})?)/i,
+    /\$\s*([\d,]+(?:\.\d{1,2})?)\s*(?:budget|max|cap|limit|or\s+less)/i,
+    /\$\s*([\d,]+(?:\.\d{1,2})?)/,
+  ];
+  for (const re of capPatterns) {
+    const m = text.match(re);
+    if (m) {
+      budgetCap = parseDollarNumber(m[1]);
+      if (budgetCap) break;
+    }
+  }
+
+  let recipient = null;
+  const recMatch = text.match(
+    /\bfor\s+(?:my\s+|a\s+|an\s+)?(dad|father|mom|mother|wife|husband|partner|brother|sister|friend|grandpa|grandma|student|college|home\s+office|travel|camping|beginners?|kitchen|work|gaming)\b/i
+  );
+  if (recMatch) {
+    recipient = recMatch[1].trim();
+  }
+
+  let productQuery = null;
+  if (/\b(espresso\s+machines?|espresso\s+makers?|espresso|coffee\s+makers?)\b/i.test(low)) {
+    productQuery = /\bcoffee\s+makers?\b/i.test(low) ? 'Coffee Maker' : 'Espresso Machine';
+  } else if (/\b(grill(?:ing)?\s+gifts?|bbq\s+gifts?|barbecue\s+gifts?|grilling|grill\s+accessories|meat\s+thermometers?)\b/i.test(low)) {
+    productQuery = 'Grilling Gift';
+  } else if (/\b(laptops?|notebooks?|macbooks?|ultrabooks?|chromebooks?)\b/i.test(low)) {
+    productQuery = 'Laptop';
+  } else if (/\b(headphones?|earbuds?|airpods|noise[\s-]*cancell?ing|headsets?)\b/i.test(low)) {
+    productQuery = 'Noise-Cancelling Headphones';
+  } else if (/\b(running\s+shoes?|trail\s+shoes?|sneakers?|trainers?)\b/i.test(low)) {
+    productQuery = 'Running Shoes';
+  } else if (!isIteration) {
+    let cleaned = text
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/^\s*(?:please\s+)?(?:help\s+me\s+)?(?:research(?:\s+and\s+compare)?|compare|shop(?:\s+for)?|find(?:\s+me)?|recommend|suggest|buy|purchase|look\s+for|get\s+me)\s+/i, '')
+      .replace(/\b(?:the\s+best|good|great|top|some|a|an|me|ideas?\s+for)\s+/gi, ' ')
+      .replace(/\b(?:under|below|around|about|up\s+to|max|budget(?:\s+of)?|for\s+less\s+than)\s*\$?[\d,]+(?:\.\d{1,2})?/gi, '')
+      .replace(/\bwith\s+direct\s+store\s+purchase\s+links?\b/gi, '')
+      .replace(/\band\s+(?:buy|purchase)\s+(?:one|it)\b/gi, '')
+      .replace(/\bto\s+(?:buy|purchase)\b/gi, '')
+      .replace(/\b(?:dark|light)\s*(?:mode|theme)\b/gi, '')
+      .replace(/[.!?]+$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (cleaned.length >= 3) {
+      productQuery = cleaned.charAt(0).toUpperCase() + cleaned.slice(1, 56);
+    }
+  }
+
+  return { productQuery, budgetCap, recipient };
+}
+
+function detectExplicitTemplate(low, existingTemplateId = null) {
   if (/\b(tic[\s-]*tac[\s-]*toe|tictactoe|noughts?\s+and\s+crosses|x\s+and\s+o\s+game)\b/i.test(low)) {
     return 'tic-tac-toe';
   }
@@ -220,50 +463,95 @@ function detectExplicitTemplate(low) {
   if (/\bsnake\b/i.test(low) && !/\bsnake\s+oil\b/i.test(low)) {
     return 'snake';
   }
-  if (
-    /\b(budget\s*(calc|calculator|planner|tracker|app|tool|widget)?|household\s+budget|monthly\s+budget|expense\s*(calc|calculator|tracker)|savings\s*(calc|calculator))\b/i.test(
-      low
-    )
-  ) {
-    return 'budget-calculator';
-  }
   if (/\b(pomodoro|focus\s*timer|study\s*timer|countdown\s*timer|interval\s*timer|break\s*timer)\b/i.test(low)) {
     return 'pomodoro-timer';
   }
-  if (/\b(to[\s-]*do(\s*(list|app|checklist|tracker|widget))?|checklist(\s*(app|tool|widget))?|task\s*(list|tracker|manager|app))\b/i.test(low)) {
+  if (
+    /\b(to[\s-]*do(\s*(list|app|checklist|tracker|widget))?|task\s*(list|tracker|manager|app))\b/i.test(low) ||
+    (/\bchecklist(\s*(app|tool|widget))?\b/i.test(low) && !/\b(bill[\s-]*pay|bills?|finances?|subscriptions?)\b/i.test(low))
+  ) {
     return 'todo-checklist';
   }
+
+  // Distinguish Financial Audit & Bill-Pay vs Household Budget Calculator cleanly
+  const isExplicitBudgetCalc =
+    /\b(budget\s*(?:calc|calculator|planner|tracker|app|tool|widget)|household\s+budget|monthly\s+budget(?:\s+calc|\s+calculator|\s+planner|\s+tracker)?|expense\s*(?:calc|calculator|tracker)|savings\s*(?:calc|calculator))\b/i.test(
+      low
+    );
+  const isFinanceAudit =
+    /\b(audit\s+(?:my\s+|our\s+|the\s+)?(?:monthly\s+)?(?:finances?|bills?|spending|subscriptions?|expenses?|cash\s*flow|budget)|financial\s+audit|pay\s+(?:my\s+|our\s+|the\s+)?bills?|bill[\s-]*pay|wasted\s+subscriptions?|cancel\s+(?:my\s+|unused\s+)?subscriptions?|spot\s+(?:wasted\s+)?subscriptions?|subscription\s+audit|recurring\s+(?:charges?|leaks?|bills?)|cash\s*flow)\b/i.test(
+      low
+    ) ||
+    (/\bsubscriptions?\b/i.test(low) && /\b(bills?|cancel|audit|leaks?|income|pay|\$)\b/i.test(low)) ||
+    (/\b(comcast|xfinity|capital\s*one|chase|verizon|at&t|geico|state\s*farm|spectrum|t-mobile|vanguard|irs\s+direct\s+pay)\b/i.test(low) &&
+      /\b(pay|bills?|audit|subscriptions?|due|balance)\b/i.test(low));
+
+  if (isFinanceAudit) return 'finance-audit';
+
+  const isShoppingWorkflow =
+    /\b(shop(?:ping)?\s+(?:for|ideas?|advisor|research|cart|assistant|guide)|gift\s+ideas?|compare\s+(?:products?|items?|prices?|the\s+best|options?)|compare\s+[a-z0-9][a-z0-9\s-]{1,36}\s+(?:under|below|around)\s+\$?\d+|research\s+and\s+(?:compare|buy|purchase)|direct\s+store\s+purchase\s+links?|best\s+[a-z0-9][a-z0-9\s-]{1,40}\s+(?:under|below|around)\s+\$?\d+|(?:help\s+me\s+)?(?:buy|purchase)\s+(?:an?\s+|some\s+|the\s+best\s+)?[a-z0-9][a-z0-9\s-]{2,40})\b/i.test(
+      low
+    ) ||
+    (/\b(espresso\s+machines?|grilling\s+gifts?|running\s+shoes?|headphones?|laptops?)\b/i.test(low) &&
+      /\b(compare|buy|purchase|shop|under\s*\$|gift|recommend|best|store\s+links?)\b/i.test(low));
+
+  if (isShoppingWorkflow && !isExplicitBudgetCalc) return 'shopping-advisor';
+
+  if (isExplicitBudgetCalc) return 'budget-calculator';
+  if (/\bbudget\b/i.test(low) && existingTemplateId !== 'shopping-advisor' && existingTemplateId !== 'finance-audit') {
+    return 'budget-calculator';
+  }
+
+  // General/novel interactive game prompts -> playable Canvas Quest / Arcade Mini-Game
+  const isReferencingExistingGame =
+    Boolean(existingTemplateId && GAME_TEMPLATES.has(existingTemplateId)) &&
+    /\b(this|the|current)\s+(?:interactive\s+|local\s+|playable\s+)?game\b/i.test(low);
+  if (
+    !isReferencingExistingGame &&
+    /\b(mini[\s-]*game|arcade(?:\s+game)?|quest\s+game|adventure\s+game|browser\s+game|local\s+game|playable\s+game|interactive\s+(?:[a-z0-9-]+\s+){0,3}game|dodge\s+game|platformer|space\s+shooter|star\s+collector|(?:build|create|make|code|design|launch)\s+(?:me\s+)?(?:an?\s+)?(?:[a-z0-9-]+\s+){0,3}game)\b/i.test(
+      low
+    )
+  ) {
+    return 'arcade-quest';
+  }
+
   return null;
 }
 
 function extractCustomTitle(prompt, templateId) {
   const explicit = String(prompt || '').match(/\b(?:titled|called|named)\s+["']([^"']{2,60})["']/i);
   if (explicit) return explicit[1].replace(/[<>]/g, '').trim() || null;
-  if (templateId !== 'custom-web-app') return null;
+  if (templateId !== 'custom-web-app' && templateId !== 'arcade-quest') return null;
 
   let cleaned = String(prompt || '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/[<>]/g, '')
     .replace(/^\s*(please\s+)?(build|create|make|code|generate|design|launch|write)\s+(me\s+)?(an?\s+)?/i, '')
-    .replace(/\b(interactive|playable|working|simple|clean|sleek|modern|dark\s*theme|light\s*theme)\b/gi, '')
+    .replace(/\bwhere\s+(?:users?|players?|you)\s+can\b[\s\S]*$/i, '')
+    .replace(/\b(interactive|playable|working|local|simple|clean|sleek|modern|dark\s*theme|light\s*theme)\b/gi, '')
     .replace(/[.!?]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+  if (templateId === 'arcade-quest') {
+    if (!cleaned || /^games?$/i.test(cleaned) || cleaned.length < 4) return 'Starfall Quest Arcade';
+    cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+    return cleaned.slice(0, 44);
+  }
   if (!cleaned || cleaned.length < 3) return 'Interactive Widget';
   cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
   return cleaned.slice(0, 48);
 }
 
-const GAME_TEMPLATES = new Set(['tic-tac-toe', 'memory-match', 'snake']);
+const GAME_TEMPLATES = new Set(['tic-tac-toe', 'memory-match', 'snake', 'arcade-quest']);
 
 export function matchSkillForGoal(prompt, existingWorkspaceFiles = null) {
   const raw = String(prompt || '').trim();
   const low = raw.toLowerCase();
   const existing = inspectExistingApp(existingWorkspaceFiles);
-  const explicitTpl = detectExplicitTemplate(low);
+  const explicitTpl = detectExplicitTemplate(low, existing.templateId);
 
   const isIterationCue =
-    /\b(switch\s+(?:the\s+\S+(?:\s+\S+)?\s+)?to|change\s+(?:the\s+)?(?:theme|colors?|colours?|board|mode|title|size)|update\s+(?:this|the)|upgrade\s+(?:this|the)|modify\s+(?:this|the)|customize|add\s+(?:an?\s+)?(?:[a-z0-9-]+\s+){0,2}(?:move\s+history|history|dark|light|2[\s-]*player|two[\s-]*player|4\s*[x×]\s*4|3\s*[x×]\s*3|summary|reset|feature|score|timer|counter|button|mode)|make\s+(?:it|the\s+board|this)|turn\s+on|enable|dark\s*(?:mode|theme)|light\s*(?:mode|theme)|heritage\s*(?:theme|mode)|4\s*[x×]\s*4|3\s*[x×]\s*3|2[\s-]*player|two[\s-]*player|casual\s*ai|easy\s*(?:ai|mode)|hard\s*(?:ai|mode)|unbeatable|move\s+history|summary\s+section|to\s+this\s+(?:interactive\s+)?(?:app|game|tool|widget))\b/i.test(
+    /\b(switch\s+(?:the\s+\S+(?:\s+\S+)?\s+)?to|change\s+(?:the\s+)?(?:theme|colors?|colours?|board|mode|title|size|budget)|raise\s+(?:the\s+|my\s+)?budget|lower\s+(?:the\s+|my\s+)?budget|update\s+(?:this|the)|upgrade\s+(?:this|the)|modify\s+(?:this|the)|customize|add\s+(?:an?\s+)?(?:[a-z0-9-]+\s+){0,2}(?:move\s+history|history|dark|light|2[\s-]*player|two[\s-]*player|4\s*[x×]\s*4|3\s*[x×]\s*3|summary|reset|feature|score|timer|counter|button|mode|bill)|make\s+(?:it|the\s+board|this)|turn\s+on|enable|dark\s*(?:mode|theme)|light\s*(?:mode|theme)|heritage\s*(?:theme|mode)|4\s*[x×]\s*4|3\s*[x×]\s*3|2[\s-]*player|two[\s-]*player|casual\s*ai|easy\s*(?:ai|mode)|hard\s*(?:ai|mode)|unbeatable|move\s+history|summary\s+section|to\s+this\s+(?:interactive\s+)?(?:app|game|tool|widget))\b/i.test(
       low
     );
 
@@ -319,20 +607,37 @@ export function matchSkillForGoal(prompt, existingWorkspaceFiles = null) {
   const showSummary = /\b(summary|overview|totals?|stats?|reset\s+button)\b/i.test(low) ? true : prev.showSummary !== false;
   const customTitle = extractCustomTitle(raw, templateId) || (isIteration ? prev.customTitle || null : null);
 
-  const skillId = GAME_TEMPLATES.has(templateId) ? 'interactive-game-builder' : 'interactive-tool-builder';
+  let skillId = 'interactive-tool-builder';
+  if (GAME_TEMPLATES.has(templateId)) skillId = 'interactive-game-builder';
+  else if (templateId === 'finance-audit') skillId = 'finance-audit-and-pay';
+  else if (templateId === 'shopping-advisor') skillId = 'shopping-research-and-buy';
+
+  const options = {
+    theme,
+    defaultMode,
+    boardSize,
+    showHistory,
+    showSummary,
+    customTitle,
+  };
+
+  if (templateId === 'finance-audit') {
+    const fin = extractFinancePromptData(raw);
+    options.financeIncome = fin.financeIncome || prev.financeIncome || 5400;
+    options.financeMerchants = fin.financeMerchants;
+    options.financeBills = fin.financeBills;
+  } else if (templateId === 'shopping-advisor') {
+    const shop = extractShoppingPromptData(raw, { isIteration });
+    options.productQuery = shop.productQuery || prev.productQuery || 'Espresso Machine';
+    options.budgetCap = shop.budgetCap || prev.budgetCap || (options.productQuery === 'Grilling Gift' ? 100 : options.productQuery === 'Laptop' ? 900 : options.productQuery === 'Running Shoes' ? 160 : 300);
+    options.recipient = shop.recipient || prev.recipient || null;
+  }
 
   return {
     skillId,
     templateId,
     isIteration,
-    options: {
-      theme,
-      defaultMode,
-      boardSize,
-      showHistory,
-      showSummary,
-      customTitle,
-    },
+    options,
     skill: lookupSkill(skillId),
     verifySkill: lookupSkill('code-verify-and-repair'),
   };
@@ -1211,7 +1516,7 @@ test('makeMove guards occupied cells and resetGame restores fresh round', () => 
       'app.js': appJs,
       'tests.js': testsJs,
     },
-    summary: `Built interactive ${title} (${boardSize}×${boardSize}, ${theme} theme${showHistory ? ', live move history' : ''}).`,
+    summary: `Your ${title} (${boardSize}×${boardSize}) is ready to play below — try beating the AI or switch to 2 Players anytime.`,
   };
 }
 
@@ -1538,7 +1843,7 @@ test('addBudgetItem appends positive entries and ignores invalid amounts', () =>
     appTitle: title,
     height: 580,
     files: { 'index.html': indexHtml, 'styles.css': stylesCss, 'app.js': appJs, 'tests.js': testsJs },
-    summary: `Built interactive ${title} (${theme} theme) with live monthly/annual math, allocation chart, and savings wins.`,
+    summary: `Your ${title} is ready below — adjust your income or expenses to see monthly surplus and savings update live.`,
   };
 }
 
@@ -1776,7 +2081,7 @@ test('tickTimer completes session at zero and advances mode', () => {
     appTitle: title,
     height: 460,
     files: { 'index.html': indexHtml, 'styles.css': stylesCss, 'app.js': appJs, 'tests.js': testsJs },
-    summary: `Built interactive ${title} (${theme} theme) with Focus/Short/Long break intervals and session tracking.`,
+    summary: `Your ${title} is ready below — pick Focus, Short Break, or Long Break and tap Start.`,
   };
 }
 
@@ -2043,7 +2348,7 @@ test('isAllMatched returns true only when every card is matched', () => {
     appTitle: title,
     height: 540,
     files: { 'index.html': indexHtml, 'styles.css': stylesCss, 'app.js': appJs, 'tests.js': testsJs },
-    summary: `Built interactive ${title} (${theme} theme) with 12 cards (6 pairs), move counter, and instant rematch.`,
+    summary: `Your ${title} deck is shuffled and ready below — flip two cards at a time to uncover all 6 pairs.`,
   };
 }
 
@@ -2321,7 +2626,7 @@ test('spawnFood always places food on an unoccupied square', () => {
     appTitle: title,
     height: 580,
     files: { 'index.html': indexHtml, 'styles.css': stylesCss, 'app.js': appJs, 'tests.js': testsJs },
-    summary: `Built interactive ${title} (${theme} theme) with smooth Canvas gameplay, keyboard + touch D-pad controls.`,
+    summary: `Your ${title} board is ready below — use arrow keys, WASD, or the touch pad to collect food.`,
   };
 }
 
@@ -2600,7 +2905,7 @@ test('getProgress handles empty list safely without NaN', () => {
     appTitle: title,
     height: 520,
     files: { 'index.html': indexHtml, 'styles.css': stylesCss, 'app.js': appJs, 'tests.js': testsJs },
-    summary: `Built interactive ${title} (${theme} theme) with filters, live completion bar, and instant reset.`,
+    summary: `Your ${title} is ready below — add tasks, check them off, and filter active or completed items.`,
   };
 }
 
@@ -2797,7 +3102,2231 @@ test('summarizeEntries handles empty list without NaN', () => {
     appTitle: title,
     height: 500,
     files: { 'index.html': indexHtml, 'styles.css': stylesCss, 'app.js': appJs, 'tests.js': testsJs },
-    summary: `Built interactive ${title} (${theme} theme) with live totals, averages, and reset control.`,
+    summary: `Your ${title} is ready below — add entries to track live totals and averages.`,
+  };
+}
+
+// ============================================================================
+// Template 8: Financial Audit & Safe Bill-Pay Workbench (`finance-audit`)
+// ============================================================================
+
+function buildFinanceAuditTemplate(options) {
+  const theme = options.theme === 'dark' ? 'dark' : 'heritage';
+  const title = options.customTitle || 'Financial Audit & Safe Bill-Pay';
+  const defaultIncome =
+    Number.isFinite(Number(options.financeIncome)) && Number(options.financeIncome) > 0
+      ? Math.round(Number(options.financeIncome) * 100) / 100
+      : 5400;
+
+  const metaTag = serializeAppMeta({
+    templateId: 'finance-audit',
+    theme,
+    financeIncome: defaultIncome,
+    customTitle: options.customTitle || null,
+  });
+
+  // Compact verified US biller portal table embedded inside the sandboxed app
+  const portalMap = OFFICIAL_BILL_PORTALS.map((p) => ({
+    id: p.id,
+    name: p.name,
+    aliases: [...p.aliases],
+    url: p.url,
+    domain: p.domain,
+  }));
+
+  const lookupPortalUrl = (name) => {
+    const matched = buildOfficialBillPortalLinks([name]);
+    return matched.length > 0 ? matched[0].url : '';
+  };
+
+  // Seed realistic starter rows, merging any prompt-extracted billers cleanly
+  const starterItems = [
+    {
+      id: 'b_housing',
+      name: 'Rent / Mortgage',
+      amount: 1850,
+      type: 'bill',
+      group: 'housing',
+      usage: 'active',
+      dueDay: '1st',
+      cancelMarked: false,
+      paid: true,
+      confirmation: 'ACH-0101',
+      portalUrl: '',
+    },
+    {
+      id: 'b_xfinity',
+      name: 'Comcast / Xfinity Internet',
+      amount: 95,
+      type: 'bill',
+      group: 'internet',
+      usage: 'active',
+      dueDay: '12th',
+      cancelMarked: false,
+      paid: false,
+      confirmation: '',
+      portalUrl: lookupPortalUrl('Comcast / Xfinity'),
+    },
+    {
+      id: 'b_capone',
+      name: 'Capital One Statement',
+      amount: 340,
+      type: 'bill',
+      group: 'credit',
+      usage: 'active',
+      dueDay: '18th',
+      cancelMarked: false,
+      paid: false,
+      confirmation: '',
+      portalUrl: lookupPortalUrl('Capital One'),
+    },
+    {
+      id: 'b_verizon',
+      name: 'Verizon Wireless',
+      amount: 82,
+      type: 'bill',
+      group: 'telecom',
+      usage: 'active',
+      dueDay: '21st',
+      cancelMarked: false,
+      paid: false,
+      confirmation: '',
+      portalUrl: lookupPortalUrl('Verizon'),
+    },
+    {
+      id: 'b_geico',
+      name: 'GEICO Auto Insurance',
+      amount: 138,
+      type: 'bill',
+      group: 'insurance',
+      usage: 'active',
+      dueDay: '24th',
+      cancelMarked: false,
+      paid: false,
+      confirmation: '',
+      portalUrl: lookupPortalUrl('GEICO'),
+    },
+    {
+      id: 's_stream_a',
+      name: 'Netflix Standard',
+      amount: 17.99,
+      type: 'subscription',
+      group: 'streaming',
+      usage: 'active',
+      dueDay: '15th',
+      cancelMarked: false,
+      paid: false,
+      confirmation: '',
+      portalUrl: lookupPortalUrl('Netflix'),
+    },
+    {
+      id: 's_stream_b',
+      name: 'Extra Streaming Add-On',
+      amount: 18.99,
+      type: 'subscription',
+      group: 'streaming',
+      usage: 'low',
+      dueDay: '19th',
+      cancelMarked: false,
+      paid: false,
+      confirmation: '',
+      portalUrl: '',
+    },
+    {
+      id: 's_unused_gym',
+      name: 'Unused Club / Cloud Bundle',
+      amount: 49,
+      type: 'subscription',
+      group: 'fitness',
+      usage: 'unused',
+      dueDay: '26th',
+      cancelMarked: false,
+      paid: false,
+      confirmation: '',
+      portalUrl: '',
+    },
+  ];
+
+  const promptBills = Array.isArray(options.financeBills) ? options.financeBills : [];
+  const mergedSeed = starterItems.slice();
+  for (let i = 0; i < promptBills.length; i++) {
+    const pb = promptBills[i];
+    if (!pb || !pb.name) continue;
+    const norm = pb.name.toLowerCase();
+    const existingIdx = mergedSeed.findIndex((it) => it.name.toLowerCase().includes(norm) || norm.includes(it.name.toLowerCase().split(' ')[0]));
+    if (existingIdx >= 0) {
+      if (Number.isFinite(pb.amount) && pb.amount > 0) mergedSeed[existingIdx].amount = pb.amount;
+      if (pb.portalUrl) mergedSeed[existingIdx].portalUrl = pb.portalUrl;
+    } else {
+      mergedSeed.unshift({
+        id: pb.id || 'b_user_' + i,
+        name: pb.name,
+        amount: Number.isFinite(pb.amount) && pb.amount > 0 ? pb.amount : 95,
+        type: pb.category === 'subscription' ? 'subscription' : 'bill',
+        group: pb.group || pb.category || 'general',
+        usage: 'active',
+        dueDay: '15th',
+        cancelMarked: false,
+        paid: false,
+        confirmation: '',
+        portalUrl: pb.portalUrl || lookupPortalUrl(pb.name),
+      });
+    }
+  }
+
+  const indexHtml = `<!DOCTYPE html>
+<html lang="en" data-theme="${theme}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escHtml(title)}</title>
+  ${metaTag}
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell fin-shell">
+    <header class="app-head">
+      <div>
+        <h1 class="app-title">${escHtml(title)}</h1>
+        <p class="app-sub">Local-only math · Zero passwords · Verified official billing portals</p>
+      </div>
+      <button type="button" id="btn-fin-reset" class="btn btn-sm">Reset</button>
+    </header>
+
+    <div class="privacy-banner" role="note">
+      <strong>Safe Human-in-the-Loop Mode:</strong> Never enter bank passwords or card numbers here. Pay bills only on verified official <code>https://</code> portals below.
+    </div>
+
+    <section class="fin-kpis" aria-label="Financial summary" aria-live="polite">
+      <div class="kpi-card">
+        <span class="kpi-label">Monthly Surplus</span>
+        <strong id="fin-monthly-surplus" class="kpi-val">$0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Annual Savings</span>
+        <strong id="fin-annual-savings" class="kpi-val is-pos">$0/yr</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Remaining After Bills</span>
+        <strong id="fin-after-bills" class="kpi-val">$0</strong>
+      </div>
+    </section>
+
+    <div class="pill-row fin-tabs" role="tablist" aria-label="Finance workbench views">
+      <button type="button" class="mode-btn is-active" role="tab" data-fin-tab="audit" aria-selected="true">Audit &amp; Leaks</button>
+      <button type="button" class="mode-btn" role="tab" data-fin-tab="pay" aria-selected="false">Pay Bills</button>
+      <button type="button" class="mode-btn" role="tab" data-fin-tab="scripts" aria-selected="false">Cancel Scripts</button>
+    </div>
+
+    <section id="fin-panel-audit" class="fin-panel" role="tabpanel">
+      <div class="income-row">
+        <label class="income-label" for="fin-income-input">Monthly Take-Home ($)</label>
+        <input id="fin-income-input" type="number" min="0" step="50" value="${defaultIncome}">
+      </div>
+      <div id="fin-leak-banner" class="status-bar fin-leak-bar" role="status" aria-live="polite"></div>
+      <ul id="fin-audit-list" class="fin-list" aria-label="Recurring bills and subscriptions"></ul>
+    </section>
+
+    <section id="fin-panel-pay" class="fin-panel" role="tabpanel" hidden>
+      <div class="fin-add-row" role="group" aria-label="Add bill to queue">
+        <input id="fin-new-name" type="text" placeholder="Biller (e.g. Chase, AT&T, Water)" aria-label="Biller name">
+        <input id="fin-new-amt" type="number" min="1" step="5" value="75" aria-label="Monthly bill amount">
+        <button type="button" id="btn-fin-add" class="btn btn-primary">+ Add</button>
+      </div>
+      <ul id="fin-bill-list" class="fin-list" aria-label="Bill payment queue"></ul>
+    </section>
+
+    <section id="fin-panel-scripts" class="fin-panel" role="tabpanel" hidden>
+      <p class="script-hint">Polite, firm phone/chat script tailored to your flagged subscriptions:</p>
+      <textarea id="fin-script-text" class="script-box" readonly aria-label="Subscription cancellation script"></textarea>
+      <div class="actions-row">
+        <button type="button" id="btn-fin-copy-script" class="btn btn-primary">Copy Script</button>
+        <span id="fin-copy-status" class="copy-status muted" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>`;
+
+  const stylesCss = `${buildThemeCss(theme)}
+body { padding: 8px 10px; }
+.fin-shell { max-width: 560px; padding: 12px 14px; border-radius: 16px; }
+.app-head { margin-bottom: 8px; flex-wrap: nowrap; }
+.app-title { font-size: 1.14rem; line-height: 1.2; }
+.app-sub { font-size: 0.76rem; }
+.btn-sm { min-height: 36px; padding: 5px 12px; font-size: 0.8rem; flex-shrink: 0; }
+.privacy-banner {
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  font-size: 0.76rem;
+  line-height: 1.35;
+  margin-bottom: 8px;
+}
+.privacy-banner code { font-size: 0.74rem; font-weight: 700; }
+.fin-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.kpi-card {
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 8px;
+  text-align: center;
+  min-width: 0;
+}
+.kpi-label { display: block; font-size: 0.71rem; color: var(--muted); font-weight: 600; }
+.kpi-val { display: block; font-size: 0.96rem; font-weight: 800; margin-top: 2px; color: var(--ink); word-break: break-word; }
+.kpi-val.is-pos { color: var(--sage); }
+.kpi-val.is-neg { color: var(--danger); }
+[data-theme="dark"] .kpi-val.is-pos { color: #6CE5BA; }
+[data-theme="dark"] .kpi-val.is-neg { color: #FF8A8A; }
+.fin-tabs { gap: 6px; margin-bottom: 8px; }
+.fin-tabs .mode-btn { flex: 1 1 0; min-height: 40px; padding: 6px 8px; font-size: 0.82rem; text-align: center; }
+.income-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.income-label { font-size: 0.84rem; font-weight: 700; color: var(--ink); }
+.income-row input { min-height: 40px; padding: 6px 10px; font-weight: 700; }
+.fin-leak-bar {
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  margin-bottom: 8px;
+  border-radius: 10px;
+}
+.fin-add-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 82px auto;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.fin-add-row input { min-height: 40px; padding: 6px 8px; font-size: 0.85rem; }
+.fin-add-row .btn { min-height: 40px; padding: 6px 12px; font-size: 0.84rem; }
+.fin-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 256px;
+  overflow-y: auto;
+}
+.fin-row {
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 7px 9px;
+  display: grid;
+  gap: 6px;
+}
+.fin-row.is-leak { border-color: var(--danger); }
+.fin-row.is-canceled { opacity: 0.72; }
+.fin-row.is-paid { background: var(--win-bg); border-color: var(--win-border); }
+.fin-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.fin-name-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; }
+.fin-name { font-size: 0.86rem; font-weight: 700; word-break: break-word; }
+.fin-row.is-canceled .fin-name { text-decoration: line-through; color: var(--muted); }
+.fin-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.fin-badge-leak { background: var(--danger); color: #FFFFFF; }
+.fin-badge-paid { background: var(--sage); color: #FFFFFF; }
+.fin-amt-input {
+  width: 84px !important;
+  min-height: 36px !important;
+  padding: 4px 7px !important;
+  font-size: 0.84rem !important;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.fin-row-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.cancel-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 36px;
+}
+.cancel-toggle input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+.pay-btn {
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pay-btn.is-paid { background: var(--sage); border-color: var(--sage); color: #FFFFFF; }
+.conf-input {
+  width: 108px !important;
+  min-height: 36px !important;
+  padding: 4px 8px !important;
+  font-size: 0.78rem !important;
+}
+.portal-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #FFFFFF;
+  text-decoration: none;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.portal-link:hover { background: var(--accent-hover); }
+.portal-note { font-size: 0.74rem; color: var(--muted); }
+.script-hint { margin: 0 0 6px; font-size: 0.82rem; color: var(--muted); }
+.script-box {
+  width: 100%;
+  min-height: 196px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--subtle);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  resize: none;
+}
+.copy-status { align-self: center; font-size: 0.8rem; }
+@media (max-width: 420px) {
+  .fin-kpis { grid-template-columns: 1fr 1fr; }
+  .fin-kpis .kpi-card:last-child { grid-column: 1 / -1; }
+  .fin-add-row { grid-template-columns: 1fr 1fr; }
+  .fin-add-row #fin-new-name { grid-column: 1 / -1; }
+  .fin-tabs .mode-btn { font-size: 0.76rem; padding: 5px 6px; }
+}
+`;
+
+  const appJs = `const DEFAULT_INCOME = ${defaultIncome};
+const SAFE_BILL_PORTALS = ${safeJsonForScript(portalMap)};
+const INITIAL_ITEMS = ${safeJsonForScript(mergedSeed)};
+
+function round2(n) {
+  return Math.round(n * 100) / 100;
+}
+
+function toSafeAmount(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return round2(n);
+}
+
+function findVerifiedPortalUrl(name) {
+  const norm = String(name || '').toLowerCase().replace(/[^a-z0-9&\\s-]+/g, ' ').replace(/\\s+/g, ' ').trim();
+  if (!norm) return '';
+  for (let i = 0; i < SAFE_BILL_PORTALS.length; i++) {
+    const p = SAFE_BILL_PORTALS[i];
+    for (let j = 0; j < p.aliases.length; j++) {
+      const a = p.aliases[j];
+      if (norm === a || norm.includes(a)) return p.url;
+    }
+  }
+  return '';
+}
+
+function isSafeHttpsUrl(rawUrl) {
+  return typeof rawUrl === 'string' && /^https:\\/\\/[a-z0-9.-]+\\.[a-z]{2,}/i.test(rawUrl.trim());
+}
+
+function detectLeaks(items) {
+  const list = Array.isArray(items) ? items : [];
+  const subGroupCounts = {};
+  const nameCounts = {};
+  for (let i = 0; i < list.length; i++) {
+    const it = list[i];
+    if (!it) continue;
+    const normName = String(it.name || '').toLowerCase().trim();
+    if (normName) nameCounts[normName] = (nameCounts[normName] || 0) + 1;
+    if (it.type === 'subscription' && it.group) {
+      subGroupCounts[it.group] = (subGroupCounts[it.group] || 0) + 1;
+    }
+  }
+
+  const leaks = [];
+  const seenGroup = {};
+  for (let i = 0; i < list.length; i++) {
+    const it = list[i];
+    if (!it) continue;
+    const amt = toSafeAmount(it.amount);
+    const normName = String(it.name || '').toLowerCase().trim();
+    let reason = '';
+    if (it.usage === 'unused') {
+      reason = 'Unused subscription';
+    } else if (it.usage === 'low') {
+      reason = 'Low-use overlap';
+    } else if (normName && nameCounts[normName] > 1) {
+      reason = 'Duplicate recurring charge';
+    } else if (it.type === 'subscription' && it.group && subGroupCounts[it.group] > 1) {
+      seenGroup[it.group] = (seenGroup[it.group] || 0) + 1;
+      if (seenGroup[it.group] > 1) reason = 'Duplicate ' + it.group + ' subscription';
+    } else if (it.isLeak) {
+      reason = 'Recurring leak';
+    }
+    if (reason) {
+      leaks.push({ id: it.id, name: it.name, amount: amt, reason });
+    }
+  }
+  return leaks;
+}
+
+function getRemainingBalance(income, items) {
+  const safeIncome = toSafeAmount(income);
+  const list = Array.isArray(items) ? items : [];
+  let activeBillsTotal = 0;
+  let paidTotal = 0;
+  let unpaidTotal = 0;
+  let activeCount = 0;
+  let paidCount = 0;
+
+  for (let i = 0; i < list.length; i++) {
+    const it = list[i];
+    if (!it || it.cancelMarked) continue;
+    const amt = toSafeAmount(it.amount);
+    activeBillsTotal += amt;
+    activeCount += 1;
+    if (it.paid) {
+      paidTotal += amt;
+      paidCount += 1;
+    } else {
+      unpaidTotal += amt;
+    }
+  }
+
+  activeBillsTotal = round2(activeBillsTotal);
+  paidTotal = round2(paidTotal);
+  unpaidTotal = round2(unpaidTotal);
+
+  return {
+    income: safeIncome,
+    activeBillsTotal,
+    paidTotal,
+    unpaidTotal,
+    activeCount,
+    paidCount,
+    remainingAfterPaid: round2(safeIncome - paidTotal),
+    remainingAfterBills: round2(safeIncome - activeBillsTotal),
+  };
+}
+
+function auditFinances(stateOrIncome = {}, maybeItems = null) {
+  const isObj = stateOrIncome && typeof stateOrIncome === 'object' && !Array.isArray(stateOrIncome);
+  const income = toSafeAmount(isObj ? stateOrIncome.income : stateOrIncome);
+  const items = Array.isArray(isObj ? stateOrIncome.items : maybeItems) ? (isObj ? stateOrIncome.items : maybeItems) : [];
+
+  const balance = getRemainingBalance(income, items);
+  let canceledMonthly = 0;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (it && it.cancelMarked) canceledMonthly += toSafeAmount(it.amount);
+  }
+  canceledMonthly = round2(canceledMonthly);
+  const annualSavings = round2(canceledMonthly * 12);
+  const flaggedLeaks = detectLeaks(items);
+  const leakIds = flaggedLeaks.map((l) => l.id);
+  const leakMonthlyTotal = round2(flaggedLeaks.reduce((sum, l) => sum + toSafeAmount(l.amount), 0));
+
+  return {
+    income,
+    totalBills: balance.activeBillsTotal,
+    canceledMonthly,
+    annualSavings,
+    monthlySurplus: balance.remainingAfterBills,
+    paidTotal: balance.paidTotal,
+    unpaidTotal: balance.unpaidTotal,
+    remainingAfterPaid: balance.remainingAfterPaid,
+    remainingAfterBills: balance.remainingAfterBills,
+    paidCount: balance.paidCount,
+    activeCount: balance.activeCount,
+    flaggedLeaks,
+    leakIds,
+    leakMonthlyTotal,
+  };
+}
+
+function toggleCancelSubscription(items, id) {
+  const list = Array.isArray(items) ? items : [];
+  return list.map((it) => {
+    if (!it || it.id !== id) return it;
+    const nextCancel = !Boolean(it.cancelMarked);
+    return {
+      ...it,
+      cancelMarked: nextCancel,
+      paid: nextCancel ? false : Boolean(it.paid),
+    };
+  });
+}
+
+function markBillPaid(items, id, paidOrCode, maybeCode) {
+  const list = Array.isArray(items) ? items : [];
+  return list.map((it) => {
+    if (!it || it.id !== id) return it;
+    if (typeof paidOrCode === 'boolean') {
+      const conf = typeof maybeCode === 'string' ? maybeCode.trim().slice(0, 40) : it.confirmation || '';
+      return { ...it, paid: paidOrCode, confirmation: conf };
+    }
+    if (typeof paidOrCode === 'string') {
+      return { ...it, paid: true, confirmation: paidOrCode.trim().slice(0, 40) };
+    }
+    return { ...it, paid: !Boolean(it.paid) };
+  });
+}
+
+function addBillItem(items, nameOrObj, maybeAmount, maybeOpts) {
+  const list = Array.isArray(items) ? items.slice() : [];
+  const isObj = nameOrObj && typeof nameOrObj === 'object';
+  const rawName = isObj ? nameOrObj.name : nameOrObj;
+  const rawAmt = isObj ? nameOrObj.amount : maybeAmount;
+  const extra = isObj ? nameOrObj : maybeOpts || {};
+
+  const cleanName = String(rawName || '').trim().slice(0, 64);
+  const amt = toSafeAmount(rawAmt);
+  if (!cleanName || amt <= 0) return list;
+
+  const candidatePortal = isSafeHttpsUrl(extra.portalUrl) ? extra.portalUrl.trim() : findVerifiedPortalUrl(cleanName);
+  list.push({
+    id: 'bill_' + Date.now().toString(36) + '_' + list.length,
+    name: cleanName,
+    amount: amt,
+    type: extra.type === 'subscription' ? 'subscription' : 'bill',
+    group: String(extra.group || 'general').slice(0, 24),
+    usage: extra.usage || 'active',
+    dueDay: String(extra.dueDay || 'Monthly').slice(0, 16),
+    cancelMarked: false,
+    paid: false,
+    confirmation: '',
+    portalUrl: candidatePortal,
+  });
+  return list;
+}
+
+if (typeof document !== 'undefined') {
+  let income = DEFAULT_INCOME;
+  let items = INITIAL_ITEMS.map((it) => ({ ...it }));
+  let activeTab = 'audit';
+
+  const incomeInput = document.getElementById('fin-income-input');
+  const surplusEl = document.getElementById('fin-monthly-surplus');
+  const annualEl = document.getElementById('fin-annual-savings');
+  const afterBillsEl = document.getElementById('fin-after-bills');
+  const leakBannerEl = document.getElementById('fin-leak-banner');
+  const auditListEl = document.getElementById('fin-audit-list');
+  const billListEl = document.getElementById('fin-bill-list');
+  const scriptBoxEl = document.getElementById('fin-script-text');
+  const copyStatusEl = document.getElementById('fin-copy-status');
+  const newNameEl = document.getElementById('fin-new-name');
+  const newAmtEl = document.getElementById('fin-new-amt');
+  const tabBtns = Array.from(document.querySelectorAll('[data-fin-tab]'));
+  const panels = {
+    audit: document.getElementById('fin-panel-audit'),
+    pay: document.getElementById('fin-panel-pay'),
+    scripts: document.getElementById('fin-panel-scripts'),
+  };
+
+  const fmtUsd = (n) => {
+    const sign = n < 0 ? '-$' : '$';
+    const abs = Math.abs(n);
+    const rounded = Math.abs(abs - Math.round(abs)) < 0.005 ? Math.round(abs).toLocaleString('en-US') : abs.toFixed(2);
+    return sign + rounded;
+  };
+
+  const buildCancelScript = (summary) => {
+    const marked = items.filter((it) => it.cancelMarked);
+    const targets = marked.length > 0 ? marked : items.filter((it) => summary.leakIds.includes(it.id));
+    const names = targets.length > 0 ? targets.map((t) => t.name + ' (' + fmtUsd(toSafeAmount(t.amount)) + '/mo)').join(', ') : 'my recurring plan';
+    const potentialAnnual = targets.reduce((s, t) => s + toSafeAmount(t.amount) * 12, 0);
+    return [
+      'Hi — I am reviewing my monthly household budget and need to cancel or reduce: ' + names + '.',
+      '',
+      '1. Please confirm cancellation effective before my next billing date (projected savings: ' + fmtUsd(potentialAnnual) + '/year).',
+      '2. If you have a loyalty retention rate that beats my current price with no new contract, please share the exact total monthly cost including taxes and fees.',
+      '3. Otherwise, please process the cancellation today and give me a confirmation number and email receipt.',
+      '',
+      'Thank you for your help!',
+    ].join('\\n');
+  };
+
+  const updateSummaryBar = () => {
+    const s = auditFinances({ income, items });
+    surplusEl.textContent = fmtUsd(s.monthlySurplus);
+    surplusEl.className = 'kpi-val ' + (s.monthlySurplus >= 0 ? 'is-pos' : 'is-neg');
+
+    annualEl.textContent = '+' + fmtUsd(s.annualSavings) + '/yr';
+    annualEl.className = 'kpi-val is-pos';
+
+    const dueTag = s.unpaidTotal > 0 ? ' (' + fmtUsd(s.unpaidTotal) + ' due)' : ' (All paid ✓)';
+    afterBillsEl.textContent = fmtUsd(s.remainingAfterBills) + dueTag;
+    afterBillsEl.className = 'kpi-val ' + (s.remainingAfterBills >= 0 ? 'is-pos' : 'is-neg');
+
+    if (s.flaggedLeaks.length > 0) {
+      leakBannerEl.textContent =
+        s.flaggedLeaks.length +
+        ' recurring leak(s) flagged (' +
+        fmtUsd(s.leakMonthlyTotal) +
+        '/mo · ' +
+        fmtUsd(round2(s.leakMonthlyTotal * 12)) +
+        '/yr) — check "Mark to Cancel" below.';
+    } else {
+      leakBannerEl.textContent = 'No duplicate or unused leaks flagged. Active bills: ' + fmtUsd(s.totalBills) + '/mo.';
+    }
+    scriptBoxEl.value = buildCancelScript(s);
+    return s;
+  };
+
+  const renderTabs = () => {
+    for (let i = 0; i < tabBtns.length; i++) {
+      const key = tabBtns[i].getAttribute('data-fin-tab');
+      const active = key === activeTab;
+      tabBtns[i].classList.toggle('is-active', active);
+      tabBtns[i].setAttribute('aria-selected', String(active));
+    }
+    Object.keys(panels).forEach((k) => {
+      if (panels[k]) panels[k].hidden = k !== activeTab;
+    });
+  };
+
+  const renderLists = () => {
+    const s = updateSummaryBar();
+    const leakById = {};
+    for (let i = 0; i < s.flaggedLeaks.length; i++) {
+      leakById[s.flaggedLeaks[i].id] = s.flaggedLeaks[i].reason;
+    }
+
+    // Tab 1: Audit & Leaks
+    auditListEl.textContent = '';
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const leakReason = leakById[it.id] || '';
+      const li = document.createElement('li');
+      li.className = 'fin-row' + (leakReason && !it.cancelMarked ? ' is-leak' : '') + (it.cancelMarked ? ' is-canceled' : '');
+
+      const top = document.createElement('div');
+      top.className = 'fin-row-top';
+      const nameWrap = document.createElement('div');
+      nameWrap.className = 'fin-name-wrap';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'fin-name';
+      nameEl.textContent = it.name;
+      nameWrap.appendChild(nameEl);
+
+      if (leakReason) {
+        const badge = document.createElement('span');
+        badge.className = 'fin-badge fin-badge-leak';
+        badge.textContent = leakReason;
+        nameWrap.appendChild(badge);
+      } else {
+        const badge = document.createElement('span');
+        badge.className = 'fin-badge';
+        badge.textContent = it.type === 'subscription' ? 'Sub' : 'Bill';
+        nameWrap.appendChild(badge);
+      }
+
+      const amtInput = document.createElement('input');
+      amtInput.type = 'number';
+      amtInput.min = '0';
+      amtInput.step = '1';
+      amtInput.className = 'fin-amt-input';
+      amtInput.value = String(it.amount);
+      amtInput.setAttribute('data-audit-amt', it.id);
+      amtInput.setAttribute('aria-label', it.name + ' monthly amount');
+      amtInput.addEventListener('input', () => {
+        items = items.map((row) => (row.id === it.id ? { ...row, amount: toSafeAmount(amtInput.value) } : row));
+        updateSummaryBar();
+      });
+      top.append(nameWrap, amtInput);
+
+      const controls = document.createElement('div');
+      controls.className = 'fin-row-controls';
+      const lbl = document.createElement('label');
+      lbl.className = 'cancel-toggle';
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.checked = Boolean(it.cancelMarked);
+      chk.setAttribute('data-cancel-sub', it.id);
+      chk.addEventListener('change', () => {
+        items = toggleCancelSubscription(items, it.id);
+        renderLists();
+      });
+      const chkTxt = document.createElement('span');
+      chkTxt.textContent = it.cancelMarked
+        ? 'Marked to Cancel (+' + fmtUsd(round2(toSafeAmount(it.amount) * 12)) + '/yr)'
+        : 'Mark to Cancel';
+      lbl.append(chk, chkTxt);
+
+      const dueSpan = document.createElement('span');
+      dueSpan.className = 'portal-note';
+      dueSpan.textContent = 'Due: ' + (it.dueDay || 'Monthly');
+      controls.append(lbl, dueSpan);
+
+      li.append(top, controls);
+      auditListEl.appendChild(li);
+    }
+
+    // Tab 2: Pay Bills Queue (non-canceled items)
+    billListEl.textContent = '';
+    const activeBills = items.filter((it) => !it.cancelMarked);
+    for (let i = 0; i < activeBills.length; i++) {
+      const it = activeBills[i];
+      const li = document.createElement('li');
+      li.className = 'fin-row' + (it.paid ? ' is-paid' : '');
+
+      const top = document.createElement('div');
+      top.className = 'fin-row-top';
+      const nameWrap = document.createElement('div');
+      nameWrap.className = 'fin-name-wrap';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'fin-name';
+      nameEl.textContent = it.name;
+      nameWrap.appendChild(nameEl);
+      if (it.paid) {
+        const pb = document.createElement('span');
+        pb.className = 'fin-badge fin-badge-paid';
+        pb.textContent = 'Paid ✓';
+        nameWrap.appendChild(pb);
+      }
+
+      const amtInput = document.createElement('input');
+      amtInput.type = 'number';
+      amtInput.min = '0';
+      amtInput.step = '1';
+      amtInput.className = 'fin-amt-input';
+      amtInput.value = String(it.amount);
+      amtInput.setAttribute('data-bill-amt', it.id);
+      amtInput.setAttribute('aria-label', it.name + ' payment amount');
+      amtInput.addEventListener('input', () => {
+        items = items.map((row) => (row.id === it.id ? { ...row, amount: toSafeAmount(amtInput.value) } : row));
+        updateSummaryBar();
+      });
+      top.append(nameWrap, amtInput);
+
+      const controls = document.createElement('div');
+      controls.className = 'fin-row-controls';
+
+      const payBtn = document.createElement('button');
+      payBtn.type = 'button';
+      payBtn.className = 'pay-btn' + (it.paid ? ' is-paid' : '');
+      payBtn.setAttribute('data-mark-paid', it.id);
+      payBtn.setAttribute('aria-pressed', String(Boolean(it.paid)));
+      payBtn.textContent = it.paid ? 'Paid ✓' : 'Mark Paid';
+      payBtn.addEventListener('click', () => {
+        items = markBillPaid(items, it.id);
+        renderLists();
+      });
+
+      const confInput = document.createElement('input');
+      confInput.type = 'text';
+      confInput.className = 'conf-input';
+      confInput.placeholder = 'Conf #';
+      confInput.value = it.confirmation || '';
+      confInput.setAttribute('data-bill-conf', it.id);
+      confInput.setAttribute('aria-label', it.name + ' confirmation number');
+      confInput.addEventListener('input', () => {
+        const val = confInput.value.trim().slice(0, 40);
+        items = items.map((row) => (row.id === it.id ? { ...row, confirmation: val } : row));
+      });
+
+      controls.append(payBtn, confInput);
+
+      if (isSafeHttpsUrl(it.portalUrl)) {
+        const link = document.createElement('a');
+        link.className = 'portal-link';
+        link.href = it.portalUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Pay on Official Site ↗';
+        controls.appendChild(link);
+      } else {
+        const note = document.createElement('span');
+        note.className = 'portal-note';
+        note.textContent = 'Pay via your bank bill-pay';
+        controls.appendChild(note);
+      }
+
+      li.append(top, controls);
+      billListEl.appendChild(li);
+    }
+  };
+
+  incomeInput.addEventListener('input', () => {
+    income = toSafeAmount(incomeInput.value);
+    updateSummaryBar();
+  });
+
+  for (let i = 0; i < tabBtns.length; i++) {
+    tabBtns[i].addEventListener('click', () => {
+      activeTab = tabBtns[i].getAttribute('data-fin-tab');
+      renderTabs();
+      renderLists();
+    });
+  }
+
+  const handleAddBill = () => {
+    const next = addBillItem(items, newNameEl.value, newAmtEl.value);
+    if (next.length !== items.length) {
+      items = next;
+      newNameEl.value = '';
+      renderLists();
+    }
+  };
+  document.getElementById('btn-fin-add').addEventListener('click', handleAddBill);
+  [newNameEl, newAmtEl].forEach((el) =>
+    el.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        handleAddBill();
+      }
+    })
+  );
+
+  document.getElementById('btn-fin-copy-script').addEventListener('click', () => {
+    const text = scriptBoxEl.value;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text).then(
+        () => { copyStatusEl.textContent = 'Copied script to clipboard ✓'; },
+        () => { scriptBoxEl.select(); copyStatusEl.textContent = 'Selected script — press Ctrl/Cmd+C'; }
+      );
+    } else {
+      scriptBoxEl.select();
+      copyStatusEl.textContent = 'Selected script — press Ctrl/Cmd+C';
+    }
+  });
+
+  document.getElementById('btn-fin-reset').addEventListener('click', () => {
+    income = DEFAULT_INCOME;
+    incomeInput.value = String(DEFAULT_INCOME);
+    items = INITIAL_ITEMS.map((it) => ({ ...it }));
+    copyStatusEl.textContent = '';
+    renderTabs();
+    renderLists();
+  });
+
+  renderTabs();
+  renderLists();
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    auditFinances,
+    toggleCancelSubscription,
+    markBillPaid,
+    addBillItem,
+    getRemainingBalance,
+  };
+}`;
+
+  const testsJs = `const {
+  auditFinances,
+  toggleCancelSubscription,
+  markBillPaid,
+  addBillItem,
+  getRemainingBalance,
+} = require('app.js');
+
+test('computes monthly surplus and total bills accurately', () => {
+  const items = [
+    { id: '1', name: 'Rent', amount: 1800, type: 'bill', cancelMarked: false, paid: false },
+    { id: '2', name: 'Comcast', amount: 100, type: 'bill', cancelMarked: false, paid: false },
+  ];
+  const res = auditFinances({ income: 5000, items });
+  assertEqual(res.totalBills, 1900);
+  assertEqual(res.monthlySurplus, 3100);
+  assertEqual(res.annualSavings, 0);
+});
+
+test('detects duplicate and unused recurring subscription leaks', () => {
+  const items = [
+    { id: 's1', name: 'Netflix', amount: 18, type: 'subscription', group: 'streaming', usage: 'active' },
+    { id: 's2', name: 'Extra Stream', amount: 20, type: 'subscription', group: 'streaming', usage: 'active' },
+    { id: 's3', name: 'Old Gym', amount: 45, type: 'subscription', group: 'fitness', usage: 'unused' },
+  ];
+  const res = auditFinances({ income: 4000, items });
+  assertEqual(res.flaggedLeaks.length, 2);
+  assert(res.leakIds.includes('s2'), 'Expected duplicate streaming sub to be flagged');
+  assert(res.leakIds.includes('s3'), 'Expected unused gym sub to be flagged');
+});
+
+test('toggling subscription cancellation recalculates monthly surplus and annual savings', () => {
+  const items = [
+    { id: 'b1', name: 'Rent', amount: 1500, type: 'bill', cancelMarked: false, paid: false },
+    { id: 's1', name: 'Unused Bundle', amount: 50, type: 'subscription', usage: 'unused', cancelMarked: false, paid: false },
+  ];
+  const toggled = toggleCancelSubscription(items, 's1');
+  const res = auditFinances({ income: 4000, items: toggled });
+  assertEqual(res.canceledMonthly, 50);
+  assertEqual(res.annualSavings, 600);
+  assertEqual(res.monthlySurplus, 2500);
+});
+
+test('markBillPaid updates paid status, confirmation number, and remaining balance', () => {
+  const items = [
+    { id: 'b1', name: 'Capital One', amount: 300, type: 'bill', cancelMarked: false, paid: false, confirmation: '' },
+    { id: 'b2', name: 'Verizon', amount: 80, type: 'bill', cancelMarked: false, paid: false, confirmation: '' },
+  ];
+  const paid = markBillPaid(items, 'b1', 'CAP-9981');
+  assertEqual(paid[0].paid, true);
+  assertEqual(paid[0].confirmation, 'CAP-9981');
+  const bal = getRemainingBalance(2000, paid);
+  assertEqual(bal.paidTotal, 300);
+  assertEqual(bal.unpaidTotal, 80);
+  assertEqual(bal.remainingAfterPaid, 1700);
+  assertEqual(bal.remainingAfterBills, 1620);
+});
+
+test('addBillItem validates inputs, links verified portals, and rejects invalid bills', () => {
+  const added = addBillItem([], 'Chase Card', 240);
+  assertEqual(added.length, 1);
+  assertEqual(added[0].amount, 240);
+  assert(added[0].portalUrl.startsWith('https://www.chase.com'), 'Expected verified Chase portal');
+  assertEqual(addBillItem(added, '   ', 50).length, 1);
+  assertEqual(addBillItem(added, 'Bad Bill', 0).length, 1);
+});
+
+test('guards against negative and malformed amounts without NaN', () => {
+  const items = [
+    { id: 'x1', name: 'Weird', amount: -250, type: 'bill', cancelMarked: false, paid: false },
+    { id: 'x2', name: 'NaN Row', amount: 'oops', type: 'subscription', cancelMarked: true, paid: false },
+  ];
+  const res = auditFinances({ income: -100, items });
+  assertEqual(res.income, 0);
+  assertEqual(res.totalBills, 0);
+  assertEqual(res.annualSavings, 0);
+  assert(!Number.isNaN(res.monthlySurplus), 'monthlySurplus must never be NaN');
+  assertEqual(addBillItem([], 'Negative', -45).length, 0);
+});`;
+
+  return {
+    projectName: title,
+    appTitle: title,
+    height: 600,
+    files: { 'index.html': indexHtml, 'styles.css': stylesCss, 'app.js': appJs, 'tests.js': testsJs },
+    summary: `Your ${title} workbench is ready below — flag unused subscriptions for annual savings and open verified official portals to pay bills safely.`,
+  };
+}
+
+// ============================================================================
+// Template 9: Shopping Research & Safe Purchase Advisor (`shopping-advisor`)
+// ============================================================================
+
+function buildShoppingAdvisorTemplate(options) {
+  const theme = options.theme === 'dark' ? 'dark' : 'heritage';
+  const productQuery = String(options.productQuery || 'Espresso Machine').trim().slice(0, 64) || 'Espresso Machine';
+  const defaultBudget =
+    Number.isFinite(Number(options.budgetCap)) && Number(options.budgetCap) > 0
+      ? Math.round(Number(options.budgetCap) * 100) / 100
+      : 300;
+  const recipient = options.recipient ? String(options.recipient).trim().slice(0, 32) : '';
+  const title = options.customTitle || `${productQuery} Shopping Advisor`;
+
+  const metaTag = serializeAppMeta({
+    templateId: 'shopping-advisor',
+    theme,
+    productQuery,
+    budgetCap: defaultBudget,
+    recipient,
+    customTitle: options.customTitle || null,
+  });
+
+  // Pre-verify merchant link domain format via shared web-search helper
+  const sampleMerchantCount = buildVerifiedMerchantLinks(productQuery, { maxPriceUsd: defaultBudget }).length;
+  const subTitle = recipient
+    ? `Tailored for ${recipient} · Honest pros, trade-offs & ${sampleMerchantCount} verified stores`
+    : `3 honest tiers · 1-year ownership cost & ${sampleMerchantCount} verified US stores`;
+
+  const indexHtml = `<!DOCTYPE html>
+<html lang="en" data-theme="${theme}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escHtml(title)}</title>
+  ${metaTag}
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell shop-shell">
+    <header class="app-head">
+      <div>
+        <h1 class="app-title">${escHtml(title)}</h1>
+        <p class="app-sub">${escHtml(subTitle)}</p>
+      </div>
+      <button type="button" id="btn-shop-reset" class="btn btn-sm">Reset</button>
+    </header>
+
+    <section class="shop-controls" aria-label="Budget and filter controls">
+      <label class="budget-field" for="shop-budget-input">
+        <span>Budget Cap ($)</span>
+        <input id="shop-budget-input" type="number" min="0" step="10" value="${defaultBudget}">
+      </label>
+      <div class="budget-meta">
+        <span id="shop-budget-status" class="budget-badge" role="status" aria-live="polite">Checking budget…</span>
+        <label class="filter-toggle">
+          <input id="chk-within-budget" type="checkbox">
+          <span>Only show within budget</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="cart-bar" aria-label="Shopping cart summary" aria-live="polite">
+      <div class="cart-nums">
+        <span>Selected: <strong id="shop-cart-count">0</strong></span>
+        <span>Cart Total: <strong id="shop-cart-total">$0</strong></span>
+      </div>
+      <button type="button" id="btn-shop-checkout" class="btn btn-primary btn-sm">Review Cart &amp; Go to Store Checkout</button>
+    </section>
+
+    <section id="shop-checkout-panel" class="checkout-panel" hidden aria-label="Checkout confirmation">
+      <div class="checkout-head">
+        <strong>Safe Store Checkout Review</strong>
+        <button type="button" id="btn-close-checkout" class="btn btn-sm">Close</button>
+      </div>
+      <p class="checkout-note">Zero payment data is collected here. Click any verified retailer link below to complete checkout on the official store site.</p>
+      <ul id="shop-checkout-list" class="checkout-list"></ul>
+    </section>
+
+    <section id="shop-grid" class="shop-grid" aria-label="Product comparison tiers"></section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>`;
+
+  const stylesCss = `${buildThemeCss(theme)}
+body { padding: 8px 10px; }
+.shop-shell { max-width: 580px; padding: 12px 14px; border-radius: 16px; }
+.app-head { margin-bottom: 8px; flex-wrap: nowrap; }
+.app-title { font-size: 1.14rem; line-height: 1.2; }
+.app-sub { font-size: 0.76rem; }
+.btn-sm { min-height: 36px; padding: 5px 11px; font-size: 0.78rem; flex-shrink: 0; }
+.shop-controls {
+  display: grid;
+  grid-template-columns: 126px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+.budget-field { display: grid; gap: 3px; font-size: 0.74rem; font-weight: 700; color: var(--muted); }
+.budget-field input { min-height: 38px; padding: 5px 9px; font-weight: 800; font-size: 0.94rem; }
+.budget-meta { display: grid; gap: 5px; min-width: 0; }
+.budget-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: var(--win-bg);
+  color: var(--ink);
+  border: 1px solid var(--win-border);
+  width: fit-content;
+  max-width: 100%;
+}
+.budget-badge.is-over { background: var(--danger); border-color: var(--danger); color: #FFFFFF; }
+.filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.filter-toggle input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+.cart-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  margin-bottom: 8px;
+  font-size: 0.84rem;
+}
+.cart-nums { display: flex; gap: 12px; flex-wrap: wrap; }
+.checkout-panel {
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--win-bg);
+  border: 1px solid var(--win-border);
+  margin-bottom: 8px;
+}
+.checkout-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 0.88rem; }
+.checkout-note { margin: 0 0 6px; font-size: 0.76rem; color: var(--muted); }
+.checkout-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.checkout-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+.shop-grid {
+  display: grid;
+  gap: 8px;
+  max-height: 315px;
+  overflow-y: auto;
+}
+.prod-card {
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 9px 11px;
+  display: grid;
+  gap: 6px;
+}
+.prod-card.is-selected { border-color: var(--win-border); box-shadow: 0 0 0 1px var(--win-border) inset; }
+.prod-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.prod-tier {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #FFFFFF;
+}
+.prod-name { margin: 3px 0 0; font-size: 0.94rem; font-weight: 800; }
+.prod-price-col { text-align: right; flex-shrink: 0; }
+.prod-price { font-size: 1.05rem; font-weight: 800; display: block; }
+.prod-1yr { font-size: 0.71rem; color: var(--muted); }
+.prod-facts { font-size: 0.78rem; color: var(--ink); display: grid; gap: 2px; }
+.prod-tradeoff { font-size: 0.76rem; color: var(--muted); }
+.prod-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cart-toggle-btn {
+  min-height: 36px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cart-toggle-btn.is-in { background: var(--sage); border-color: var(--sage); color: #FFFFFF; }
+.store-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--x-color);
+  text-decoration: none;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.store-link:hover { background: var(--subtle-hover); }
+.empty-msg { padding: 14px; text-align: center; font-size: 0.85rem; color: var(--muted); background: var(--subtle); border-radius: 10px; border: 1px dashed var(--border); }
+@media (max-width: 420px) {
+  .shop-controls { grid-template-columns: 1fr; }
+}
+`;
+
+  const appJs = `const DEFAULT_QUERY = ${safeJsonForScript(productQuery)};
+const DEFAULT_BUDGET = ${defaultBudget};
+const DEFAULT_RECIPIENT = ${safeJsonForScript(recipient)};
+
+function round2(n) {
+  return Math.round(n * 100) / 100;
+}
+
+function setBudgetCap(rawValue, fallback = 0) {
+  const n = Number(rawValue);
+  if (!Number.isFinite(n) || n <= 0) {
+    const fb = Number(fallback);
+    return Number.isFinite(fb) && fb > 0 ? Math.min(100000, round2(fb)) : 0;
+  }
+  return Math.min(100000, round2(n));
+}
+
+function buildSafeRetailerLinks(searchQuery, maxPriceUsd) {
+  const q = String(searchQuery || '').trim().slice(0, 120) || 'top rated product';
+  const enc = encodeURIComponent(q);
+  const cap = setBudgetCap(maxPriceUsd, 0);
+  return [
+    {
+      merchant: 'Amazon',
+      label: 'Buy on Amazon ↗',
+      url: cap > 0 ? 'https://www.amazon.com/s?k=' + enc + '&rh=p_36%3A-' + Math.round(cap * 100) : 'https://www.amazon.com/s?k=' + enc,
+    },
+    {
+      merchant: 'Best Buy',
+      label: 'Best Buy ↗',
+      url: 'https://www.bestbuy.com/site/searchpage.jsp?st=' + enc,
+    },
+    {
+      merchant: 'Target',
+      label: 'Target ↗',
+      url: cap > 0 ? 'https://www.target.com/s?searchTerm=' + enc + '&maxPrice=' + Math.round(cap) : 'https://www.target.com/s?searchTerm=' + enc,
+    },
+    {
+      merchant: 'Walmart',
+      label: 'Walmart ↗',
+      url: cap > 0 ? 'https://www.walmart.com/search?q=' + enc + '&max_price=' + Math.round(cap) : 'https://www.walmart.com/search?q=' + enc,
+    },
+  ];
+}
+
+function buildProductMatrix(query = DEFAULT_QUERY, budgetCap = DEFAULT_BUDGET, recipient = DEFAULT_RECIPIENT) {
+  const cleanQuery = String(query || '').trim().slice(0, 64) || 'Everyday Essential';
+  const low = cleanQuery.toLowerCase();
+  const cap = setBudgetCap(budgetCap, 0);
+  const refCap = cap > 0 ? cap : 300;
+  const forNote = recipient ? ' Great fit for ' + recipient + '.' : '';
+
+  let templates;
+  if (/espresso|coffee/.test(low)) {
+    templates = [
+      {
+        id: 'p_value',
+        tier: 'Best Value',
+        name: "De'Longhi Stilosa EC260 Espresso",
+        basePrice: 119,
+        ownershipCost1Yr: 35,
+        pros: ['15-bar pump with stainless boiler under $125', 'Compact counter footprint & easy daily cleanup'],
+        tradeoff: 'Manual steam wand takes a few tries to froth silky microfoam.',
+        search: 'DeLonghi Stilosa EC260 espresso machine',
+      },
+      {
+        id: 'p_overall',
+        tier: 'Best Overall',
+        name: 'Breville Bambino Compact Espresso',
+        basePrice: 259,
+        ownershipCost1Yr: 40,
+        pros: ['3-second ThermoJet heat-up & PID temperature stability', 'Consistent café-grade extraction & real steam power'],
+        tradeoff: 'Light body benefits from holding the portafilter when locking in.',
+        search: 'Breville Bambino espresso machine',
+      },
+      {
+        id: 'p_bifl',
+        tier: 'Buy-It-For-Life',
+        name: 'Gaggia Classic Evo Pro',
+        basePrice: 449,
+        ownershipCost1Yr: 45,
+        pros: ['Commercial 58mm chrome-plated brass portafilter', 'User-serviceable internals with 10+ year parts availability'],
+        tradeoff: 'Exceeds a $300 cap and requires a burr grinder to shine.',
+        search: 'Gaggia Classic Evo Pro espresso machine',
+      },
+    ];
+  } else if (/grill|bbq|barbecue|thermometer/.test(low)) {
+    templates = [
+      {
+        id: 'p_value',
+        tier: 'Best Value',
+        name: 'ThermoPro TP20 Dual-Probe Wireless Set',
+        basePrice: 54,
+        ownershipCost1Yr: 8,
+        pros: ['500 ft range tracks smoker & meat temp simultaneously', 'No phone app required — instant standalone receiver'],
+        tradeoff: 'Receiver screen is utilitarian compared to sleeker smart probes.',
+        search: 'ThermoPro TP20 wireless meat thermometer',
+      },
+      {
+        id: 'p_overall',
+        tier: 'Best Overall',
+        name: 'Weber Rapidfire Chimney + Cast-Iron Grill Kit',
+        basePrice: 82,
+        ownershipCost1Yr: 12,
+        pros: ['Ignites charcoal cleanly in 15 min without lighter fluid', 'Heavy-duty tongs & cast-iron sear accessory built to last'],
+        tradeoff: 'Best suited for charcoal or hybrid backyard grills.',
+        search: 'Weber Rapidfire chimney starter grill gift set',
+      },
+      {
+        id: 'p_bifl',
+        tier: 'Buy-It-For-Life',
+        name: 'ThermoWorks Thermapen ONE Pro Bundle',
+        basePrice: 119,
+        ownershipCost1Yr: 6,
+        pros: ['1-second lab-grade accuracy (±0.5°F) & waterproof IP67 body', '5-year warranty trusted by competition pitmasters'],
+        tradeoff: 'Priced slightly above a strict $100 gift cap.',
+        search: 'Thermapen ONE instant read meat thermometer',
+      },
+    ];
+  } else if (/laptop|notebook|macbook|ultrabook/.test(low)) {
+    templates = [
+      {
+        id: 'p_value',
+        tier: 'Best Value',
+        name: 'Acer Aspire 5 / ThinkPad E14 (16GB RAM)',
+        basePrice: 549,
+        ownershipCost1Yr: 25,
+        pros: ['16GB memory & fast NVMe SSD at an everyday price', 'Full HDMI + USB-A ports with zero dongle clutter'],
+        tradeoff: 'Display brightness is tuned for indoor desk use.',
+        search: 'ThinkPad E14 16GB laptop',
+      },
+      {
+        id: 'p_overall',
+        tier: 'Best Overall',
+        name: 'Apple MacBook Air 13" (M3, 16GB)',
+        basePrice: 849,
+        ownershipCost1Yr: 30,
+        pros: ['Silent fanless build with 15+ hour real battery life', 'Crisp Liquid Retina screen & strong resale value'],
+        tradeoff: 'Non-upgradeable storage after purchase.',
+        search: 'MacBook Air M3 16GB laptop',
+      },
+      {
+        id: 'p_bifl',
+        tier: 'Buy-It-For-Life',
+        name: 'Framework Laptop 13 DIY / ThinkPad T14',
+        basePrice: 1099,
+        ownershipCost1Yr: 35,
+        pros: ['Modular swappable ports, battery, RAM, and keyboard', 'Repair-first engineering built to stay fast for 7+ years'],
+        tradeoff: 'Higher upfront price than mainstream ultrabooks.',
+        search: 'ThinkPad T14 16GB laptop',
+      },
+    ];
+  } else if (/headphone|earbud|airpod|noise/.test(low)) {
+    templates = [
+      {
+        id: 'p_value',
+        tier: 'Best Value',
+        name: 'Soundcore Space Q45 Active Noise Cancelling',
+        basePrice: 119,
+        ownershipCost1Yr: 10,
+        pros: ['50-hour ANC battery life & multipoint Bluetooth', 'Strong commuter noise blocking for nearly a third of flagship cost'],
+        tradeoff: 'Slightly bulkier earcups than travel-flat flagships.',
+        search: 'Soundcore Space Q45 headphones',
+      },
+      {
+        id: 'p_overall',
+        tier: 'Best Overall',
+        name: 'Bose QuietComfort / Sony WH-1000XM5',
+        basePrice: 249,
+        ownershipCost1Yr: 15,
+        pros: ['Class-leading cabin ANC & all-day plush clamping comfort', 'Clear voice pickup on work calls and flights'],
+        tradeoff: 'Earpads typically need a $25 refresh after 2–3 years.',
+        search: 'Bose QuietComfort wireless headphones',
+      },
+      {
+        id: 'p_bifl',
+        tier: 'Buy-It-For-Life',
+        name: 'Sennheiser Momentum 4 / HD 660S2',
+        basePrice: 349,
+        ownershipCost1Yr: 15,
+        pros: ['Reference-grade acoustic detail & 60-hour battery stamina', 'Replaceable cushions and durable metal hinge geometry'],
+        tradeoff: 'ANC is slightly gentler than Bose on jet engine rumble.',
+        search: 'Sennheiser Momentum 4 headphones',
+      },
+    ];
+  } else if (/running\s+shoe|sneaker|trainer|trail\s+shoe/.test(low)) {
+    templates = [
+      {
+        id: 'p_value',
+        tier: 'Best Value',
+        name: 'Brooks Ghost 16 Daily Trainer',
+        basePrice: 110,
+        ownershipCost1Yr: 15,
+        pros: ['Balanced neutral cushion that fits wide & standard feet well', 'Durable rubber outsole lasts 400+ road miles'],
+        tradeoff: 'Prioritizes steady reliability over race-day bounce.',
+        search: 'Brooks Ghost 16 running shoes',
+      },
+      {
+        id: 'p_overall',
+        tier: 'Best Overall',
+        name: 'ASICS Novablast 5 / Hoka Clifton 9',
+        basePrice: 140,
+        ownershipCost1Yr: 15,
+        pros: ['Lightweight springy midsole handles easy & tempo miles', 'Breathable engineered upper keeps feet cool'],
+        tradeoff: 'Softer foam compresses slightly faster on heavy gravel.',
+        search: 'ASICS Novablast 5 running shoes',
+      },
+      {
+        id: 'p_bifl',
+        tier: 'Buy-It-For-Life',
+        name: 'ASICS Superblast 2 / Brooks Glycerin Max',
+        basePrice: 199,
+        ownershipCost1Yr: 20,
+        pros: ['High-stack superfoam protects joints on long mileage', 'Extraordinarily versatile without a harsh carbon plate'],
+        tradeoff: 'Premium price tag sits above typical $160 trainer budgets.',
+        search: 'ASICS Superblast 2 running shoes',
+      },
+    ];
+  } else {
+    const pVal = Math.max(19, Math.round(refCap * 0.65));
+    const pOver = Math.max(pVal + 10, Math.round(refCap * 0.88));
+    const pBifl = Math.max(pOver + 15, Math.round(refCap * 1.2));
+    const upkeep = Math.max(5, Math.round(refCap * 0.06));
+    templates = [
+      {
+        id: 'p_value',
+        tier: 'Best Value',
+        name: cleanQuery + ' — Essential Value Pick',
+        basePrice: pVal,
+        ownershipCost1Yr: upkeep,
+        pros: ['Delivers core everyday reliability well under your budget', 'Simple controls and widely stocked replacement parts'],
+        tradeoff: 'Skips premium finish upgrades to keep upfront cost low.',
+        search: 'best value ' + cleanQuery,
+      },
+      {
+        id: 'p_overall',
+        tier: 'Best Overall',
+        name: cleanQuery + ' — Top-Rated Overall Pick',
+        basePrice: pOver,
+        ownershipCost1Yr: upkeep,
+        pros: ['Strongest balance of durability, ergonomics, and reviews' + forNote, 'Fits cleanly under your target budget cap'],
+        tradeoff: 'Popular models fluctuate in price — compare all 4 stores below.',
+        search: 'top rated ' + cleanQuery,
+      },
+      {
+        id: 'p_bifl',
+        tier: 'Buy-It-For-Life',
+        name: cleanQuery + ' — Buy-It-For-Life Pro Edition',
+        basePrice: pBifl,
+        ownershipCost1Yr: Math.max(5, Math.round(upkeep * 0.8)),
+        pros: ['Heavy-duty materials with long warranty & repairability', 'Lowest 5-year cost per use if used weekly'],
+        tradeoff: 'Stretches past your current cap — worth waiting for a sale.',
+        search: 'heavy duty buy it for life ' + cleanQuery,
+      },
+    ];
+  }
+
+  return templates.map((t) => {
+    const price = round2(t.basePrice);
+    const upkeep = round2(t.ownershipCost1Yr);
+    return {
+      id: t.id,
+      tier: t.tier,
+      name: t.name,
+      price,
+      ownershipCost1Yr: upkeep,
+      total1YrCost: round2(price + upkeep),
+      pros: t.pros.slice(),
+      tradeoff: t.tradeoff,
+      searchQuery: t.search,
+      links: buildSafeRetailerLinks(t.search, cap > 0 ? Math.max(cap, price) : null),
+    };
+  });
+}
+
+function toggleCartItem(cartIds, itemId) {
+  const list = Array.isArray(cartIds) ? cartIds.slice() : [];
+  if (!itemId) return list;
+  const idx = list.indexOf(itemId);
+  if (idx >= 0) {
+    list.splice(idx, 1);
+    return list;
+  }
+  list.push(itemId);
+  return list;
+}
+
+function filterByBudget(items, budgetCap, onlyWithinBudget = true) {
+  const list = Array.isArray(items) ? items : [];
+  if (!onlyWithinBudget) return list.slice();
+  const cap = setBudgetCap(budgetCap, 0);
+  if (cap <= 0) return [];
+  return list.filter((it) => it && Number.isFinite(Number(it.price)) && Number(it.price) <= cap);
+}
+
+function computeCartSummary(items, cartIds, budgetCap) {
+  const list = Array.isArray(items) ? items : [];
+  const selectedSet = new Set(Array.isArray(cartIds) ? cartIds : []);
+  const selectedItems = list.filter((it) => it && selectedSet.has(it.id));
+  const subtotal = round2(selectedItems.reduce((sum, it) => sum + (Number.isFinite(Number(it.price)) ? Number(it.price) : 0), 0));
+  const ownership1YrTotal = round2(
+    selectedItems.reduce((sum, it) => sum + (Number.isFinite(Number(it.total1YrCost)) ? Number(it.total1YrCost) : Number(it.price) || 0), 0)
+  );
+  const cap = setBudgetCap(budgetCap, 0);
+  const delta = round2(cap - subtotal);
+  const withinBudget = cap > 0 ? subtotal <= cap : subtotal === 0;
+
+  let statusText;
+  if (cap <= 0) {
+    statusText = 'Set a positive budget cap to check fit';
+  } else if (selectedItems.length === 0) {
+    statusText = '$' + Math.round(cap).toLocaleString('en-US') + ' budget ready · pick an item';
+  } else if (delta >= 0) {
+    statusText = '$' + Math.round(delta).toLocaleString('en-US') + ' under budget ✓';
+  } else {
+    statusText = '$' + Math.round(Math.abs(delta)).toLocaleString('en-US') + ' over budget';
+  }
+
+  return {
+    count: selectedItems.length,
+    subtotal,
+    ownership1YrTotal,
+    budgetCap: cap,
+    delta,
+    withinBudget,
+    statusText,
+    selectedItems,
+  };
+}
+
+if (typeof document !== 'undefined') {
+  let budgetCap = setBudgetCap(DEFAULT_BUDGET, 300);
+  let products = buildProductMatrix(DEFAULT_QUERY, budgetCap, DEFAULT_RECIPIENT);
+  let cartIds = products[1] ? [products[1].id] : [];
+  let onlyWithinBudget = false;
+  let showCheckout = false;
+
+  const budgetInput = document.getElementById('shop-budget-input');
+  const budgetStatusEl = document.getElementById('shop-budget-status');
+  const filterChk = document.getElementById('chk-within-budget');
+  const cartCountEl = document.getElementById('shop-cart-count');
+  const cartTotalEl = document.getElementById('shop-cart-total');
+  const gridEl = document.getElementById('shop-grid');
+  const checkoutPanel = document.getElementById('shop-checkout-panel');
+  const checkoutList = document.getElementById('shop-checkout-list');
+
+  const fmtUsd = (n) => '$' + Math.round(Math.abs(Number(n) || 0)).toLocaleString('en-US');
+
+  const render = () => {
+    const summary = computeCartSummary(products, cartIds, budgetCap);
+    budgetStatusEl.textContent = summary.statusText;
+    budgetStatusEl.className = 'budget-badge' + (!summary.withinBudget && summary.count > 0 ? ' is-over' : '');
+    cartCountEl.textContent = String(summary.count);
+    cartTotalEl.textContent = fmtUsd(summary.subtotal);
+
+    checkoutPanel.hidden = !showCheckout;
+    if (showCheckout) {
+      checkoutList.textContent = '';
+      if (summary.selectedItems.length === 0) {
+        const li = document.createElement('li');
+        li.className = 'checkout-item muted';
+        li.textContent = 'Your cart is empty — add a pick below to review store checkout links.';
+        checkoutList.appendChild(li);
+      } else {
+        for (let i = 0; i < summary.selectedItems.length; i++) {
+          const item = summary.selectedItems[i];
+          const li = document.createElement('li');
+          li.className = 'checkout-item';
+          const left = document.createElement('span');
+          left.textContent = item.name + ' (' + fmtUsd(item.price) + ')';
+          const link = document.createElement('a');
+          link.className = 'store-link';
+          link.href = item.links[0].url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = 'Go to ' + item.links[0].merchant + ' Checkout ↗';
+          li.append(left, link);
+          checkoutList.appendChild(li);
+        }
+      }
+    }
+
+    const visible = filterByBudget(products, budgetCap, onlyWithinBudget);
+    gridEl.textContent = '';
+    if (visible.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-msg';
+      empty.textContent = 'No tiers fit under ' + fmtUsd(budgetCap) + '. Raise your budget cap or uncheck the filter to compare all 3 tiers.';
+      gridEl.appendChild(empty);
+      return;
+    }
+
+    for (let i = 0; i < visible.length; i++) {
+      const p = visible[i];
+      const inCart = cartIds.includes(p.id);
+      const card = document.createElement('article');
+      card.className = 'prod-card' + (inCart ? ' is-selected' : '');
+
+      const top = document.createElement('div');
+      top.className = 'prod-top';
+      const titleWrap = document.createElement('div');
+      const tierEl = document.createElement('span');
+      tierEl.className = 'prod-tier';
+      tierEl.textContent = p.tier;
+      const nameEl = document.createElement('h2');
+      nameEl.className = 'prod-name';
+      nameEl.textContent = p.name;
+      titleWrap.append(tierEl, nameEl);
+
+      const priceCol = document.createElement('div');
+      priceCol.className = 'prod-price-col';
+      const priceEl = document.createElement('strong');
+      priceEl.className = 'prod-price';
+      priceEl.textContent = fmtUsd(p.price);
+      const yrEl = document.createElement('span');
+      yrEl.className = 'prod-1yr';
+      yrEl.textContent = '1-yr est: ' + fmtUsd(p.total1YrCost);
+      priceCol.append(priceEl, yrEl);
+      top.append(titleWrap, priceCol);
+
+      const facts = document.createElement('div');
+      facts.className = 'prod-facts';
+      for (let j = 0; j < p.pros.length; j++) {
+        const line = document.createElement('div');
+        line.textContent = '✓ ' + p.pros[j];
+        facts.appendChild(line);
+      }
+      const trade = document.createElement('div');
+      trade.className = 'prod-tradeoff';
+      trade.textContent = 'Trade-off: ' + p.tradeoff;
+      facts.appendChild(trade);
+
+      const actions = document.createElement('div');
+      actions.className = 'prod-actions';
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'cart-toggle-btn' + (inCart ? ' is-in' : '');
+      toggleBtn.setAttribute('data-cart-toggle', p.id);
+      toggleBtn.setAttribute('aria-pressed', String(inCart));
+      toggleBtn.textContent = inCart ? 'In Cart ✓' : '+ Add to Cart';
+      toggleBtn.addEventListener('click', () => {
+        cartIds = toggleCartItem(cartIds, p.id);
+        render();
+      });
+      actions.appendChild(toggleBtn);
+
+      for (let k = 0; k < p.links.length; k++) {
+        const lk = p.links[k];
+        const a = document.createElement('a');
+        a.className = 'store-link';
+        a.href = lk.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = lk.label;
+        actions.appendChild(a);
+      }
+
+      card.append(top, facts, actions);
+      gridEl.appendChild(card);
+    }
+  };
+
+  budgetInput.addEventListener('input', () => {
+    budgetCap = setBudgetCap(budgetInput.value, 0);
+    render();
+  });
+
+  filterChk.addEventListener('change', () => {
+    onlyWithinBudget = Boolean(filterChk.checked);
+    render();
+  });
+
+  document.getElementById('btn-shop-checkout').addEventListener('click', () => {
+    showCheckout = !showCheckout;
+    render();
+  });
+
+  document.getElementById('btn-close-checkout').addEventListener('click', () => {
+    showCheckout = false;
+    render();
+  });
+
+  document.getElementById('btn-shop-reset').addEventListener('click', () => {
+    budgetCap = setBudgetCap(DEFAULT_BUDGET, 300);
+    budgetInput.value = String(budgetCap);
+    onlyWithinBudget = false;
+    filterChk.checked = false;
+    showCheckout = false;
+    cartIds = products[1] ? [products[1].id] : [];
+    render();
+  });
+
+  render();
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    buildProductMatrix,
+    toggleCartItem,
+    computeCartSummary,
+    filterByBudget,
+    setBudgetCap,
+  };
+}`;
+
+  const testsJs = `const {
+  buildProductMatrix,
+  toggleCartItem,
+  computeCartSummary,
+  filterByBudget,
+  setBudgetCap,
+} = require('app.js');
+
+test('buildProductMatrix returns 3 tiers with verified https retailer links and cart sum math', () => {
+  const items = buildProductMatrix('Espresso Machine', 300, '');
+  assertEqual(items.length, 3);
+  assert(items.every((p) => p.links.length >= 4 && p.links.every((l) => l.url.startsWith('https://'))), 'All links must be verified https');
+  const sum = computeCartSummary(items, [items[0].id, items[1].id], 500);
+  assertEqual(sum.count, 2);
+  assertEqual(sum.subtotal, items[0].price + items[1].price);
+});
+
+test('toggleCartItem adds and removes items immutably', () => {
+  const added = toggleCartItem([], 'p_overall');
+  assertDeepEqual(added, ['p_overall']);
+  const both = toggleCartItem(added, 'p_value');
+  assertDeepEqual(both, ['p_overall', 'p_value']);
+  const removed = toggleCartItem(both, 'p_overall');
+  assertDeepEqual(removed, ['p_value']);
+});
+
+test('computeCartSummary calculates under-budget and over-budget delta accurately', () => {
+  const items = buildProductMatrix('Espresso Machine', 300, '');
+  const under = computeCartSummary(items, ['p_overall'], 300);
+  assertEqual(under.delta, 41);
+  assertEqual(under.withinBudget, true);
+  assert(under.statusText.includes('under budget'), 'Expected under budget status');
+
+  const over = computeCartSummary(items, ['p_bifl'], 300);
+  assertEqual(over.delta, -149);
+  assertEqual(over.withinBudget, false);
+  assert(over.statusText.includes('over budget'), 'Expected over budget status');
+});
+
+test('filterByBudget filters products strictly within budget cap', () => {
+  const items = buildProductMatrix('Espresso Machine', 300, '');
+  const within = filterByBudget(items, 300, true);
+  assertEqual(within.length, 2);
+  assert(within.every((p) => p.price <= 300), 'Every filtered item must be <= $300');
+  const all = filterByBudget(items, 300, false);
+  assertEqual(all.length, 3);
+});
+
+test('setBudgetCap and computeCartSummary handle zero and negative budgets safely without NaN', () => {
+  assertEqual(setBudgetCap(-100), 0);
+  assertEqual(setBudgetCap(0), 0);
+  assertEqual(setBudgetCap('bad'), 0);
+  const items = buildProductMatrix('Custom Blender', 150, '');
+  assertEqual(filterByBudget(items, -50, true).length, 0);
+  const s = computeCartSummary(items, [items[0].id], -20);
+  assertEqual(s.budgetCap, 0);
+  assert(!Number.isNaN(s.delta), 'delta must never be NaN');
+});`;
+
+  return {
+    projectName: title,
+    appTitle: title,
+    height: 610,
+    files: { 'index.html': indexHtml, 'styles.css': stylesCss, 'app.js': appJs, 'tests.js': testsJs },
+    summary: `Compared 3 honest ${productQuery} tiers against your $${defaultBudget} cap below — toggle cart picks and open verified store links when ready.`,
+  };
+}
+
+// ============================================================================
+// Template 10: Interactive Canvas Quest / Arcade Mini-Game (`arcade-quest`)
+// ============================================================================
+
+function buildArcadeQuestTemplate(options) {
+  const theme = options.theme === 'dark' ? 'dark' : 'heritage';
+  const title = options.customTitle || 'Starfall Quest Arcade';
+  const metaTag = serializeAppMeta({
+    templateId: 'arcade-quest',
+    theme,
+    customTitle: options.customTitle || null,
+  });
+
+  const indexHtml = `<!DOCTYPE html>
+<html lang="en" data-theme="${theme}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escHtml(title)}</title>
+  ${metaTag}
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell quest-shell">
+    <header class="app-head">
+      <div>
+        <h1 class="app-title">${escHtml(title)}</h1>
+        <p class="app-sub">Collect golden stars, dodge roaming hazards, and climb levels.</p>
+      </div>
+      <span class="quest-hud">Score: <strong id="quest-score">0</strong> · Lv <strong id="quest-level">1</strong> · ♥ <strong id="quest-lives">3</strong></span>
+    </header>
+
+    <div class="status-bar" id="quest-status" role="status" aria-live="polite">Press Start or use arrows / WASD / touch pad to move.</div>
+
+    <div class="canvas-wrap">
+      <canvas id="quest-canvas" width="320" height="240" aria-label="Interactive arcade quest board"></canvas>
+    </div>
+
+    <div class="actions-row">
+      <button type="button" id="btn-quest-toggle" class="btn btn-primary">Start</button>
+      <button type="button" id="btn-quest-restart" class="btn">Restart</button>
+    </div>
+
+    <div class="qpad" role="group" aria-label="Movement controls">
+      <span></span>
+      <button type="button" class="btn qpad-btn" data-qdir="up" aria-label="Move up">▲</button>
+      <span></span>
+      <button type="button" class="btn qpad-btn" data-qdir="left" aria-label="Move left">◀</button>
+      <button type="button" class="btn qpad-btn" data-qdir="down" aria-label="Move down">▼</button>
+      <button type="button" class="btn qpad-btn" data-qdir="right" aria-label="Move right">▶</button>
+    </div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>`;
+
+  const stylesCss = `${buildThemeCss(theme)}
+body { padding: 8px 10px; }
+.quest-shell { padding: 12px 14px; border-radius: 16px; }
+.app-head { margin-bottom: 6px; }
+.app-title { font-size: 1.15rem; }
+.app-sub { font-size: 0.78rem; }
+.quest-hud {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.quest-hud strong { color: var(--ink); }
+.status-bar { padding: 6px 10px; font-size: 0.84rem; margin-bottom: 8px; }
+.canvas-wrap { display: flex; justify-content: center; }
+#quest-canvas {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--subtle);
+  display: block;
+}
+.actions-row { margin-top: 8px; }
+.qpad {
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.qpad-btn { padding: 0; min-width: 48px; min-height: 44px; font-size: 1rem; }
+`;
+
+  const appJs = `const COLS = 16;
+const ROWS = 12;
+
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function checkHit(a, b) {
+  return Boolean(a && b && a.x === b.x && a.y === b.y);
+}
+
+function spawnStar(player, hazards, rng = Math.random) {
+  const blocked = new Set([player.x + ',' + player.y]);
+  for (let i = 0; i < hazards.length; i++) {
+    blocked.add(hazards[i].x + ',' + hazards[i].y);
+  }
+  const free = [];
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (!blocked.has(x + ',' + y)) free.push({ x, y });
+    }
+  }
+  if (free.length === 0) return { x: 1, y: 1 };
+  return free[Math.floor(rng() * free.length)];
+}
+
+function createQuestState(rng = Math.random) {
+  const player = { x: 2, y: 6 };
+  const hazards = [
+    { x: 10, y: 3, dx: 0, dy: 1 },
+    { x: 6, y: 9, dx: 1, dy: 0 },
+  ];
+  return {
+    cols: COLS,
+    rows: ROWS,
+    player,
+    hazards,
+    star: spawnStar(player, hazards, rng),
+    score: 0,
+    starsCollected: 0,
+    level: 1,
+    lives: 3,
+    over: false,
+  };
+}
+
+function movePlayer(state, dir) {
+  if (!state || state.over) return state;
+  const delta = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
+  if (!delta) return state;
+  const nx = clamp(state.player.x + delta[0], 0, (state.cols || COLS) - 1);
+  const ny = clamp(state.player.y + delta[1], 0, (state.rows || ROWS) - 1);
+  return { ...state, player: { x: nx, y: ny } };
+}
+
+function stepQuest(state, dir = null, rng = Math.random) {
+  if (!state || state.over) return state;
+  let next = dir ? movePlayer(state, dir) : { ...state, player: { ...state.player } };
+  const cols = next.cols || COLS;
+  const rows = next.rows || ROWS;
+
+  const movedHazards = next.hazards.map((h) => {
+    let nx = h.x + h.dx;
+    let ny = h.y + h.dy;
+    let dx = h.dx;
+    let dy = h.dy;
+    if (nx < 0 || nx >= cols) {
+      dx = -dx;
+      nx = clamp(h.x + dx, 0, cols - 1);
+    }
+    if (ny < 0 || ny >= rows) {
+      dy = -dy;
+      ny = clamp(h.y + dy, 0, rows - 1);
+    }
+    return { x: nx, y: ny, dx, dy };
+  });
+
+  let score = next.score;
+  let starsCollected = next.starsCollected;
+  let level = next.level;
+  let star = next.star;
+  let lives = next.lives;
+  let player = next.player;
+
+  if (checkHit(player, star)) {
+    score += 10;
+    starsCollected += 1;
+    level = 1 + Math.floor(starsCollected / 5);
+    star = spawnStar(player, movedHazards, rng);
+  }
+
+  let hitHazard = false;
+  for (let i = 0; i < movedHazards.length; i++) {
+    if (checkHit(player, movedHazards[i])) {
+      hitHazard = true;
+      break;
+    }
+  }
+  if (hitHazard) {
+    lives = Math.max(0, lives - 1);
+    if (lives > 0) player = { x: 1, y: 1 };
+  }
+
+  return {
+    ...next,
+    player,
+    hazards: movedHazards,
+    star,
+    score,
+    starsCollected,
+    level,
+    lives,
+    over: lives <= 0,
+  };
+}
+
+if (typeof document !== 'undefined') {
+  const canvas = document.getElementById('quest-canvas');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('quest-score');
+  const levelEl = document.getElementById('quest-level');
+  const livesEl = document.getElementById('quest-lives');
+  const statusEl = document.getElementById('quest-status');
+  const toggleBtn = document.getElementById('btn-quest-toggle');
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+  let state = createQuestState();
+  let running = false;
+  let queuedDir = null;
+  let loopId = null;
+
+  const stop = () => {
+    running = false;
+    if (loopId !== null) clearInterval(loopId);
+    loopId = null;
+  };
+
+  const draw = () => {
+    const cw = canvas.width / COLS;
+    const ch = canvas.height / ROWS;
+    ctx.fillStyle = isDark ? '#1B2635' : '#F7F4ED';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Draw star
+    if (state.star) {
+      ctx.fillStyle = isDark ? '#F4B956' : '#C98A1C';
+      ctx.beginPath();
+      ctx.arc((state.star.x + 0.5) * cw, (state.star.y + 0.5) * ch, Math.min(cw, ch) * 0.36, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Draw hazards
+    ctx.fillStyle = isDark ? '#E86161' : '#A62B2B';
+    for (let i = 0; i < state.hazards.length; i++) {
+      const h = state.hazards[i];
+      ctx.fillRect(h.x * cw + 3, h.y * ch + 3, cw - 6, ch - 6);
+    }
+
+    // Draw player
+    ctx.fillStyle = isDark ? '#4FD1A5' : '#1E6B4E';
+    ctx.beginPath();
+    ctx.arc((state.player.x + 0.5) * cw, (state.player.y + 0.5) * ch, Math.min(cw, ch) * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    scoreEl.textContent = String(state.score);
+    levelEl.textContent = String(state.level);
+    livesEl.textContent = String(state.lives);
+    toggleBtn.textContent = running ? 'Pause' : 'Start';
+    if (state.over) {
+      statusEl.textContent = 'Quest over! Final score: ' + state.score + ' (Level ' + state.level + '). Tap Restart.';
+    } else if (running) {
+      statusEl.textContent = 'Grab golden stars (+10) and avoid red blocks!';
+    } else {
+      statusEl.textContent = 'Paused — tap Start or press an arrow key.';
+    }
+  };
+
+  const start = () => {
+    if (state.over) state = createQuestState();
+    if (running) return;
+    running = true;
+    loopId = setInterval(() => {
+      state = stepQuest(state, queuedDir);
+      queuedDir = null;
+      if (state.over) stop();
+      draw();
+    }, 180);
+    draw();
+  };
+
+  const nudge = (d) => {
+    queuedDir = d;
+    if (!running && !state.over) start();
+  };
+
+  toggleBtn.addEventListener('click', () => (running ? (stop(), draw()) : start()));
+  document.getElementById('btn-quest-restart').addEventListener('click', () => {
+    stop();
+    queuedDir = null;
+    state = createQuestState();
+    start();
+  });
+
+  document.querySelectorAll('[data-qdir]').forEach((btn) => {
+    btn.addEventListener('click', () => nudge(btn.getAttribute('data-qdir')));
+  });
+
+  window.addEventListener('keydown', (ev) => {
+    const map = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+    if (map[ev.code]) {
+      ev.preventDefault();
+      nudge(map[ev.code]);
+    }
+  });
+
+  draw();
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { createQuestState, movePlayer, stepQuest, checkHit };
+}`;
+
+  const testsJs = `const { createQuestState, movePlayer, stepQuest, checkHit } = require('app.js');
+
+test('createQuestState initializes board, player, star, hazards, and 3 lives', () => {
+  const s = createQuestState(() => 0.3);
+  assertEqual(s.lives, 3);
+  assertEqual(s.score, 0);
+  assertEqual(s.level, 1);
+  assertEqual(s.over, false);
+  assert(s.hazards.length >= 2, 'Expected patrolling hazards');
+});
+
+test('movePlayer moves inside grid bounds and clamps edges', () => {
+  const s = { ...createQuestState(() => 0.1), player: { x: 0, y: 0 } };
+  const clamped = movePlayer(s, 'left');
+  assertDeepEqual(clamped.player, { x: 0, y: 0 });
+  const moved = movePlayer(s, 'right');
+  assertDeepEqual(moved.player, { x: 1, y: 0 });
+});
+
+test('stepQuest awards 10 points and advances level every 5 stars', () => {
+  const s = {
+    cols: 16,
+    rows: 12,
+    player: { x: 4, y: 4 },
+    hazards: [{ x: 12, y: 10, dx: 1, dy: 0 }],
+    star: { x: 5, y: 4 },
+    score: 40,
+    starsCollected: 4,
+    level: 1,
+    lives: 3,
+    over: false,
+  };
+  const next = stepQuest(s, 'right', () => 0.2);
+  assertEqual(next.score, 50);
+  assertEqual(next.starsCollected, 5);
+  assertEqual(next.level, 2);
+});
+
+test('stepQuest decrements lives on hazard collision and ends game at 0 lives', () => {
+  const s = {
+    cols: 16,
+    rows: 12,
+    player: { x: 5, y: 5 },
+    hazards: [{ x: 6, y: 5, dx: 0, dy: 0 }],
+    star: { x: 1, y: 1 },
+    score: 10,
+    starsCollected: 1,
+    level: 1,
+    lives: 1,
+    over: false,
+  };
+  const next = stepQuest(s, 'right', () => 0.5);
+  assertEqual(next.lives, 0);
+  assertEqual(next.over, true);
+});
+
+test('checkHit accurately detects overlapping coordinates', () => {
+  assertEqual(checkHit({ x: 3, y: 4 }, { x: 3, y: 4 }), true);
+  assertEqual(checkHit({ x: 3, y: 4 }, { x: 3, y: 5 }), false);
+});`;
+
+  return {
+    projectName: title,
+    appTitle: title,
+    height: 550,
+    files: { 'index.html': indexHtml, 'styles.css': stylesCss, 'app.js': appJs, 'tests.js': testsJs },
+    summary: `Your playable ${title} mini-game is ready below — grab golden stars, dodge red hazards, and level up with keys or touch controls.`,
   };
 }
 
@@ -2826,6 +5355,12 @@ export function compileSkillWorkspace({ templateId, prompt = '', options = {}, e
       return buildSnakeTemplate(mergedOptions);
     case 'todo-checklist':
       return buildTodoChecklistTemplate(mergedOptions);
+    case 'finance-audit':
+      return buildFinanceAuditTemplate(mergedOptions);
+    case 'shopping-advisor':
+      return buildShoppingAdvisorTemplate(mergedOptions);
+    case 'arcade-quest':
+      return buildArcadeQuestTemplate(mergedOptions);
     default:
       return buildCustomWidgetTemplate(mergedOptions);
   }
@@ -3193,14 +5728,10 @@ export async function executeSkillPipeline({
     height,
   };
 
-  const verb = match.isIteration ? 'Updated' : 'Built';
-  const testLine =
-    totalTests > 0
-      ? `Verified **${passedTests}/${totalTests} unit tests** in the isolated Web Worker sandbox (${sandboxResult?.elapsedMs ?? 0} ms).`
-      : 'Verified workspace contracts.';
-  const text =
-    (synthesizedByCloud && allGreen && cloudReplyText.trim()) ||
-    `${verb} **${title}** right here in chat — ready to use below.\n\n- **Skill:** \`${match.skillId}\` + \`code-verify-and-repair\`\n- **Verification:** ${testLine}\n- **Workspace:** \`index.html\`, \`styles.css\`, \`app.js\`, \`tests.js\` (open Code Studio anytime to inspect or undo).`;
+  const naturalReply = match.isIteration
+    ? `Updated **${title}** — ready to use right below.`
+    : compiledMeta.summary || `Your **${title}** is ready to use right below.`;
+  const text = (synthesizedByCloud && allGreen && cloudReplyText.trim()) || naturalReply;
 
   return {
     text,

@@ -183,6 +183,8 @@ export class LocalChatStore {
         openrouter: '',
         groq: '',
         cerebras: '',
+        github: '',
+        mistral: '',
         openai: '',
         anthropic: '',
         gemini: '',

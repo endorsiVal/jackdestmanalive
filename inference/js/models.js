@@ -1,16 +1,17 @@
 /**
- * Freedom AI — Complete 28-Model Open-Source, Free-Cloud & Closed-Source Frontier Catalog.
+ * Freedom AI — Complete 36-Model Open-Source, Free-Cloud & Closed-Source Frontier Catalog.
  *
  * Categories (4):
  * - local (6): 100% free on-device WebGPU / WASM SIMD models ($0.00, private offline)
- * - free-cloud (2): $0.00 cloud endpoints via OpenRouter Free tier
+ * - free-cloud (10): $0.00 frontier open-source / open-weight cloud pool with multi-provider anti-429 failover
  * - closed (10): Closed-source frontier models at raw provider rates (0% markup)
  * - open-cloud (10): Global open-weight frontier models at raw provider rates (0% markup)
  *
  * Pricing Policy: 0% Margin Initially — every paid cloud model is billed at raw provider
  * token rates (`inRatePerM` / `outRatePerM` in microdollars per 1M tokens) via
- * OpenRouter, Hugging Face Inference Providers, direct provider keys, or a custom
- * OpenAI-compatible endpoint. `blendedPerM` uses a 25% input / 75% output mix.
+ * OpenRouter, Groq, Cerebras, GitHub Models, Mistral, Hugging Face Inference Providers,
+ * direct provider keys, or a custom OpenAI-compatible endpoint. `blendedPerM` uses a
+ * 25% input / 75% output mix.
  */
 
 export const PIP_DEFAULT_SYSTEM =
@@ -64,7 +65,7 @@ export const SUBSCRIPTION_BRIDGES = [
     defaultModelId: 'google/gemma-4-31b-it:free',
     requiresApiKey: false,
     officialUrl: 'https://openrouter.ai',
-    description: '1-click OAuth PKCE (no card required) unlocking free cloud + all 28 curated models at raw cost.',
+    description: '1-click OAuth PKCE (no card required) unlocking all 10 free-cloud models + all 36 curated models at raw cost.',
   },
   {
     id: 'groq-free',
@@ -76,7 +77,7 @@ export const SUBSCRIPTION_BRIDGES = [
     defaultModelId: 'llama-3.3-70b-versatile',
     requiresApiKey: true,
     officialUrl: 'https://console.groq.com/keys',
-    description: 'Free ultra-fast LPU key (300+ tok/s, no card required) for Llama 4 Maverick, Llama 3.3 70B, Kimi K2 & DeepSeek R1.',
+    description: 'Free ultra-fast LPU key (300+ tok/s, no card required) for Llama 4 Maverick, GPT-OSS 120B, Llama 3.3 70B & Kimi K2.',
   },
   {
     id: 'cerebras-free',
@@ -88,7 +89,31 @@ export const SUBSCRIPTION_BRIDGES = [
     defaultModelId: 'qwen-3-235b-a22b',
     requiresApiKey: true,
     officialUrl: 'https://cloud.cerebras.ai/',
-    description: 'Free wafer-scale inference key (1,000+ tok/s, no card required) for Qwen3 235B A22B & Llama 3.3 70B.',
+    description: 'Free wafer-scale inference key (1,000+ tok/s, no card required) for Qwen3 Coder 480B, Qwen3 235B, GPT-OSS 120B & Llama.',
+  },
+  {
+    id: 'github-models-free',
+    label: 'GitHub Models (Free w/ GitHub)',
+    shortLabel: 'GitHub Models',
+    kind: 'free-tier-key',
+    providerKey: 'github',
+    baseUrl: 'https://models.github.ai/inference',
+    defaultModelId: 'deepseek/DeepSeek-R1',
+    requiresApiKey: true,
+    officialUrl: 'https://github.com/settings/tokens?type=beta',
+    description: 'Free GitHub personal token (models:read) unlocking DeepSeek R1, DeepSeek V3, Llama 4 Maverick & Mistral Small 3.1.',
+  },
+  {
+    id: 'mistral-free',
+    label: 'Mistral Free Experiment',
+    shortLabel: 'Mistral Free',
+    kind: 'free-tier-key',
+    providerKey: 'mistral',
+    baseUrl: 'https://api.mistral.ai/v1',
+    defaultModelId: 'mistral-small-latest',
+    requiresApiKey: true,
+    officialUrl: 'https://console.mistral.ai/api-keys',
+    description: 'Free Mistral Experiment API key (no card required) for Mistral Small 3.1 multimodal open-source inference.',
   },
   {
     id: 'local-ollama',
@@ -305,7 +330,7 @@ export const MODEL_CATALOG = [
   },
 
   // ============================================================================
-  // 2. FREE CLOUD MODELS (2 · $0.00 via OpenRouter Free Tier)
+  // 2. FREE CLOUD OPEN-SOURCE MODELS (10 · $0.00 Multi-Provider Anti-429 Pool)
   // ============================================================================
   {
     id: 'cloud-openrouter-free',
@@ -339,6 +364,7 @@ export const MODEL_CATALOG = [
     license: 'Open Weights',
     provider: 'openrouter',
     openrouterId: 'google/gemma-4-31b-it:free',
+    hfModelId: 'google/gemma-4-31b-it',
     directProvider: null,
     directModelId: null,
     family: 'Google · Open Free',
@@ -353,6 +379,228 @@ export const MODEL_CATALOG = [
     tagline: 'Google’s capable free online AI—handles both text and photos',
     supportsVision: true,
     supportsThinking: false,
+    defaultSystem: PIP_DEFAULT_SYSTEM,
+  },
+  {
+    id: 'cloud-deepseek-r1-free',
+    name: 'DeepSeek R1 Free',
+    tier: 'cloud',
+    category: 'free-cloud',
+    license: 'MIT Open Source',
+    provider: 'openrouter',
+    openrouterId: 'deepseek/deepseek-r1:free',
+    githubModelId: 'deepseek/DeepSeek-R1',
+    hfModelId: 'deepseek-ai/DeepSeek-R1',
+    directProvider: null,
+    directModelId: null,
+    family: 'DeepSeek · 671B MoE Free',
+    params: '671B R1',
+    region: 'Global Open',
+    contextWindow: '164K',
+    costLabel: 'Free · Multi-Provider',
+    inRatePerM: 0,
+    outRatePerM: 0,
+    blendedPerM: 0,
+    qualityScore: 9.1,
+    codingScore: 92,
+    tagline: 'MIT open-source step-by-step reasoner free across GitHub, HF & OpenRouter',
+    supportsVision: false,
+    supportsThinking: true,
+    defaultSystem: PIP_DEFAULT_SYSTEM,
+  },
+  {
+    id: 'cloud-deepseek-v3-free',
+    name: 'DeepSeek V3 Free',
+    tier: 'cloud',
+    category: 'free-cloud',
+    license: 'MIT Open Source',
+    provider: 'openrouter',
+    openrouterId: 'deepseek/deepseek-chat-v3-0324:free',
+    githubModelId: 'deepseek/DeepSeek-V3-0324',
+    hfModelId: 'deepseek-ai/DeepSeek-V3',
+    directProvider: null,
+    directModelId: null,
+    family: 'DeepSeek · 671B MoE Free',
+    params: '671B V3',
+    region: 'Global Open',
+    contextWindow: '128K',
+    costLabel: 'Free · Multi-Provider',
+    inRatePerM: 0,
+    outRatePerM: 0,
+    blendedPerM: 0,
+    qualityScore: 8.7,
+    codingScore: 89,
+    tagline: 'Fast 671B MIT open-source writer and coder routed free across 3 cloud pools',
+    supportsVision: false,
+    supportsThinking: false,
+    defaultSystem: PIP_DEFAULT_SYSTEM,
+  },
+  {
+    id: 'cloud-qwen3-235b-free',
+    name: 'Qwen3 235B Free',
+    tier: 'cloud',
+    category: 'free-cloud',
+    license: 'Apache 2.0 Open',
+    provider: 'openrouter',
+    cerebrasModelId: 'qwen-3-235b-a22b',
+    openrouterId: 'qwen/qwen3-235b-a22b:free',
+    hfModelId: 'Qwen/Qwen3-235B-A22B',
+    directProvider: null,
+    directModelId: null,
+    family: 'Qwen · 235B MoE Free',
+    params: '235B MoE',
+    region: 'Global Open',
+    contextWindow: '128K',
+    costLabel: 'Free · Multi-Provider',
+    inRatePerM: 0,
+    outRatePerM: 0,
+    blendedPerM: 0,
+    qualityScore: 8.9,
+    codingScore: 90,
+    tagline: 'Apache 2.0 reasoning flagship at 1,000+ tok/s free on Cerebras, HF & OpenRouter',
+    supportsVision: false,
+    supportsThinking: true,
+    defaultSystem: PIP_DEFAULT_SYSTEM,
+  },
+  {
+    id: 'cloud-qwen3-coder-free',
+    name: 'Qwen3 Coder 480B Free',
+    tier: 'cloud',
+    category: 'free-cloud',
+    license: 'Apache 2.0 Open',
+    provider: 'openrouter',
+    openrouterId: 'qwen/qwen3-coder:free',
+    cerebrasModelId: 'qwen-3-coder-480b',
+    hfModelId: 'Qwen/Qwen3-Coder-480B-A35B-Instruct',
+    directProvider: null,
+    directModelId: null,
+    family: 'Qwen · 480B Agentic Coder',
+    params: '480B MoE',
+    region: 'Global Open',
+    contextWindow: '256K',
+    costLabel: 'Free · Multi-Provider',
+    inRatePerM: 0,
+    outRatePerM: 0,
+    blendedPerM: 0,
+    qualityScore: 9.2,
+    codingScore: 95,
+    tagline: 'Frontier Apache 2.0 agentic coding specialist free on Cerebras, HF & OpenRouter',
+    supportsVision: false,
+    supportsThinking: true,
+    defaultSystem: PIP_DEFAULT_SYSTEM,
+  },
+  {
+    id: 'cloud-llama-4-maverick-free',
+    name: 'Llama 4 Maverick Free',
+    tier: 'cloud',
+    category: 'free-cloud',
+    license: 'Open Weights',
+    provider: 'openrouter',
+    groqModelId: 'meta-llama/llama-4-maverick-17b-128e-instruct',
+    cerebrasModelId: 'llama-4-scout-17b-16e-instruct',
+    githubModelId: 'meta/Llama-4-Maverick-17B-128E-Instruct-FP8',
+    openrouterId: 'meta-llama/llama-4-maverick:free',
+    hfModelId: 'meta-llama/Llama-4-Maverick-17B-128E-Instruct',
+    directProvider: null,
+    directModelId: null,
+    family: 'Meta · 400B MoE Free',
+    params: '400B MoE',
+    region: 'USA',
+    contextWindow: '1M',
+    costLabel: 'Free · 5-Provider Shield',
+    inRatePerM: 0,
+    outRatePerM: 0,
+    blendedPerM: 0,
+    qualityScore: 8.6,
+    codingScore: 87,
+    tagline: 'Meta’s multimodal open-weight flagship with 5-provider anti-429 failover',
+    supportsVision: true,
+    supportsThinking: false,
+    defaultSystem: PIP_DEFAULT_SYSTEM,
+  },
+  {
+    id: 'cloud-llama-3.3-70b-free',
+    name: 'Llama 3.3 70B Free',
+    tier: 'cloud',
+    category: 'free-cloud',
+    license: 'Open Weights',
+    provider: 'openrouter',
+    groqModelId: 'llama-3.3-70b-versatile',
+    cerebrasModelId: 'llama-3.3-70b',
+    githubModelId: 'meta/Llama-3.3-70B-Instruct',
+    openrouterId: 'meta-llama/llama-3.3-70b-instruct:free',
+    hfModelId: 'meta-llama/Llama-3.3-70B-Instruct',
+    directProvider: null,
+    directModelId: null,
+    family: 'Meta · 70B Dense Free',
+    params: '70B',
+    region: 'USA',
+    contextWindow: '131K',
+    costLabel: 'Free · 5-Provider Shield',
+    inRatePerM: 0,
+    outRatePerM: 0,
+    blendedPerM: 0,
+    qualityScore: 8.0,
+    codingScore: 82,
+    tagline: 'Ultra-fast everyday U.S. open-weight workhorse backed by 5 free cloud providers',
+    supportsVision: false,
+    supportsThinking: false,
+    defaultSystem: PIP_DEFAULT_SYSTEM,
+  },
+  {
+    id: 'cloud-mistral-small-free',
+    name: 'Mistral Small 3.1 Free',
+    tier: 'cloud',
+    category: 'free-cloud',
+    license: 'Apache 2.0 Open',
+    provider: 'openrouter',
+    mistralModelId: 'mistral-small-latest',
+    githubModelId: 'mistral-ai/mistral-small-2503',
+    openrouterId: 'mistralai/mistral-small-3.1-24b-instruct:free',
+    hfModelId: 'mistralai/Mistral-Small-3.1-24B-Instruct-2503',
+    directProvider: null,
+    directModelId: null,
+    family: 'Mistral · 24B Free',
+    params: '24B',
+    region: 'EU',
+    contextWindow: '128K',
+    costLabel: 'Free · Multi-Provider',
+    inRatePerM: 0,
+    outRatePerM: 0,
+    blendedPerM: 0,
+    qualityScore: 8.1,
+    codingScore: 83,
+    tagline: 'Apache 2.0 European multimodal AI free via Mistral, GitHub, HF & OpenRouter',
+    supportsVision: true,
+    supportsThinking: false,
+    defaultSystem: PIP_DEFAULT_SYSTEM,
+  },
+  {
+    id: 'cloud-gpt-oss-120b-free',
+    name: 'GPT-OSS 120B Free',
+    tier: 'cloud',
+    category: 'free-cloud',
+    license: 'Apache 2.0 Open',
+    provider: 'openrouter',
+    groqModelId: 'openai/gpt-oss-120b',
+    cerebrasModelId: 'gpt-oss-120b',
+    openrouterId: 'openai/gpt-oss-120b:free',
+    hfModelId: 'openai/gpt-oss-120b',
+    directProvider: null,
+    directModelId: null,
+    family: 'OpenAI · 120B Open Free',
+    params: '120B MoE',
+    region: 'USA',
+    contextWindow: '128K',
+    costLabel: 'Free · Multi-Provider',
+    inRatePerM: 0,
+    outRatePerM: 0,
+    blendedPerM: 0,
+    qualityScore: 8.8,
+    codingScore: 91,
+    tagline: 'OpenAI’s Apache 2.0 open-weight reasoning model free on Groq, Cerebras, HF & OpenRouter',
+    supportsVision: false,
+    supportsThinking: true,
     defaultSystem: PIP_DEFAULT_SYSTEM,
   },
 
@@ -887,16 +1135,22 @@ function hasValidCustomBaseUrl(apiKeys = {}, customProvider = null) {
 function hasUsableCloudCreds(model, apiKeys = {}, customProvider = null) {
   if (!model || model.tier !== 'cloud') return false;
   const hasCustom = hasValidCustomBaseUrl(apiKeys, customProvider);
-  const groqKey = typeof apiKeys?.groq === 'string' ? apiKeys.groq.trim() : '';
   const cerebrasKey = typeof apiKeys?.cerebras === 'string' ? apiKeys.cerebras.trim() : '';
+  const groqKey = typeof apiKeys?.groq === 'string' ? apiKeys.groq.trim() : '';
+  const githubKey = typeof apiKeys?.github === 'string' ? apiKeys.github.trim() : '';
+  const mistralKey = typeof apiKeys?.mistral === 'string' ? apiKeys.mistral.trim() : '';
   const hfKey = typeof apiKeys?.huggingface === 'string' ? apiKeys.huggingface.trim() : '';
   const orKey = typeof apiKeys?.openrouter === 'string' ? apiKeys.openrouter.trim() : '';
   if (model.provider === 'custom' && hasCustom) return true;
-  if (model.provider === 'groq' && groqKey) return true;
   if (model.provider === 'cerebras' && cerebrasKey) return true;
+  if (model.provider === 'groq' && groqKey) return true;
+  if (model.provider === 'github' && githubKey) return true;
+  if (model.provider === 'mistral' && mistralKey) return true;
   if (model.provider === 'huggingface' && hfKey && (model.hfModelId || model.openrouterId)) return true;
-  if (groqKey && model.groqModelId) return true;
   if (cerebrasKey && model.cerebrasModelId) return true;
+  if (groqKey && model.groqModelId) return true;
+  if (githubKey && model.githubModelId) return true;
+  if (mistralKey && model.mistralModelId) return true;
   if (model.directProvider && String(apiKeys?.[model.directProvider] || '').trim()) return true;
   if (orKey && model.openrouterId) return true;
   if (hfKey && model.hfModelId) return true;
@@ -1213,16 +1467,22 @@ export function selectBestFreeOrCheapest({
   const excluded = new Set(Array.isArray(excludeIds) ? excludeIds : []);
   const isCoding = taskType === 'coding' || taskType === 'agent';
 
-  const groqKey = typeof apiKeys?.groq === 'string' ? apiKeys.groq.trim() : '';
   const cerebrasKey = typeof apiKeys?.cerebras === 'string' ? apiKeys.cerebras.trim() : '';
+  const groqKey = typeof apiKeys?.groq === 'string' ? apiKeys.groq.trim() : '';
+  const githubKey = typeof apiKeys?.github === 'string' ? apiKeys.github.trim() : '';
+  const mistralKey = typeof apiKeys?.mistral === 'string' ? apiKeys.mistral.trim() : '';
   const geminiKey = typeof apiKeys?.gemini === 'string' ? apiKeys.gemini.trim() : '';
+  const hfKey = typeof apiKeys?.huggingface === 'string' ? apiKeys.huggingface.trim() : '';
   const orKey = typeof apiKeys?.openrouter === 'string' ? apiKeys.openrouter.trim() : '';
 
   // Tier 1: Best Free Cloud ($0.00) across ALL configured zero-cost providers in speed/quality order:
-  //   1. Groq (300+ tok/s free tier)
-  //   2. Cerebras (1,000+ tok/s free tier)
-  //   3. Google AI Studio (Gemini 2.5 Flash free tier)
-  //   4. OpenRouter Free (Gemma 4 Free -> Live Synced Free Models -> OpenRouter Free Auto-Router)
+  //   1. Cerebras (1,000+ tok/s free tier)
+  //   2. Groq (300+ tok/s free tier)
+  //   3. GitHub Models (free with GitHub account)
+  //   4. Mistral Free Experiment (free tier, no card)
+  //   5. Google AI Studio (Gemini 2.5 Flash free tier)
+  //   6. Hugging Face Inference Providers (free token across open-weight pool)
+  //   7. OpenRouter Free (all 10 curated free-cloud models -> live synced -> auto-router)
   const tier1Entries = [];
   const tier1Seen = new Set();
   const pushTier1 = (m, provider) => {
@@ -1231,21 +1491,26 @@ export function selectBestFreeOrCheapest({
     tier1Entries.push({ model: m, provider });
   };
 
-  if (groqKey) {
-    const groqPreferred = isCoding
-      ? ['cloud-kimi-k2', 'cloud-llama-4-maverick', 'cloud-deepseek-r1', 'cloud-llama-3.3-70b']
-      : ['cloud-llama-4-maverick', 'cloud-llama-3.3-70b', 'cloud-kimi-k2', 'cloud-deepseek-r1'];
-    for (const id of groqPreferred) {
-      const m = byId.get(id);
-      if (m && m.groqModelId) pushTier1(m, 'groq');
-    }
-    for (const m of list) {
-      if (m.groqModelId) pushTier1(m, 'groq');
-    }
-  }
-
   if (cerebrasKey) {
-    const cerebrasPreferred = ['cloud-qwen3-235b', 'cloud-llama-3.3-70b'];
+    const cerebrasPreferred = isCoding
+      ? [
+          'cloud-qwen3-coder-free',
+          'cloud-qwen3-235b-free',
+          'cloud-gpt-oss-120b-free',
+          'cloud-llama-4-maverick-free',
+          'cloud-llama-3.3-70b-free',
+          'cloud-qwen3-235b',
+          'cloud-llama-3.3-70b',
+        ]
+      : [
+          'cloud-qwen3-235b-free',
+          'cloud-gpt-oss-120b-free',
+          'cloud-llama-4-maverick-free',
+          'cloud-qwen3-coder-free',
+          'cloud-llama-3.3-70b-free',
+          'cloud-qwen3-235b',
+          'cloud-llama-3.3-70b',
+        ];
     for (const id of cerebrasPreferred) {
       const m = byId.get(id);
       if (m && m.cerebrasModelId) pushTier1(m, 'cerebras');
@@ -1255,14 +1520,137 @@ export function selectBestFreeOrCheapest({
     }
   }
 
+  if (groqKey) {
+    const groqPreferred = isCoding
+      ? [
+          'cloud-gpt-oss-120b-free',
+          'cloud-llama-4-maverick-free',
+          'cloud-llama-3.3-70b-free',
+          'cloud-kimi-k2',
+          'cloud-llama-4-maverick',
+          'cloud-deepseek-r1',
+          'cloud-llama-3.3-70b',
+        ]
+      : [
+          'cloud-llama-4-maverick-free',
+          'cloud-gpt-oss-120b-free',
+          'cloud-llama-3.3-70b-free',
+          'cloud-llama-4-maverick',
+          'cloud-llama-3.3-70b',
+          'cloud-kimi-k2',
+          'cloud-deepseek-r1',
+        ];
+    for (const id of groqPreferred) {
+      const m = byId.get(id);
+      if (m && m.groqModelId) pushTier1(m, 'groq');
+    }
+    for (const m of list) {
+      if (m.groqModelId) pushTier1(m, 'groq');
+    }
+  }
+
+  if (githubKey) {
+    const githubPreferred = isCoding
+      ? [
+          'cloud-deepseek-r1-free',
+          'cloud-deepseek-v3-free',
+          'cloud-llama-4-maverick-free',
+          'cloud-llama-3.3-70b-free',
+          'cloud-mistral-small-free',
+        ]
+      : [
+          'cloud-llama-4-maverick-free',
+          'cloud-deepseek-v3-free',
+          'cloud-deepseek-r1-free',
+          'cloud-llama-3.3-70b-free',
+          'cloud-mistral-small-free',
+        ];
+    for (const id of githubPreferred) {
+      const m = byId.get(id);
+      if (m && m.githubModelId) pushTier1(m, 'github');
+    }
+    for (const m of list) {
+      if (m.githubModelId) pushTier1(m, 'github');
+    }
+  }
+
+  if (mistralKey) {
+    const mistralPreferred = ['cloud-mistral-small-free'];
+    for (const id of mistralPreferred) {
+      const m = byId.get(id);
+      if (m && m.mistralModelId) pushTier1(m, 'mistral');
+    }
+    for (const m of list) {
+      if (m.mistralModelId) pushTier1(m, 'mistral');
+    }
+  }
+
   if (geminiKey) {
     const geminiFlash = byId.get('cloud-gemini-2.5-flash');
     if (geminiFlash) pushTier1(geminiFlash, 'gemini');
   }
 
+  if (hfKey) {
+    const hfPreferred = isCoding
+      ? [
+          'cloud-qwen3-coder-free',
+          'cloud-deepseek-r1-free',
+          'cloud-gpt-oss-120b-free',
+          'cloud-deepseek-v3-free',
+          'cloud-qwen3-235b-free',
+          'cloud-llama-4-maverick-free',
+          'cloud-llama-3.3-70b-free',
+          'cloud-mistral-small-free',
+          'cloud-gemma-4-free',
+        ]
+      : [
+          'cloud-deepseek-v3-free',
+          'cloud-qwen3-235b-free',
+          'cloud-llama-4-maverick-free',
+          'cloud-gpt-oss-120b-free',
+          'cloud-deepseek-r1-free',
+          'cloud-gemma-4-free',
+          'cloud-qwen3-coder-free',
+          'cloud-llama-3.3-70b-free',
+          'cloud-mistral-small-free',
+        ];
+    for (const id of hfPreferred) {
+      const m = byId.get(id);
+      if (m && m.hfModelId) pushTier1(m, 'huggingface');
+    }
+    for (const m of list) {
+      if (m.category === 'free-cloud' && m.hfModelId) pushTier1(m, 'huggingface');
+    }
+  }
+
   if (orKey) {
-    const gemmaFree = byId.get('cloud-gemma-4-free');
-    if (gemmaFree) pushTier1(gemmaFree, 'openrouter');
+    const orFreePreferred = isCoding
+      ? [
+          'cloud-qwen3-coder-free',
+          'cloud-deepseek-r1-free',
+          'cloud-gpt-oss-120b-free',
+          'cloud-deepseek-v3-free',
+          'cloud-qwen3-235b-free',
+          'cloud-llama-4-maverick-free',
+          'cloud-gemma-4-free',
+          'cloud-llama-3.3-70b-free',
+          'cloud-mistral-small-free',
+        ]
+      : [
+          'cloud-gemma-4-free',
+          'cloud-deepseek-r1-free',
+          'cloud-qwen3-235b-free',
+          'cloud-llama-4-maverick-free',
+          'cloud-gpt-oss-120b-free',
+          'cloud-deepseek-v3-free',
+          'cloud-qwen3-coder-free',
+          'cloud-llama-3.3-70b-free',
+          'cloud-mistral-small-free',
+        ];
+    for (const id of orFreePreferred) {
+      const m = byId.get(id);
+      if (m && m.openrouterId) pushTier1(m, 'openrouter');
+    }
 
     const liveSynced = list
       .filter((m) => Boolean(m.isLiveSynced) && m.category === 'free-cloud' && m.openrouterId)
@@ -1388,10 +1776,13 @@ export function selectBestFreeOrCheapest({
       ? [...tier1Models.slice(1), ...tier3, ...tier2]
       : [...tier1Models.slice(1), ...tier2];
     const reasonByProvider = {
-      groq: `Groq Free Tier connected (300+ tok/s · $0.00) — routing to ${primary.name} first before any fallback.`,
-      cerebras: `Cerebras Free Tier connected (1,000+ tok/s · $0.00) — routing to ${primary.name} first before any fallback.`,
+      cerebras: `Cerebras Free Tier connected (1,000+ tok/s · $0.00) — routing to ${primary.name} first with full multi-provider failover.`,
+      groq: `Groq Free Tier connected (300+ tok/s · $0.00) — routing to ${primary.name} first with full multi-provider failover.`,
+      github: `GitHub Models connected ($0.00 w/ GitHub) — routing to ${primary.name} first with full multi-provider failover.`,
+      mistral: `Mistral Free Experiment connected ($0.00) — routing to ${primary.name} first with full multi-provider failover.`,
       gemini: `Google AI Studio Free Tier connected ($0.00) — routing to ${primary.name} first before any fallback.`,
-      openrouter: `OpenRouter connected — routing to $0.00 ${primary.name} first before any fallback.`,
+      huggingface: `Hugging Face Free Token connected ($0.00) — routing to ${primary.name} first with multi-model free failover.`,
+      openrouter: `OpenRouter Free Pool connected ($0.00) — routing to ${primary.name} first across all available free open-source models.`,
     };
     return {
       model: primary,
@@ -1456,20 +1847,20 @@ export const LIFE_PLAYBOOKS = [
     prompt: 'Build an interactive tic tac toe game',
   },
   {
-    id: 'build-budget-app',
-    title: 'Build a monthly budget calculator',
-    savingsTag: 'Interactive tool',
-    description: 'Creates a working household budget app with live math.',
+    id: 'finance-audit-pay',
+    title: 'Audit my finances & pay bills',
+    savingsTag: 'Finance & bills',
+    description: 'Finds wasted subscriptions and builds a safe bill-pay checklist.',
     estSavingsUsd: 1200,
-    prompt: 'Build a monthly household budget calculator',
+    prompt: 'Audit my monthly finances, spot wasted subscriptions, and build a safe bill-pay checklist.',
   },
   {
-    id: 'lower-bills',
-    title: 'Lower a monthly bill',
-    savingsTag: 'Everyday help',
-    description: 'Get a calm phone script to cut internet or phone bills.',
-    estSavingsUsd: 600,
-    prompt: 'Help me lower my monthly internet or phone bill with a calm 4-step phone script.',
+    id: 'shopping-research-buy',
+    title: 'Shop & compare ideas to buy',
+    savingsTag: 'Smart shopping',
+    description: 'Compares top picks under budget with direct store purchase links.',
+    estSavingsUsd: 300,
+    prompt: 'Help me research and compare the best espresso machine under $300 with direct store purchase links.',
   },
 ];
 

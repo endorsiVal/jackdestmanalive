@@ -248,14 +248,23 @@ function normalizeNewlines(str) {
   return typeof str === 'string' ? str.replace(/\r\n?/g, '\n') : '';
 }
 
-function buildStableSystemPrefix(systemPrompt, memoryBlock) {
+function buildStableSystemPrefix(systemPrompt, memoryBlock, workingContext = '') {
   const sys = normalizeNewlines(systemPrompt).trim();
   const mem = normalizeNewlines(memoryBlock).trim();
+  const ctx = normalizeNewlines(workingContext).trim();
+  let prefix = '';
   if (sys && mem) {
-    if (sys.includes(mem)) return sys;
-    return `${sys}\n\n<memory_context>\n${mem}\n</memory_context>`;
+    prefix = sys.includes(mem) ? sys : `${sys}\n\n<memory_context>\n${mem}\n</memory_context>`;
+  } else {
+    prefix = sys || mem;
   }
-  return sys || mem;
+  if (ctx) {
+    if (!prefix) return ctx;
+    if (!prefix.includes('<working_context>') && !prefix.includes(ctx)) {
+      prefix = `${prefix}\n\n${ctx}`;
+    }
+  }
+  return prefix;
 }
 
 function extractMessageText(msg) {
@@ -937,6 +946,8 @@ function buildHierarchicalRollup(olderRecords, activeFileSet, targetTokens) {
  * @param {Array|Map|Record<string,string>|null} [options.activeFiles=null]
  * @param {number} [options.budgetTokens=4096]
  * @param {number} [options.keepRecent=4]
+ * @param {object|boolean|null} [options.turnState=null]
+ * @param {Array<string|object>|null} [options.retrievedMemories=null]
  */
 export function compressConversationContext({
   messages = [],
@@ -945,6 +956,8 @@ export function compressConversationContext({
   activeFiles = null,
   budgetTokens = 4096,
   keepRecent = 4,
+  turnState = null,
+  retrievedMemories = null,
 } = {}) {
   const safeMessages = Array.isArray(messages)
     ? messages.filter((m) => m && typeof m === 'object')
@@ -958,8 +971,20 @@ export function compressConversationContext({
       ? Math.floor(Number(keepRecent))
       : 4;
 
-  // 1. Deterministic stable prefix for KV / prompt-cache reuse
-  const stableSystemPrompt = buildStableSystemPrefix(systemPrompt, memoryBlock);
+  // 1. Deterministic stable prefix for KV / prompt-cache reuse (with optional working_context anchor)
+  let workingContext = '';
+  const hasTurnInput =
+    (turnState !== null && turnState !== undefined && turnState !== false) ||
+    (Array.isArray(retrievedMemories) && retrievedMemories.length > 0);
+  if (hasTurnInput) {
+    const resolvedState =
+      turnState && typeof turnState === 'object' ? turnState : extractTurnState(safeMessages);
+    workingContext = buildTurnContextBrief(
+      resolvedState,
+      Array.isArray(retrievedMemories) ? retrievedMemories : []
+    );
+  }
+  const stableSystemPrompt = buildStableSystemPrefix(systemPrompt, memoryBlock, workingContext);
   const cachePrefixHash = computePrefixFingerprint(stableSystemPrompt);
   const systemTokens = estimateTokens(stableSystemPrompt);
 
@@ -1290,3 +1315,1151 @@ export async function detectLocalInferenceServers({
     return { detected: [], checkedCount };
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* 5. Structured Turn-Based Context State Machine (TurnStateManager)          */
+/* -------------------------------------------------------------------------- */
+
+const MAX_TURN_ENTITIES = 16;
+const MAX_TURN_CONSTRAINTS = 14;
+const MAX_COMPLETED_ACTIONS = 8;
+const MAX_WORKING_CONTEXT_CHARS = 900;
+
+const KNOWN_ENTITY_MAP = Object.freeze([
+  ['capital one', 'Capital One'],
+  ['vanguard', 'Vanguard'],
+  ['chase', 'Chase'],
+  ['bank of america', 'Bank of America'],
+  ['wells fargo', 'Wells Fargo'],
+  ['fidelity', 'Fidelity'],
+  ['schwab', 'Schwab'],
+  ['comcast', 'Comcast'],
+  ['xfinity', 'Xfinity'],
+  ['at&t', 'AT&T'],
+  ['verizon', 'Verizon'],
+  ['spectrum', 'Spectrum'],
+  ['t-mobile', 'T-Mobile'],
+  ['state farm', 'State Farm'],
+  ['geico', 'GEICO'],
+  ['progressive', 'Progressive'],
+  ['irs direct pay', 'IRS Direct Pay'],
+  ['netflix', 'Netflix'],
+  ['spotify', 'Spotify'],
+  ['hulu', 'Hulu'],
+  ['disney+', 'Disney+'],
+  ['youtube premium', 'YouTube Premium'],
+  ['apple tv+', 'Apple TV+'],
+  ['amazon', 'Amazon'],
+  ['target', 'Target'],
+  ['walmart', 'Walmart'],
+  ['best buy', 'Best Buy'],
+  ['costco', 'Costco'],
+  ['google shopping', 'Google Shopping'],
+  ['home depot', 'Home Depot'],
+  ['ikea', 'IKEA'],
+  ['openrouter', 'OpenRouter'],
+  ['groq', 'Groq'],
+  ['cerebras', 'Cerebras'],
+  ['github', 'GitHub'],
+  ['mistral', 'Mistral'],
+  ['hugging face', 'Hugging Face'],
+  ['ollama', 'Ollama'],
+  ['lm studio', 'LM Studio'],
+  ['tic-tac-toe', 'Tic-Tac-Toe'],
+  ['tic tac toe', 'Tic-Tac-Toe'],
+  ['budget calculator', 'Budget Calculator'],
+  ['pomodoro timer', 'Pomodoro Timer'],
+  ['memory match', 'Memory Match'],
+  ['todo checklist', 'Todo Checklist'],
+  ['finance audit', 'Finance Audit'],
+  ['shopping advisor', 'Shopping Advisor'],
+  ['espresso machine', 'espresso machine'],
+  ['coffee maker', 'coffee maker'],
+  ['running shoes', 'running shoes'],
+  ['standing desk', 'standing desk'],
+  ['air fryer', 'air fryer'],
+  ['headphones', 'headphones'],
+  ['laptop', 'laptop'],
+  ['grilling gift', 'grilling gift'],
+]);
+
+const TURN_BUILD_APP_RE =
+  /\b(?:build|create|make|code|develop|implement|generate|write|program|launch|play)\b[\s\S]{0,60}\b(?:tic[\s-]*tac[\s-]*toe|tictactoe|budget\s*(?:calc|calculator|app|tool)|pomodoro|timer|memory\s*(?:match|game)|snake|to[\s-]*do|checklist|game|app|webapp|widget|calculator|dashboard|converter|quiz)\b/i;
+const TURN_CODING_RE =
+  /\b(?:build|create|code|implement|refactor|debug|patch|fix|compile|unit\s*tests?|run\s+tests?|workspace|function|class|module|script|api|sql|regex|html|css|javascript|typescript|python)\b|\.(?:js|ts|tsx|jsx|py|html|css|json|rs|go)\b/i;
+const TURN_FINANCE_RE =
+  /\b(?:audit\s+(?:my\s+)?(?:monthly\s+)?(?:finances?|budget|expenses?|bills?|subscriptions?|spending|cash\s*flow)|pay\s+(?:my\s+)?bills?|bill[\s-]*pay|(?:review|check|cut|cancel|spot|lower)\s+(?:my\s+)?(?:wasted\s+|unused\s+|recurring\s+)?(?:bills?|subscriptions?|expenses?|spending)|monthly\s+(?:surplus|income|bills|finances?)|bank\s+statement|credit\s+card\s+statement)\b/i;
+const TURN_SHOPPING_RE =
+  /\b(?:shop(?:ping)?\s+(?:for|ideas?|cart|list)|(?:buy|purchase)\s+(?:an?|one|it|the|some)?|gift\s+ideas?|(?:research|find|compare|recommend)\s+(?:and\s+compare\s+)?(?:the\s+best\s+)?[\w\s-]{2,40}(?:under\s+\$\d+|to\s+(?:buy|purchase)|store|checkout|links?)|store\s+(?:purchase|checkout)\s+links?)\b/i;
+const TURN_RESEARCH_RE =
+  /\b(?:research|investigate|analyze|summarise|summarize|compare|fact[\s-]*check|citations?|sources?|literature|pros\s+and\s+cons)\b/i;
+
+const TURN_MODIFIER_ONLY_RE =
+  /^\s*(?:actually|also|please|now|instead|make\s+it|switch\s+(?:it\s+)?to|change\s+(?:it|the\s+\w+)\s+to|add\s+|remove\s+|raise\s+(?:my\s+|the\s+)?budget|lower\s+(?:my\s+|the\s+)?budget|keep\s+it|prefer\s+|use\s+|set\s+(?:budget|theme|size|mode))\b/i;
+
+const SLOTTED_PREF_ATTRS = [
+  'stainless steel',
+  'compact',
+  'quiet',
+  'lightweight',
+  'waterproof',
+  'wireless',
+  'portable',
+  'ergonomic',
+  'dishwasher-safe',
+  'organic',
+];
+
+function formatUsdCompact(rawNum) {
+  const n = Number(String(rawNum || '').replace(/,/g, ''));
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2).replace(/\.00$/, '')}`;
+}
+
+const RETAILER_HINT_RE = /\b(?:amazon|target|walmart|best\s*buy|costco|google\s+shopping|store|cart|checkout|cheaper)\b/i;
+
+function classifyWorkflowTurn(text, currentWorkflow = 'general') {
+  if (!text) return null;
+  // Distinguish explicit app builds (e.g. "Build a budget calculator app") from finance workflows
+  if (TURN_BUILD_APP_RE.test(text) && !/\b(?:audit\s+(?:my\s+)?finances?|pay\s+(?:my\s+)?bills?|wasted\s+subscriptions?|bill[\s-]*pay)\b/i.test(text)) {
+    return 'coding';
+  }
+  if (TURN_FINANCE_RE.test(text)) return 'finance';
+  if (TURN_SHOPPING_RE.test(text)) return 'shopping';
+  if (currentWorkflow === 'shopping' && RETAILER_HINT_RE.test(text)) return 'shopping';
+  if (TURN_CODING_RE.test(text)) return 'coding';
+  if (TURN_RESEARCH_RE.test(text)) {
+    // Do not downgrade an active domain workflow to generic research on a modifier turn
+    if (TURN_MODIFIER_ONLY_RE.test(text) && currentWorkflow !== 'general') return currentWorkflow;
+    return 'research';
+  }
+  return null;
+}
+
+function normalizeGoalStatement(text) {
+  const cleaned = normalizeNewlines(text)
+    .replace(/\s+/g, ' ')
+    .replace(/^(?:hi|hello|hey|please|can\s+you|could\s+you|would\s+you|next,?|now,?)\s+/i, '')
+    .trim();
+  return truncateClean(cleaned, 140);
+}
+
+function seedConstraintSlots(existingConstraints) {
+  const slots = new Map();
+  const extras = [];
+  const seenExtras = new Set();
+
+  if (!Array.isArray(existingConstraints)) return { slots, extras, seenExtras };
+
+  for (const raw of existingConstraints) {
+    const c = String(raw || '').trim();
+    if (!c) continue;
+    const low = c.toLowerCase();
+    if (/^budget\s*<=/.test(low)) slots.set('budget', c);
+    else if (/^monthly\s+income\s+\$/.test(low)) slots.set('income', c);
+    else if (/^(?:dark|light|heritage)\s+theme$/.test(low)) slots.set('theme', c);
+    else if (/^\d+x\d+\s+board$/.test(low)) slots.set('board', c);
+    else if (/^(?:2 players|1 player vs ai)$/.test(low)) slots.set('players', c);
+    else if (/^(?:unbeatable ai|casual ai)$/.test(low)) slots.set('difficulty', c);
+    else if (low === 'plain english') slots.set('language', c);
+    else if (low === 'no credit card') slots.set('payment', c);
+    else if (low.startsWith('official portals only')) slots.set('portal_safety', c);
+    else if (low === 'keep personal ids private') slots.set('privacy', c);
+    else if (!seenExtras.has(low)) {
+      seenExtras.add(low);
+      extras.push(c);
+    }
+  }
+  return { slots, extras, seenExtras };
+}
+
+function updateConstraintsFromUserText(text, state) {
+  if (!text) return;
+  const { slots, extras, seenExtras } = state;
+
+  const addExtra = (label) => {
+    const clean = String(label || '').trim();
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (!seenExtras.has(key)) {
+      seenExtras.add(key);
+      extras.push(clean);
+    }
+  };
+  const removeExtra = (label) => {
+    const key = String(label || '').trim().toLowerCase();
+    if (!seenExtras.has(key)) return;
+    seenExtras.delete(key);
+    const idx = extras.findIndex((x) => x.toLowerCase() === key);
+    if (idx >= 0) extras.splice(idx, 1);
+  };
+
+  // 1. Income slot (captured separately so it never overwrites shopping/project budget caps)
+  const incomeRe =
+    /(?:monthly\s+income|take[- ]?home(?:\s+pay)?|i\s+(?:make|earn)|salary(?:\s+is)?)\s*(?:of|is|:|=)?\s*\$\s*(\d[\d,]*(?:\.\d{1,2})?)/gi;
+  let im;
+  while ((im = incomeRe.exec(text)) !== null) {
+    const usd = formatUsdCompact(im[1]);
+    if (usd) slots.set('income', `monthly income ${usd}`);
+  }
+
+  // 2. Budget cap slot (last match in turn wins so "raise budget from $300 to $450" -> $450)
+  const budgetPatterns = [
+    /(?:under|below|max(?:imum)?|up\s+to|at\s+most|budget(?:\s+(?:of|cap|is|limit|<=|under|at|to))?|cap(?:\s+(?:of|at|to))?|(?:raise|increase|bump|lower|reduce|drop|change|set|update|revise)\s+(?:my\s+|the\s+)?(?:budget|cap|limit)(?:\s+(?:cap|from\s+\$[\d,]+(?:\.\d{1,2})?))?\s+to|keep\s+(?:it|total|spending|cost)\s+(?:under|below|at|<=)|<=|less\s+than)\s*\$\s*(\d[\d,]*(?:\.\d{1,2})?)/gi,
+    /\$\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:budget|cap|max(?:imum)?|limit|or\s+less)\b/gi,
+    /(?:budget|cap|limit)(?:\s+(?:of|is|to|at|under))?\s+(\d[\d,]*(?:\.\d{1,2})?)\s*(?:dollars?|usd)\b/gi,
+  ];
+  let latestBudget = null;
+  let latestBudgetIdx = -1;
+  for (const re of budgetPatterns) {
+    re.lastIndex = 0;
+    let bm;
+    while ((bm = re.exec(text)) !== null) {
+      const usd = formatUsdCompact(bm[1]);
+      if (usd && bm.index >= latestBudgetIdx) {
+        latestBudget = usd;
+        latestBudgetIdx = bm.index;
+      }
+    }
+  }
+  if (latestBudget) slots.set('budget', `budget <= ${latestBudget}`);
+
+  // 3. Theme slot (revisions overwrite prior theme cleanly)
+  const themeRe =
+    /\b(dark\s*(?:mode|theme)|switch\s+(?:it\s+)?to\s+dark|make\s+(?:it\s+)?dark|light\s*(?:mode|theme)|switch\s+(?:it\s+)?to\s+light|make\s+(?:it\s+)?light|heritage\s*(?:mode|theme))\b/gi;
+  let tm;
+  while ((tm = themeRe.exec(text)) !== null) {
+    const hit = tm[1].toLowerCase();
+    if (hit.includes('dark')) slots.set('theme', 'dark theme');
+    else if (hit.includes('light')) slots.set('theme', 'light theme');
+    else if (hit.includes('heritage')) slots.set('theme', 'heritage theme');
+  }
+
+  // 4. Board size slot (revisions overwrite prior dimensions cleanly)
+  const boardRe = /\b([3-9]|1[0-2])\s*[x×]\s*([3-9]|1[0-2])(?:\s*(?:board|grid|matrix|mode))?\b/gi;
+  let bdm;
+  while ((bdm = boardRe.exec(text)) !== null) {
+    slots.set('board', `${bdm[1]}x${bdm[2]} board`);
+  }
+
+  // 5. Player mode slot
+  const playerRe =
+    /\b(2[\s-]*players?|two[\s-]*players?|pass[\s-]*and[\s-]*play|1[\s-]*player|single[\s-]*player|vs\.?\s*(?:unbeatable\s+|casual\s+)?ai|against\s+(?:the\s+)?(?:ai|bot|computer))\b/gi;
+  let pm;
+  while ((pm = playerRe.exec(text)) !== null) {
+    const hit = pm[1].toLowerCase();
+    if (/^(?:2|two|pass)/.test(hit)) slots.set('players', '2 players');
+    else slots.set('players', '1 player vs AI');
+  }
+
+  // 6. AI difficulty slot
+  if (/\b(?:unbeatable\s+ai|minimax|hard\s+mode)\b/i.test(text)) slots.set('difficulty', 'unbeatable AI');
+  else if (/\b(?:casual\s+ai|easy\s+mode)\b/i.test(text)) slots.set('difficulty', 'casual AI');
+
+  // 7. Language / tone, payment safety, privacy slots
+  if (/\b(?:plain\s+english|no\s+jargon|simple\s+language|easy\s+to\s+understand|for\s+beginners)\b/i.test(text)) {
+    slots.set('language', 'plain English');
+  }
+  if (/\b(?:no\s+credit\s+card|without\s+(?:a\s+)?credit\s+card|free\s+only|\$0\s+only)\b/i.test(text)) {
+    slots.set('payment', 'no credit card');
+  }
+  if (/\b(?:no\s+bank\s+passwords?|never\s+share\s+passwords?|official\s+(?:sites?|portals?)\s+only|safe\s+bill[\s-]*pay)\b/i.test(text)) {
+    slots.set('portal_safety', 'official portals only');
+  }
+  if (/\b(?:keep\s+(?:personal\s+)?(?:ids?|data|info|details|accounts?)\s+private|privacy[- ]first|mask\s+account|redact\s+(?:pii|personal)|local[- ]only|on[- ]device\s+only)\b/i.test(text)) {
+    slots.set('privacy', 'keep personal IDs private');
+  }
+
+  // 8. Additive / removable feature & product preferences
+  if (/\b(?:remove|without|no)\s+move\s+history\b/i.test(text)) removeExtra('include move history');
+  else if (/\bmove\s+history\b/i.test(text)) addExtra('include move history');
+
+  if (/\b(?:mobile[- ]friendly|responsive|small\s+screen)\b/i.test(text)) addExtra('mobile responsive');
+  if (/\b(?:no\s+external\s+cdns?|sandbox[- ]safe|self[- ]contained)\b/i.test(text)) {
+    addExtra('sandbox-safe self-contained');
+  }
+
+  const low = text.toLowerCase();
+  for (const attr of SLOTTED_PREF_ATTRS) {
+    if (low.includes(attr)) addExtra(`prefer ${attr}`);
+  }
+
+  // Explicit "no <X>" / "avoid <X>" prohibitions (short 1-3 word nouns)
+  const avoidRe = /\b(?:avoid|without|no)\s+(plastic|subscriptions?|ads|tracking|external\s+dependencies|jargon|logins?|sign[- ]?ups?)\b/gi;
+  let am;
+  while ((am = avoidRe.exec(text)) !== null) {
+    const noun = am[1].toLowerCase().replace(/\s+/g, ' ').trim();
+    if (noun === 'jargon') slots.set('language', 'plain English');
+    else addExtra(`no ${noun}`);
+  }
+}
+
+function collectEntitiesFromText(text, entityList, entitySeen) {
+  if (!text) return;
+  const push = (raw) => {
+    const clean = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!clean || clean.length < 2 || clean.length > 48) return;
+    const key = clean.toLowerCase();
+    if (!entitySeen.has(key)) {
+      entitySeen.add(key);
+      entityList.push(clean);
+    }
+  };
+
+  // 1. Workspace file paths
+  for (const f of extractFilePaths(text, null, 8)) push(f);
+
+  // 2. Known merchants, retailers, apps, and product categories
+  const low = text.toLowerCase();
+  for (let i = 0; i < KNOWN_ENTITY_MAP.length; i += 1) {
+    const [needle, canonical] = KNOWN_ENTITY_MAP[i];
+    const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, 'i');
+    if (re.test(low)) push(canonical);
+  }
+
+  // 3. Dynamic shopping item phrases (e.g., "shop for a ceramic pour-over kettle under $80")
+  const itemRe =
+    /\b(?:shop\s+for|compare|buy|purchase|gift\s+ideas?\s+for)\s+(?:an?|the\s+best|some)?\s*([a-z0-9][a-z0-9\s-]{2,34}?)(?=\s+(?:under|below|around|for\s+my|with|to\s+(?:buy|purchase)|and\s+(?:buy|purchase|compare|help)|from|at|in\s+plain|no\s+credit|\$)|[.,?!]|$)/gi;
+  let im;
+  while ((im = itemRe.exec(text)) !== null) {
+    const phrase = im[1].replace(/^(?:the\s+best|best|good|great|new)\s+/i, '').trim();
+    if (phrase.length >= 3 && !/^(?:one|it|them|me|my|something|items?|products?)$/i.test(phrase)) {
+      push(phrase);
+    }
+  }
+
+  // 4. Code symbols and backticked identifiers
+  for (const sym of extractSymbols(text, 6)) push(sym);
+  const tickRe = /`([A-Za-z_][A-Za-z0-9_.-]{2,36})`/g;
+  let tm;
+  while ((tm = tickRe.exec(text)) !== null) {
+    push(tm[1]);
+  }
+}
+
+function collectCompletedActions(msg, text, actionList, actionSeen) {
+  const push = (raw) => {
+    const clean = truncateClean(String(raw || '').replace(/\s+/g, ' ').trim(), 90);
+    if (!clean || clean.length < 4) return;
+    const key = clean.toLowerCase();
+    if (!actionSeen.has(key)) {
+      actionSeen.add(key);
+      actionList.push(clean);
+    }
+  };
+
+  if (msg && typeof msg === 'object') {
+    if (msg.appArtifact && msg.appArtifact.title) {
+      const t = msg.appArtifact;
+      const testBadge = t.totalTests ? ` (${t.passedTests}/${t.totalTests} tests)` : '';
+      push(`Built ${t.title}${testBadge}`);
+    }
+    if (Array.isArray(msg.trace)) {
+      for (const step of msg.trace) {
+        if (step && step.summary && step.ok !== false) {
+          push(step.summary);
+        }
+      }
+    }
+  }
+
+  if (!text) return;
+  const builtRe = /\b((?:Built|Updated|Created|Repaired|Audited)\s+\*\*[^*]{2,50}\*\*)/gi;
+  let m;
+  while ((m = builtRe.exec(text)) !== null) {
+    push(m[1].replace(/\*\*/g, ''));
+  }
+
+  const testRe = /\b((?:Verified\s+\*\*)?\d+\/\d+\s+(?:unit\s+)?tests?(?:\*\*)?(?:\s+passed)?|PASS\s*\(\d+\/\d+[^)]*\))/gi;
+  while ((m = testRe.exec(text)) !== null) {
+    push(m[1].replace(/\*\*/g, ''));
+  }
+
+  const toolResRe = /<tool_result\s+name=["']([a-z0-9_-]+)["']\s+ok=["'](true|false)["'][^>]*>/gi;
+  while ((m = toolResRe.exec(text)) !== null) {
+    push(`${m[1]} (${m[2] === 'true' ? 'ok' : 'failed'})`);
+  }
+}
+
+/**
+ * Deterministically extracts and updates structured turn-based conversation state
+ * across Turn 1 -> Turn N (supporting both full-history and incremental updates).
+ *
+ * @param {Array<object>} [messages=[]]
+ * @param {object|null} [existingState=null]
+ * @returns {{ primaryGoal: string, workflowType: 'coding'|'finance'|'shopping'|'research'|'general', constraints: string[], entities: string[], completedActions: string[], turnCount: number }}
+ */
+export function extractTurnState(messages = [], existingState = null) {
+  const safeMessages = Array.isArray(messages)
+    ? messages.filter((m) => m && typeof m === 'object')
+    : [];
+
+  const userMessagesInInput = safeMessages.filter((m) => String(m.role || '').toLowerCase() === 'user');
+  const firstUserText = userMessagesInInput.length > 0 ? extractMessageText(userMessagesInInput[0]).trim() : '';
+  const firstUserFp = firstUserText ? computePrefixFingerprint(firstUserText) : '';
+
+  const prevMeta = existingState && typeof existingState === 'object' ? existingState._meta || null : null;
+  const isFullHistoryReplay =
+    Boolean(prevMeta && firstUserFp && prevMeta.firstUserFp === firstUserFp && userMessagesInInput.length >= (prevMeta.userCount || 0));
+
+  const seed = !isFullHistoryReplay && existingState && typeof existingState === 'object' ? existingState : null;
+
+  let primaryGoal = typeof seed?.primaryGoal === 'string' ? seed.primaryGoal.trim() : '';
+  let workflowType =
+    seed && ['coding', 'finance', 'shopping', 'research', 'general'].includes(seed.workflowType)
+      ? seed.workflowType
+      : 'general';
+
+  const constraintState = seedConstraintSlots(seed?.constraints);
+  const entityList = [];
+  const entitySeen = new Set();
+  if (Array.isArray(seed?.entities)) {
+    for (const e of seed.entities) {
+      const clean = String(e || '').trim();
+      if (clean && !entitySeen.has(clean.toLowerCase())) {
+        entitySeen.add(clean.toLowerCase());
+        entityList.push(clean);
+      }
+    }
+  }
+
+  const actionList = [];
+  const actionSeen = new Set();
+  if (Array.isArray(seed?.completedActions)) {
+    for (const a of seed.completedActions) {
+      const clean = String(a || '').trim();
+      if (clean && !actionSeen.has(clean.toLowerCase())) {
+        actionSeen.add(clean.toLowerCase());
+        actionList.push(clean);
+      }
+    }
+  }
+
+  let turnCount = seed && Number.isFinite(Number(seed.turnCount)) ? Math.max(0, Math.floor(Number(seed.turnCount))) : 0;
+
+  for (let i = 0; i < safeMessages.length; i += 1) {
+    const msg = safeMessages[i];
+    const role = String(msg.role || '').toLowerCase();
+    const text = extractMessageText(msg).trim();
+
+    if (role === 'user') {
+      turnCount += 1;
+      if (!text) continue;
+
+      const detectedWf = classifyWorkflowTurn(text, workflowType);
+      const isModifier = TURN_MODIFIER_ONLY_RE.test(text);
+      const isExplicitNewTask =
+        !primaryGoal ||
+        (detectedWf !== null && (detectedWf !== workflowType || (!isModifier && text.length >= 20)));
+
+      if (detectedWf) workflowType = detectedWf;
+      if (isExplicitNewTask && !isModifier) {
+        primaryGoal = normalizeGoalStatement(text);
+      } else if (!primaryGoal) {
+        primaryGoal = normalizeGoalStatement(text);
+      }
+
+      updateConstraintsFromUserText(text, constraintState);
+      collectEntitiesFromText(text, entityList, entitySeen);
+    } else if (role === 'assistant' || role === 'tool' || role === 'function') {
+      collectEntitiesFromText(text, entityList, entitySeen);
+      collectCompletedActions(msg, text, actionList, actionSeen);
+    }
+  }
+
+  const orderedSlots = ['budget', 'income', 'theme', 'board', 'players', 'difficulty', 'language', 'payment', 'portal_safety', 'privacy'];
+  const constraints = [];
+  for (const key of orderedSlots) {
+    if (constraintState.slots.has(key)) constraints.push(constraintState.slots.get(key));
+  }
+  for (const extra of constraintState.extras) {
+    if (constraints.length >= MAX_TURN_CONSTRAINTS) break;
+    constraints.push(extra);
+  }
+
+  const state = {
+    primaryGoal,
+    workflowType,
+    constraints: constraints.slice(0, MAX_TURN_CONSTRAINTS),
+    entities: entityList.slice(-MAX_TURN_ENTITIES),
+    completedActions: actionList.slice(-MAX_COMPLETED_ACTIONS),
+    turnCount,
+  };
+
+  Object.defineProperty(state, '_meta', {
+    value: {
+      firstUserFp: isFullHistoryReplay ? firstUserFp : prevMeta?.firstUserFp || firstUserFp,
+      userCount: turnCount,
+    },
+    enumerable: false,
+    configurable: true,
+  });
+
+  return state;
+}
+
+/**
+ * Compiles a deterministic `<working_context>` block (`<= 900` chars) summarizing
+ * Active Goal, Locked Constraints, Known Entities, Completed Steps, and Relevant Personal Memories.
+ *
+ * @param {object|null} turnState
+ * @param {Array<string|object>} [retrievedMemories=[]]
+ * @returns {string}
+ */
+export function buildTurnContextBrief(turnState, retrievedMemories = []) {
+  const st = turnState && typeof turnState === 'object' ? turnState : null;
+  const memTexts = (Array.isArray(retrievedMemories) ? retrievedMemories : [])
+    .map((m) => (typeof m === 'string' ? m : m && typeof m.text === 'string' ? m.text : ''))
+    .map((s) => s.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .slice(0, 4);
+
+  const hasStateSignal = Boolean(
+    st &&
+      (st.primaryGoal ||
+        (Array.isArray(st.constraints) && st.constraints.length > 0) ||
+        (Array.isArray(st.entities) && st.entities.length > 0) ||
+        (Array.isArray(st.completedActions) && st.completedActions.length > 0))
+  );
+
+  if (!hasStateSignal && memTexts.length === 0) return '';
+
+  const wf = st?.workflowType || 'general';
+  const turns = Number.isFinite(Number(st?.turnCount)) ? Math.max(0, Math.floor(Number(st.turnCount))) : 0;
+
+  let goal = st?.primaryGoal ? truncateClean(String(st.primaryGoal).replace(/\s+/g, ' ').trim(), 150) : '';
+  let constraints = Array.isArray(st?.constraints) ? st.constraints.map((c) => String(c).trim()).filter(Boolean) : [];
+  let entities = Array.isArray(st?.entities) ? st.entities.map((e) => String(e).trim()).filter(Boolean).slice(0, 16) : [];
+  let actions = Array.isArray(st?.completedActions) ? st.completedActions.map((a) => String(a).trim()).filter(Boolean).slice(0, 6) : [];
+  let memories = memTexts.map((m) => truncateClean(m, 110));
+
+  const render = () => {
+    const lines = ['<working_context>', `Workflow: ${wf}${turns > 0 ? ` (Turn ${turns})` : ''}`];
+    if (goal) lines.push(`Active Goal: ${goal}`);
+    if (constraints.length > 0) lines.push(`Locked Constraints: ${constraints.join('; ')}`);
+    if (entities.length > 0) lines.push(`Known Entities: ${entities.join(', ')}`);
+    if (actions.length > 0) lines.push(`Completed Steps: ${actions.join(' | ')}`);
+    if (memories.length > 0) lines.push(`Relevant Memories: ${memories.join('; ')}`);
+    lines.push('</working_context>');
+    return lines.join('\n');
+  };
+
+  let out = render();
+  // Progressive trimming preserving highest-priority fields (Locked Constraints & Active Goal) strictly <= 900 chars
+  while (out.length > MAX_WORKING_CONTEXT_CHARS && memories.length > 0) {
+    memories.pop();
+    out = render();
+  }
+  while (out.length > MAX_WORKING_CONTEXT_CHARS && actions.length > 0) {
+    actions.pop();
+    out = render();
+  }
+  while (out.length > MAX_WORKING_CONTEXT_CHARS && entities.length > 3) {
+    entities.pop();
+    out = render();
+  }
+  if (out.length > MAX_WORKING_CONTEXT_CHARS && goal.length > 72) {
+    goal = truncateClean(goal, 72);
+    out = render();
+  }
+  while (out.length > MAX_WORKING_CONTEXT_CHARS && entities.length > 0) {
+    entities.pop();
+    out = render();
+  }
+  while (out.length > MAX_WORKING_CONTEXT_CHARS && constraints.length > 1) {
+    constraints.pop();
+    out = render();
+  }
+  if (out.length > MAX_WORKING_CONTEXT_CHARS) {
+    const open = '<working_context>\n';
+    const close = '\n</working_context>';
+    const innerMax = MAX_WORKING_CONTEXT_CHARS - open.length - close.length;
+    const inner = out.slice(open.length, out.length - close.length);
+    out = `${open}${truncateClean(inner, innerMax)}${close}`;
+  }
+
+  return out;
+}
+
+/**
+ * Stateful ergonomic wrapper over `extractTurnState` & `buildTurnContextBrief`.
+ */
+export class TurnStateManager {
+  constructor(initialState = null) {
+    this.state = initialState ? extractTurnState([], initialState) : extractTurnState([], null);
+  }
+
+  update(messages = []) {
+    this.state = extractTurnState(messages, this.state);
+    return this.state;
+  }
+
+  getState() {
+    return {
+      primaryGoal: this.state.primaryGoal,
+      workflowType: this.state.workflowType,
+      constraints: [...this.state.constraints],
+      entities: [...this.state.entities],
+      completedActions: [...this.state.completedActions],
+      turnCount: this.state.turnCount,
+    };
+  }
+
+  buildBrief(retrievedMemories = []) {
+    return buildTurnContextBrief(this.state, retrievedMemories);
+  }
+
+  reset() {
+    this.state = extractTurnState([], null);
+    return this.state;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* 6. Lazy-Loaded Deterministic Finance Audit & Shopping Cart Tool Engines    */
+/* -------------------------------------------------------------------------- */
+
+const OFFICIAL_BILL_PORTALS = Object.freeze([
+  ['capital one', 'Capital One', 'https://www.capitalone.com/', 'Credit Card / Bank'],
+  ['vanguard', 'Vanguard', 'https://investor.vanguard.com/', 'Investments'],
+  ['chase', 'Chase', 'https://www.chase.com/', 'Bank / Credit Card'],
+  ['comcast', 'Comcast / Xfinity', 'https://www.xfinity.com/bill-pay', 'Internet & Cable'],
+  ['xfinity', 'Comcast / Xfinity', 'https://www.xfinity.com/bill-pay', 'Internet & Cable'],
+  ['at&t', 'AT&T', 'https://www.att.com/my/', 'Wireless & Internet'],
+  ['verizon', 'Verizon', 'https://www.verizon.com/signin/', 'Wireless & Internet'],
+  ['spectrum', 'Spectrum', 'https://www.spectrum.net/', 'Internet & Cable'],
+  ['t-mobile', 'T-Mobile', 'https://www.t-mobile.com/signin', 'Wireless'],
+  ['state farm', 'State Farm', 'https://www.statefarm.com/customer-care/pay-bill', 'Insurance'],
+  ['geico', 'GEICO', 'https://www.geico.com/pay-your-bill/', 'Insurance'],
+  ['irs', 'IRS Direct Pay', 'https://www.irs.gov/payments/direct-pay', 'Taxes'],
+]);
+
+const SUBSCRIPTION_HINT_RE =
+  /\b(?:netflix|spotify|hulu|disney|youtube|apple\s*tv|prime|gym|club|cloud|storage|magazine|news|streaming|subscription|membership|adobe|dropbox)\b/i;
+const LEAK_HINT_RE =
+  /\b(?:unused|wasted|duplicate|redundant|cancel|rarely|forgot|extra|trial|overlap)\b/i;
+
+function positiveUsd(val) {
+  const n = Number(String(val ?? '').replace(/[$,\s]/g, ''));
+  return Number.isFinite(n) && n > 0 ? round2(n) : 0;
+}
+
+function buildFallbackBillPortals(names = []) {
+  const out = [];
+  const seen = new Set();
+  for (const raw of names) {
+    const low = String(raw || '').toLowerCase();
+    for (const [needle, merchant, url, category] of OFFICIAL_BILL_PORTALS) {
+      if (low.includes(needle) && !seen.has(url)) {
+        seen.add(url);
+        out.push({ merchant, url, category, verified: true });
+      }
+    }
+  }
+  if (out.length === 0) {
+    for (const idx of [3, 0, 5, 9]) {
+      const [, merchant, url, category] = OFFICIAL_BILL_PORTALS[idx];
+      out.push({ merchant, url, category, verified: true });
+    }
+  }
+  return out;
+}
+
+function buildFallbackMerchantLinks(query, maxPriceUsd = null) {
+  const q = encodeURIComponent(String(query || '').trim() || 'top rated product');
+  const cap = positiveUsd(maxPriceUsd);
+  return [
+    { retailer: 'Amazon', url: `https://www.amazon.com/s?k=${q}${cap ? `&rh=p_36%3A-${Math.round(cap * 100)}` : ''}` },
+    { retailer: 'Target', url: `https://www.target.com/s?searchTerm=${q}${cap ? `&maxPrice=${Math.round(cap)}` : ''}` },
+    { retailer: 'Walmart', url: `https://www.walmart.com/search?q=${q}${cap ? `&max_price=${Math.round(cap)}` : ''}` },
+    { retailer: 'Best Buy', url: `https://www.bestbuy.com/site/searchpage.jsp?st=${q}` },
+    { retailer: 'Google Shopping', url: `https://www.google.com/search?tbm=shop&q=${q}` },
+  ];
+}
+
+/**
+ * Deterministically parses income/bills/subscriptions, computes monthly surplus,
+ * total bills, subscription waste, annual savings, and verified official https:// billing portals.
+ */
+export function computeFinanceAudit(args = {}, webMod = null) {
+  const rawText = String(args.rawText || args.text || args.prompt || '').trim();
+  let income = positiveUsd(args.income ?? args.monthlyIncome);
+  if (!income && rawText) {
+    const im = rawText.match(/(?:income|earn|make|take[- ]?home|salary)\s*(?:of|is|:|=)?\s*\$\s*(\d[\d,]*(?:\.\d{1,2})?)/i);
+    if (im) income = positiveUsd(im[1]);
+  }
+
+  const bills = [];
+  const subscriptions = [];
+  for (const b of Array.isArray(args.bills) ? args.bills : []) {
+    const amt = positiveUsd(b?.amount ?? b?.cost ?? b?.monthly);
+    if (amt > 0) bills.push({ name: String(b.name || 'Bill').trim(), amount: amt, paid: Boolean(b.paid) });
+  }
+  for (const s of Array.isArray(args.subscriptions) ? args.subscriptions : []) {
+    const amt = positiveUsd(s?.amount ?? s?.cost ?? s?.monthly);
+    if (amt > 0) {
+      const flagged = Boolean(s.unused || s.duplicate || s.cancel || LEAK_HINT_RE.test(`${s.name || ''} ${s.note || ''}`));
+      subscriptions.push({
+        name: String(s.name || 'Subscription').trim(),
+        amount: amt,
+        flagged,
+        reason: s.duplicate ? 'duplicate' : s.unused ? 'unused' : flagged ? 'discretionary/unused' : '',
+      });
+    }
+  }
+
+  if (bills.length === 0 && subscriptions.length === 0 && rawText) {
+    const lineRe =
+      /([A-Za-z][A-Za-z0-9&/' -]{1,32}?)\s*(?:is|:|-|for)?\s*\$\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)(?:\s*\/?\s*(?:mo|month))?(\s*\([^)]+\)|\s+(?:unused|duplicate|cancel|wasted)(?=\s*(?:[,;.\n]|$)))?/gi;
+    let lm;
+    while ((lm = lineRe.exec(rawText)) !== null) {
+      const label = lm[1]
+        .replace(/^(?:(?:and|my|pay|audit|review|for|with|plus|the|a|please|help\s+me|bills?)\s+)+/i, '')
+        .trim();
+      const amt = positiveUsd(lm[2]);
+      const note = String(lm[3] || '').trim();
+      if (!label || amt <= 0 || /\b(?:income|salary|earn|make|take[- ]?home)\b/i.test(label)) continue;
+      if (SUBSCRIPTION_HINT_RE.test(label) || LEAK_HINT_RE.test(`${label} ${note}`)) {
+        const flagged = LEAK_HINT_RE.test(`${label} ${note}`) || amt >= 25;
+        const leakMatch = `${label} ${note}`.match(LEAK_HINT_RE);
+        subscriptions.push({
+          name: label,
+          amount: amt,
+          flagged,
+          reason: leakMatch ? leakMatch[0].toLowerCase() : flagged ? 'review for savings' : '',
+        });
+      } else {
+        bills.push({ name: label, amount: amt, paid: false });
+      }
+    }
+  }
+
+  let isStarterSample = false;
+  if (bills.length === 0 && subscriptions.length === 0) {
+    isStarterSample = true;
+    income ||= 5200;
+    bills.push(
+      { name: 'Housing / Rent', amount: 1650, paid: false },
+      { name: 'Comcast / Xfinity Internet', amount: 95, paid: false },
+      { name: 'AT&T Wireless', amount: 75, paid: false },
+      { name: 'State Farm Insurance', amount: 135, paid: false },
+      { name: 'Capital One Card', amount: 240, paid: false }
+    );
+    subscriptions.push(
+      { name: 'Netflix Standard', amount: 18, flagged: false, reason: '' },
+      { name: 'Unused Gym Membership', amount: 49, flagged: true, reason: 'unused' },
+      { name: 'Duplicate Cloud Storage', amount: 15, flagged: true, reason: 'duplicate' },
+      { name: 'Extra Streaming Add-on', amount: 24, flagged: true, reason: 'discretionary overlap' }
+    );
+  }
+
+  const totalBills = round2(bills.reduce((a, b) => a + b.amount, 0));
+  const totalSubscriptions = round2(subscriptions.reduce((a, s) => a + s.amount, 0));
+  const totalMonthlyOutflow = round2(totalBills + totalSubscriptions);
+  if (!income) income = Math.max(3500, Math.round(totalMonthlyOutflow * 1.4));
+
+  const monthlySurplus = round2(income - totalMonthlyOutflow);
+  const flaggedLeaks = subscriptions.filter((s) => s.flagged);
+  const subscriptionWasteMonthly = round2(flaggedLeaks.reduce((a, s) => a + s.amount, 0));
+  const annualSavings = round2(subscriptionWasteMonthly * 12);
+  const savingsRatePct = income > 0 ? round2((monthlySurplus / income) * 100) : 0;
+
+  const merchantNames = [...bills.map((b) => b.name), ...subscriptions.map((s) => s.name), rawText].filter(Boolean);
+  let portalLinks = [];
+  if (typeof webMod?.buildOfficialBillPortalLinks === 'function') {
+    try {
+      portalLinks = webMod.buildOfficialBillPortalLinks(merchantNames);
+    } catch {
+      portalLinks = [];
+    }
+  }
+  if (!Array.isArray(portalLinks) || portalLinks.length === 0) {
+    portalLinks = buildFallbackBillPortals(merchantNames);
+  }
+
+  return {
+    monthlyIncome: income,
+    bills,
+    subscriptions,
+    totalBills,
+    totalSubscriptions,
+    totalMonthlyOutflow,
+    monthlySurplus,
+    flaggedLeaks,
+    subscriptionWasteMonthly,
+    annualSavings,
+    savingsRatePct,
+    portalLinks,
+    isStarterSample,
+    safetyNotice: 'Official https:// portals only — never enter bank passwords inside chat.',
+  };
+}
+
+/**
+ * Evaluates shopping comparison tiers against a USD budget cap and attaches verified
+ * https:// retailer checkout links + optional live web research results.
+ */
+export async function computeShoppingCart(args = {}, webMod = null) {
+  const rawQuery = String(args.query || args.prompt || 'top rated product').trim();
+  const bm = rawQuery.match(/(?:under|below|max(?:imum)?|up\s+to|budget(?:\s+(?:of|cap|<=))?|<=)\s*\$?\s*(\d[\d,]*(?:\.\d{1,2})?)/i);
+  const budgetUsd = positiveUsd(args.budgetUsd ?? args.maxPriceUsd) || (bm ? positiveUsd(bm[1]) : 0) || 300;
+  const query =
+    rawQuery
+      .replace(/^(?:help\s+me\s+)?(?:shop\s+for|research\s+and\s+compare|compare|find|buy|purchase)\s+(?:the\s+best\s+|an?\s+)?/i, '')
+      .replace(/\s+(?:under|below|around)\s+\$\d[\d,]*(?:\.\d{1,2})?.*$/i, '')
+      .replace(/\s+(?:and\s+(?:buy|purchase)\s+(?:one|it)|with\s+direct\s+store.*|to\s+(?:buy|purchase))$/i, '')
+      .trim() || rawQuery;
+
+  let liveResearch = Array.isArray(args.searchResults) ? args.searchResults : [];
+  if (liveResearch.length === 0 && args.liveSearch !== false && typeof webMod?.searchPublicWeb === 'function') {
+    try {
+      liveResearch = await webMod.searchPublicWeb(query, 3);
+    } catch {
+      liveResearch = [];
+    }
+  }
+
+  let merchantLinks = [];
+  if (typeof webMod?.buildVerifiedMerchantLinks === 'function') {
+    try {
+      merchantLinks = webMod.buildVerifiedMerchantLinks(query, { maxPriceUsd: budgetUsd });
+    } catch {
+      merchantLinks = [];
+    }
+  }
+  if (!Array.isArray(merchantLinks) || merchantLinks.length === 0) {
+    merchantLinks = buildFallbackMerchantLinks(query, budgetUsd);
+  }
+
+  const srcItems =
+    Array.isArray(args.items) && args.items.length > 0
+      ? args.items
+      : [
+          { tier: 'Best Value', name: `${query} — Value Pick`, priceUsd: round2(budgetUsd * 0.62) },
+          { tier: 'Best Overall', name: `${query} — Overall Pick`, priceUsd: round2(budgetUsd * 0.86) },
+          { tier: 'Buy-It-For-Life', name: `${query} — Premium Pick`, priceUsd: round2(budgetUsd * 1.15) },
+        ];
+
+  const items = srcItems.map((it, idx) => {
+    const priceUsd = positiveUsd(it.priceUsd ?? it.price);
+    return {
+      id: it.id || `item_${idx + 1}`,
+      tier: it.tier || ['Best Value', 'Best Overall', 'Premium'][idx] || 'Option',
+      name: String(it.name || `${query} Option ${idx + 1}`).trim(),
+      priceUsd,
+      withinBudget: priceUsd > 0 && priceUsd <= budgetUsd,
+      deltaFromBudgetUsd: round2(budgetUsd - priceUsd),
+      checkoutLinks: merchantLinks.slice(0, 4),
+    };
+  });
+
+  const recommended =
+    items.find((i) => i.tier === 'Best Overall' && i.withinBudget) ||
+    items.find((i) => i.withinBudget) ||
+    items[0];
+  const cartTotalUsd = recommended ? recommended.priceUsd : 0;
+  const budgetRemainingUsd = round2(budgetUsd - cartTotalUsd);
+  const withinBudget = cartTotalUsd > 0 && cartTotalUsd <= budgetUsd;
+
+  return {
+    query,
+    budgetUsd,
+    items,
+    recommended,
+    cartTotalUsd,
+    budgetRemainingUsd,
+    withinBudget,
+    budgetStatus: withinBudget ? `$${budgetRemainingUsd} under budget` : `$${Math.abs(budgetRemainingUsd)} over budget`,
+    merchantLinks,
+    liveResearch: liveResearch.slice(0, 3),
+  };
+}
+
+/**
+ * Head/Tail Tool-Output Offloading (The Harness Effect, arXiv:2607.06906v2):
+ * Preserves the high-signal beginning and end of large tool outputs while replacing
+ * the noisy middle with a deterministic hash marker so multi-step loops stay compact.
+ *
+ * @param {string} toolName
+ * @param {string|*} rawOutput
+ * @param {{ maxChars?: number, headChars?: number, tailChars?: number }} [options]
+ * @returns {{ text: string, offloaded: boolean, originalChars: number, savedChars: number, hash: string }}
+ */
+export function offloadToolOutput(
+  toolName,
+  rawOutput,
+  { maxChars = 1600, headChars = 900, tailChars = 500 } = {}
+) {
+  let str = '';
+  if (typeof rawOutput === 'string') {
+    str = rawOutput;
+  } else if (rawOutput !== null && rawOutput !== undefined) {
+    try {
+      str = JSON.stringify(rawOutput);
+    } catch {
+      str = String(rawOutput);
+    }
+  }
+
+  const originalChars = str.length;
+  const hash = computePrefixFingerprint(str).slice(0, 8);
+  const safeMax = Number.isFinite(Number(maxChars)) && Number(maxChars) > 0 ? Math.floor(Number(maxChars)) : 1600;
+
+  if (originalChars <= safeMax) {
+    return { text: str, offloaded: false, originalChars, savedChars: 0, hash };
+  }
+
+  let safeHead = Number.isFinite(Number(headChars)) && Number(headChars) >= 0 ? Math.floor(Number(headChars)) : 900;
+  let safeTail = Number.isFinite(Number(tailChars)) && Number(tailChars) >= 0 ? Math.floor(Number(tailChars)) : 500;
+  const markerReserve = 56;
+  const contentBudget = Math.max(40, safeMax - markerReserve);
+
+  if (safeHead + safeTail > contentBudget) {
+    const sum = safeHead + safeTail || 1;
+    safeHead = Math.max(20, Math.floor((contentBudget * safeHead) / sum));
+    safeTail = Math.max(16, contentBudget - safeHead);
+  }
+  if (safeHead + safeTail >= originalChars) {
+    return { text: str, offloaded: false, originalChars, savedChars: 0, hash };
+  }
+
+  const omitted = originalChars - safeHead - safeTail;
+  const marker = `\n[... offloaded ${omitted} chars · hash=${hash} ...]\n`;
+  const offloadedText = `${str.slice(0, safeHead)}${marker}${safeTail > 0 ? str.slice(originalChars - safeTail) : ''}`;
+  const savedChars = Math.max(0, originalChars - offloadedText.length);
+
+  if (savedChars === 0) {
+    return { text: str, offloaded: false, originalChars, savedChars: 0, hash };
+  }
+
+  return {
+    text: offloadedText,
+    offloaded: true,
+    originalChars,
+    savedChars,
+    hash,
+  };
+}
+
+/**
+ * Full Universal End-to-End Agent Orchestrator (lazy-loaded by agent-harness.js
+ * so cold page load pays 0 extra bytes). Coordinates:
+ *   1. Turn-based context extraction + memory recall + `<working_context>` brief
+ *   2. Domain-native workflow tools (`audit_finances` / `web_search` + `build_shopping_cart`)
+ *   3. Skill pipeline compilation + 5-step frontier cloud loop (with progressive tool
+ *      disclosure & head/tail tool-output offloading) + isolated Worker tests
+ *   4. Deterministic `verifyAgenticOutcome` quality gate + automatic repair fallback
+ */
+export async function orchestrateEndToEndTask({
+  userGoal,
+  historyMessages = [],
+  workspace,
+  verve,
+  model = null,
+  hasCloudCreds = false,
+  callModel = null,
+  maxRepairAttempts = 2,
+  memoryContext = null,
+  existingTurnState = null,
+  onStepUpdate = null,
+  detectAgenticTask,
+  executeAgentTool,
+  runCodingAgentLoop,
+  verifyAgenticOutcome,
+  selectToolsForWorkflow = null,
+  toolsSchema,
+  loadSkillsRegistry,
+}) {
+  const preTrace = [];
+  const pushPre = (res) => {
+    const entry = { step: preTrace.length + 1, ...res };
+    preTrace.push(entry);
+    if (onStepUpdate) {
+      onStepUpdate({ phase: 'tool_done', step: entry.step, maxSteps: 10, lastTool: entry, trace: preTrace });
+    }
+  };
+
+  // 1. Structured Turn-Based Context State + Working Context Brief
+  const allMessages = [...historyMessages, { role: 'user', content: userGoal }];
+  const turnState = extractTurnState(allMessages, existingTurnState);
+  let recalled = [];
+  if (memoryContext) {
+    const memRes = await executeAgentTool(
+      { name: 'memory_recall', args: { query: userGoal, topK: 4 } },
+      { workspace, verve, memoryContext }
+    );
+    recalled = memRes.memories || [];
+    if (recalled.length > 0) pushPre(memRes);
+  }
+  const turnContextBrief = buildTurnContextBrief(turnState, recalled);
+
+  // 2. Domain-native workflow tools (finance audit / shopping research + cart)
+  const detect = detectAgenticTask(userGoal, { hasExistingApp: Boolean(workspace?.files?.['index.html']) });
+  const wf =
+    detect.intent === 'finance' || detect.intent === 'shopping'
+      ? detect.intent
+      : turnState.workflowType === 'finance' || turnState.workflowType === 'shopping'
+        ? turnState.workflowType
+        : detect.intent;
+
+  let financeAudit = null;
+  let shoppingCart = null;
+  const bStr = turnState.constraints.find((c) => /^budget\s*<=\s*\$/.test(c));
+  const budgetUsd = bStr ? positiveUsd(bStr.replace(/^budget\s*<=\s*\$/, '')) : 0;
+
+  let shopQuery = '';
+  if (wf === 'finance') {
+    const rawText = allMessages
+      .filter((m) => m.role === 'user')
+      .map((m) => extractMessageText(m))
+      .join('\n');
+    const finRes = await executeAgentTool(
+      { name: 'audit_finances', args: { rawText } },
+      { workspace, verve, memoryContext }
+    );
+    financeAudit = finRes.audit || null;
+    pushPre(finRes);
+  } else if (wf === 'shopping') {
+    const isRetailerOrFile = (e) => /\.(?:js|html|css)$/i.test(e) || /^(?:amazon|target|walmart|best buy|costco|google shopping|home depot|ikea)$/i.test(e);
+    shopQuery = turnState.entities.find((e) => !isRetailerOrFile(e)) || userGoal;
+    const sRes = await executeAgentTool({ name: 'web_search', args: { query: shopQuery, limit: 3 } }, { workspace, verve });
+    pushPre(sRes);
+    const cRes = await executeAgentTool(
+      {
+        name: 'build_shopping_cart',
+        args: { query: shopQuery, budgetUsd: budgetUsd || undefined, searchResults: sRes.results || [], liveSearch: false },
+      },
+      { workspace, verve }
+    );
+    shoppingCart = cRes.cart || null;
+    pushPre(cRes);
+  }
+
+  // Carry forward locked multi-turn product & constraints seamlessly
+  const missing = turnState.constraints.filter(
+    (c) => !userGoal.toLowerCase().includes(c.replace(/^budget\s*<=\s*/, '').toLowerCase())
+  );
+  let effectiveGoal =
+    missing.length > 0 && turnState.turnCount > 1 ? `${userGoal} (${missing.slice(0, 4).join(', ')})` : userGoal;
+  if (wf === 'shopping' && shopQuery && !userGoal.toLowerCase().includes(shopQuery.toLowerCase())) {
+    effectiveGoal = `Shop for ${shopQuery}${budgetUsd ? ` under $${budgetUsd}` : ''}: ${effectiveGoal}`;
+  } else if (wf === 'finance' && !/\b(?:audit|finance|bill|subscription)\b/i.test(userGoal)) {
+    effectiveGoal = `Audit finances & pay bills: ${effectiveGoal}`;
+  }
+
+  // 3. Skill pipeline + upgraded 5-step frontier cloud tool loop (progressive tool disclosure + output offloading)
+  const reg = await loadSkillsRegistry();
+  const workflowKind =
+    wf === 'finance' || wf === 'shopping' || wf === 'research'
+      ? wf
+      : wf === 'build' || wf === 'iterate' || wf === 'code' || turnState.workflowType === 'coding'
+        ? 'coding'
+        : 'general';
+  const modelHint = `${model?.id || ''} ${model?.name || ''}`;
+  const isSmallModel = Boolean(
+    model?.tier === 'local' || /\b(?:135m|360m|0\.5b|1b|1\.5b|1\.7b|2b|3b|4b|7b|8b|9b)\b/i.test(modelHint)
+  );
+  const scopedTools =
+    typeof selectToolsForWorkflow === 'function'
+      ? selectToolsForWorkflow(workflowKind, { isSmallModel })
+      : toolsSchema;
+
+  const res = await reg.executeSkillPipeline({
+    userGoal: effectiveGoal,
+    historyMessages,
+    workspace,
+    verve,
+    model: model || (hasCloudCreds && callModel ? { id: 'cloud-model', tier: 'cloud' } : null),
+    hasCloudCreds,
+    callModel,
+    maxRepairAttempts,
+    onStepUpdate,
+    executeAgentTool: (c, ctx) => executeAgentTool(c, { ...ctx, memoryContext }),
+    runCodingAgentLoop: (opts) =>
+      runCodingAgentLoop({
+        ...opts,
+        maxSteps: Math.max(opts.maxSteps || 0, 5),
+        tools: scopedTools,
+        workflowType: workflowKind,
+        isSmallModel,
+        offloadOutput: offloadToolOutput,
+        memoryContext,
+        turnContextBrief,
+      }),
+  });
+
+  // 4. Deterministic Quality Gate + Automatic Skill Repair Fallback
+  let verification = verifyAgenticOutcome({
+    userGoal,
+    turnState,
+    workspaceFiles: workspace?.files || null,
+    sandboxResult: res.sandboxResult,
+    responseText: res.text,
+  });
+
+  const postTrace = [];
+  if (!verification.ok && workspace && typeof reg.repairWorkspaceFiles === 'function') {
+    const match = reg.matchSkillForGoal(effectiveGoal, workspace.files);
+    const rep = reg.repairWorkspaceFiles({
+      files: workspace.files,
+      errors: verification.issues,
+      sandboxResult: res.sandboxResult,
+      templateId: match.templateId,
+      prompt: effectiveGoal,
+      options: match.options,
+    });
+    for (const [k, v] of Object.entries(rep.repairedFiles || {})) {
+      if (workspace.files[k] !== v) {
+        postTrace.push(
+          await executeAgentTool({ name: 'write_file', args: { path: k, content: v, noSnapshot: true } }, { workspace, verve })
+        );
+      }
+    }
+    const retest = await executeAgentTool({ name: 'run_tests', args: { entry: 'tests.js' } }, { workspace, verve });
+    postTrace.push(retest);
+    if (retest.sandboxResult) {
+      res.sandboxResult = retest.sandboxResult;
+      if (res.appArtifact) {
+        res.appArtifact.html = workspace.buildSandboxedPreviewHtml('index.html');
+        res.appArtifact.passedTests = retest.sandboxResult.passed || 0;
+        res.appArtifact.totalTests = retest.sandboxResult.total || 0;
+      }
+    }
+    verification = verifyAgenticOutcome({
+      userGoal,
+      turnState,
+      workspaceFiles: workspace.files,
+      sandboxResult: res.sandboxResult,
+      responseText: res.text,
+    });
+  }
+
+  postTrace.push({
+    ok: verification.ok,
+    name: 'verify_outcome',
+    ms: 0.2,
+    summary: verification.ok
+      ? `Quality gate PASS (${verification.score}/100)`
+      : `Quality gate ${verification.score}/100 (${verification.issues.length} note)`,
+    output: JSON.stringify(verification, null, 2),
+  });
+
+  const trace = [...preTrace, ...(Array.isArray(res.trace) ? res.trace : []), ...postTrace].map((t, idx) => ({
+    ...t,
+    step: idx + 1,
+  }));
+
+  let text = res.text || '';
+  if (financeAudit && !hasCloudCreds) {
+    text = `Your financial audit is ready below: **$${financeAudit.monthlySurplus}/mo** surplus, **$${financeAudit.annualSavings}/yr** in cancelable subscriptions, and ${financeAudit.portalLinks.length} official \`https://\` bill-pay portals.`;
+  } else if (shoppingCart && !hasCloudCreds) {
+    const stores = shoppingCart.merchantLinks.slice(0, 4).map((m) => m.retailer || m.name || m.store || 'Store').join(', ');
+    text = `Your **${shoppingCart.query}** comparison is ready below (**$${shoppingCart.budgetUsd}** cap, ${shoppingCart.budgetStatus}) with direct \`https://\` links to ${stores}.`;
+  }
+
+  return { ...res, text, trace, turnState, turnContextBrief, verification };
+}
+
+
+

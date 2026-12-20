@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Freedom AI — Every Top AI. Free to Start. | jackdestmanalive.com/inference</title>
-  <meta name="description" content="Simple, private, American-built AI chat and Code Builder. Start free on your own device or use 28 top AIs at raw cost with zero markup.">
+  <meta name="description" content="Simple, private, American-built AI chat and Code Builder. Start free on your own device or use 36 top AIs—including 10 free online open-source AIs—at raw cost with zero markup.">
   <link rel="canonical" href="https://jackdestmanalive.com/inference/">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
@@ -12,11 +12,11 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://jackdestmanalive.com/inference/">
   <meta property="og:title" content="Freedom AI — Every Top AI. Free to Start.">
-  <meta property="og:description" content="Get clear, honest answers from the world’s best AIs—free to start, private on your device, with zero markup.">
+  <meta property="og:description" content="Get clear, honest answers from 36 top AIs including 10 free online open-source AIs—free to start, private on your device, with zero markup.">
   <meta property="og:image" content="https://jackdestmanalive.com/inference/og-card.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Freedom AI — Every Top AI. Free to Start.">
-  <meta name="twitter:description" content="Simple, private AI chat with 28 top AIs—free to start, zero markup, side-by-side comparison, and Code Builder.">
+  <meta name="twitter:description" content="Simple, private AI chat with 36 top AIs & 10 free online open-source AIs—free to start, zero markup, side-by-side comparison, and Code Builder.">
   <meta name="twitter:image" content="https://jackdestmanalive.com/inference/og-card.png">
   <script type="application/ld+json">
   {
@@ -143,6 +143,11 @@
           </div>
         </details>
 
+        <button type="button" class="sidebar-theme-btn mobile-only" id="btn-sidebar-theme" aria-label="Switch light or dark theme">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <span id="sidebar-theme-label">Theme: Light</span>
+        </button>
+
         <nav class="subpage-nav-links" aria-label="Freedom AI pages">
           <a href="./models.html">Models</a>
           <a href="./prompts.html">Templates</a>
@@ -150,6 +155,8 @@
           <a href="./guide.html">Guide</a>
           <a href="./legal.html">Privacy</a>
         </nav>
+
+        <p class="sidebar-independent-note">&#9733; American-Built AI &middot; Independent (Not a U.S. Gov Site)</p>
       </div>
     </aside>
 
@@ -228,6 +235,10 @@
                 <span class="popover-item-title">Speed &amp; Safety Proofs</span>
                 <small class="popover-item-meta popover-item-badge" id="verve-status-label">Verified</small>
               </button>
+              <button type="button" class="popover-item" id="btn-open-rights-verifier" role="menuitem">
+                <span class="popover-item-title">Rights Proof (Lean 4)</span>
+                <small class="popover-item-meta popover-item-badge">12 Theorems</small>
+              </button>
               <div class="popover-divider" role="separator"></div>
               <button type="button" class="popover-item" id="btn-cmd-palette" role="menuitem">
                 <span class="popover-item-title">Quick Search</span>
@@ -242,6 +253,51 @@
           <button type="button" class="icon-btn" id="btn-toggle-theme" aria-label="Switch light or dark theme" title="Switch light or dark theme">
             <svg id="theme-icon-sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
           </button>
+          <button type="button" class="icon-btn mobile-only" id="btn-mobile-new-chat" aria-label="New chat" title="New chat">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+          <div class="popover-anchor mobile-only" id="mobile-thread-menu-wrap" hidden>
+            <button type="button" class="icon-btn" id="btn-mobile-thread-menu" aria-label="Chat options" title="Chat options" aria-haspopup="menu" aria-expanded="false" aria-controls="thread-more-menu">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+            </button>
+            <div class="popover-menu popover-menu-down thread-more-menu" id="thread-more-menu" role="menu" hidden>
+              <label class="popover-field" for="mobile-thread-folder-select">
+                <span>Topic Folder</span>
+                <select id="mobile-thread-folder-select" class="popover-select" aria-label="Chat topic">
+                  <option value="general">General</option>
+                  <option value="bills">Home &amp; Bills</option>
+                  <option value="health">Health</option>
+                  <option value="recipes">Meals &amp; Life</option>
+                  <option value="work">Work &amp; Code</option>
+                </select>
+              </label>
+              <button type="button" class="popover-item" id="btn-mobile-rename-thread" role="menuitem">
+                <span class="popover-item-title">Rename Chat</span>
+              </button>
+              <button type="button" class="popover-item" id="btn-mobile-share-link" role="menuitem">
+                <span class="popover-item-title">Share View-Only Link</span>
+              </button>
+              <button type="button" class="popover-item" id="btn-mobile-export-md" role="menuitem">
+                <span class="popover-item-title">Save Notes (.md)</span>
+              </button>
+              <button type="button" class="popover-item" id="btn-mobile-print-thread" role="menuitem">
+                <span class="popover-item-title">Print / Save PDF</span>
+              </button>
+              <div class="popover-divider" role="separator"></div>
+              <button type="button" class="popover-item" id="btn-mobile-rights-verifier" role="menuitem">
+                <span class="popover-item-title">Rights Proof (Lean 4)</span>
+                <small class="popover-item-meta">12 Theorems</small>
+              </button>
+              <button type="button" class="popover-item" id="btn-mobile-open-studio" role="menuitem">
+                <span class="popover-item-title">Code Builder</span>
+                <small class="popover-item-meta">Edit &amp; preview</small>
+              </button>
+              <button type="button" class="popover-item" id="btn-mobile-toggle-theme" role="menuitem">
+                <span class="popover-item-title">Light / Dark Theme</span>
+                <small class="popover-item-meta" id="mobile-theme-meta">Light</small>
+              </button>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -406,22 +462,28 @@
                 id="chat-input"
                 class="composer-input"
                 rows="1"
-                placeholder="Ask anything—bills, emails, recipes, or ideas…"
+                placeholder="Ask anything—bills, shopping, or ideas…"
                 aria-label="Ask Freedom AI"
               ></textarea>
 
               <div class="composer-toolbar">
                 <div class="composer-left-tools">
-                  <label class="composer-pill attach-pill" for="chat-attachment-input" title="Add a document, note, or photo">+ Add File</label>
+                  <label class="composer-pill attach-pill" for="chat-attachment-input" aria-label="Add file" title="Add a document, note, or photo">
+                    <svg class="composer-pill-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    <span class="composer-pill-desktop">Add File</span>
+                  </label>
                   <input type="file" id="chat-attachment-input" multiple accept=".txt,.md,.csv,.json,.js,.ts,.py,.html,.css,.xml,.png,.jpg,.jpeg,.webp" hidden>
 
-                  <button type="button" class="composer-pill" id="btn-web-search" aria-pressed="false" title="Look up public web information to help answer your question">
-                    <span id="web-search-label">Search Web</span>
+                  <button type="button" class="composer-pill" id="btn-web-search" aria-pressed="false" aria-label="Search Web" title="Look up public web information to help answer your question">
+                    <svg class="composer-pill-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 0 0 0 18M12 3a14.5 14.5 0 0 1 0 18"/></svg>
+                    <span class="composer-pill-desktop" id="web-search-label">Search Web</span>
+                    <span class="composer-pill-mobile" id="web-search-mobile-label">Web</span>
                   </button>
 
                   <div class="popover-anchor" id="composer-more-wrap">
-                    <button type="button" class="composer-pill" id="btn-composer-more" aria-haspopup="menu" aria-expanded="false" aria-controls="composer-more-menu">
-                      <span>Options &#9662;</span>
+                    <button type="button" class="composer-pill" id="btn-composer-more" aria-haspopup="menu" aria-expanded="false" aria-controls="composer-more-menu" aria-label="Chat options" title="Answer style, voice typing, and options">
+                      <svg class="composer-pill-icon composer-pill-mobile" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                      <span class="composer-pill-desktop">Options &#9662;</span>
                     </button>
                     <div class="popover-menu popover-menu-up" id="composer-more-menu" role="menu" hidden>
                       <label class="popover-field" for="system-preset-select">
@@ -474,7 +536,8 @@
                 <div class="composer-right-tools">
                   <button type="button" class="btn-stop" id="btn-stop" hidden>Stop</button>
                   <button type="submit" class="btn-send" id="btn-send" aria-label="Send message">
-                    <span>Send &rarr;</span>
+                    <span class="btn-send-desktop">Send &rarr;</span>
+                    <svg class="btn-send-mobile" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
                   </button>
                 </div>
               </div>
@@ -546,24 +609,33 @@
           <!-- Tab 4: Use Your Own Subscription Bridge -->
           <div class="studio-panel byos-panel" id="studio-panel-byos" hidden>
             <div class="byos-intro">
-              <strong>Use ChatGPT, Claude, or Gemini With Code Builder</strong>
-              <p>Already pay for another AI website? Copy your project summary below, paste it into your existing AI chat, and paste the reply back here to apply changes with automatic Undo and safe tests.</p>
+              <strong>Use Codex Pro, Claude Max, Gemini Ultra, or GitHub Copilot</strong>
+              <p>Already pay for another AI subscription? Pick your subscription below, copy a clean workflow or project packet, paste it into your AI chat, and bring the reply back for automatic Undo and safe tests.</p>
               <div class="byos-provider-pills" id="byos-provider-pills"></div>
             </div>
 
             <div class="byos-form-scroll">
               <label class="byos-field">
-                <span>1. What should your AI change or fix?</span>
-                <textarea id="byos-goal-input" class="byos-textarea" rows="2" placeholder="e.g. Add computeAnnualized(items) and a matching unit test in tests.js…"></textarea>
+                <span>Workflow Mode</span>
+                <select id="byos-workflow-select" class="popover-select" aria-label="Subscription bridge workflow">
+                  <option value="auto">Auto-Detect (Code, Finance, or Shopping)</option>
+                  <option value="coding">Coding / Workspace Project</option>
+                  <option value="finance">Finance Audit &amp; Safe Bill-Pay</option>
+                  <option value="shopping">Shopping Research &amp; Comparison</option>
+                </select>
+              </label>
+              <label class="byos-field">
+                <span>1. What should your AI build, audit, or research?</span>
+                <textarea id="byos-goal-input" class="byos-textarea" rows="2" placeholder="e.g. Add computeAnnualized(items) and a test in tests.js, or audit my monthly bills…"></textarea>
               </label>
               <div class="byos-actions-row">
-                <button type="button" class="btn-primary btn-sm" id="btn-byos-copy">Copy Project Packet</button>
+                <button type="button" class="btn-primary btn-sm" id="btn-byos-copy">Copy Workflow Packet</button>
                 <span class="byos-status" id="byos-status" aria-live="polite"></span>
               </div>
 
               <label class="byos-field" style="margin-top: 12px;">
                 <span>2. Paste your AI’s reply below</span>
-                <textarea id="byos-reply-input" class="byos-textarea byos-reply-area" rows="5" placeholder="Paste the full reply from ChatGPT, Claude, or Gemini here…"></textarea>
+                <textarea id="byos-reply-input" class="byos-textarea byos-reply-area" rows="5" placeholder="Paste the full reply from Codex Pro, Claude Max, Gemini Ultra, or Copilot here…"></textarea>
               </label>
               <div class="byos-actions-row">
                 <button type="button" class="btn-secondary btn-sm" id="btn-byos-apply">Apply Reply &amp; Run Tests</button>
@@ -584,7 +656,7 @@
       <div class="modal-header">
         <div>
           <h2 id="modal-models-title">Choose Your AI</h2>
-          <p>We pick the best free AI automatically, or choose any AI below at raw cost.</p>
+          <p>We pick the best free AI automatically, or choose from 36 top AIs at raw cost.</p>
         </div>
         <div class="modal-header-actions">
           <button type="button" class="auto-route-pill is-on" id="btn-auto-route" aria-pressed="true" title="Automatically pick the best free AI available">
@@ -599,9 +671,9 @@
       <div class="modal-body">
         <div class="model-filter-bar">
           <div class="model-cat-tabs" id="model-cat-tabs">
-            <button type="button" class="cat-tab active" data-model-cat="all">All (28)</button>
+            <button type="button" class="cat-tab active" data-model-cat="all">All (36)</button>
             <button type="button" class="cat-tab" data-model-cat="local">Free on Device (6)</button>
-            <button type="button" class="cat-tab" data-model-cat="free-cloud">Free Online (2)</button>
+            <button type="button" class="cat-tab" data-model-cat="free-cloud">Free Online (10)</button>
             <button type="button" class="cat-tab" data-model-cat="closed">Major Paid (10)</button>
             <button type="button" class="cat-tab" data-model-cat="open-cloud">Open-Source (10)</button>
           </div>
@@ -612,7 +684,7 @@
               <span>Use low-cost paid backup if free is busy</span>
             </label>
           </div>
-          <input type="search" id="model-filter-input" class="model-search-box" placeholder="Search AIs (e.g. GPT-5, Claude, Gemini)…">
+          <input type="search" id="model-filter-input" class="model-search-box" placeholder="Search 36 AIs (e.g. DeepSeek, Qwen, GPT-5, Claude, Gemini)…">
         </div>
 
         <div id="section-best-value-models" hidden>
@@ -633,8 +705,8 @@
 
         <div id="section-free-cloud-models" style="margin-top: 22px;">
           <div class="model-group-head">
-            <h3>Free Online AIs</h3>
-            <span class="meta-pill">No Credit Card Needed</span>
+            <h3>Free Online Open-Source AIs</h3>
+            <span class="meta-pill">No Card · 6-Provider Anti-429 Pool</span>
           </div>
           <div class="model-cards-grid" id="free-cloud-models-grid"></div>
         </div>
@@ -659,8 +731,8 @@
         <section class="pkce-card" aria-label="Free Online AI Sign-In">
           <div class="pkce-copy">
             <span class="pkce-eyebrow">FREE SETUP · NO CREDIT CARD NEEDED</span>
-            <h3>Get Free Online AIs — No Credit Card Needed</h3>
-            <p>Sign in once with a free OpenRouter account to use faster online AIs at no cost, or pay raw provider cost for major AIs with zero markup. Your sign-in stays private on this device.</p>
+            <h3>Get 10 Free Online Open-Source AIs — No Credit Card Needed</h3>
+            <p>Sign in once with a free OpenRouter account (or add free Groq, Cerebras, GitHub Models, or Mistral keys) for automatic anti-429 failover across 10 free online open-source AIs, or pay raw provider cost for major AIs with zero markup.</p>
           </div>
           <div class="pkce-actions">
             <button type="button" class="btn-primary" id="btn-connect-openrouter" data-openrouter-pkce="true">Sign In Free with OpenRouter</button>
@@ -675,10 +747,10 @@
           <summary>Advanced: API Keys, Local Servers &amp; Other Subscriptions</summary>
           <section class="byok-panel">
             <h3>Use Your Own API Keys (Saved Privately on This Device)</h3>
-            <p>Optional: paste free-tier keys from <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq</a> or <a href="https://cloud.cerebras.ai/" target="_blank" rel="noopener">Cerebras</a>, an <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">OpenRouter</a> key for all 22 online AIs, or a direct provider or local server address below. Keys never leave your browser.</p>
+            <p>Optional: paste free-tier keys from <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq</a>, <a href="https://cloud.cerebras.ai/" target="_blank" rel="noopener">Cerebras</a>, <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">GitHub Models</a>, or <a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener">Mistral</a>, an <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">OpenRouter</a> key for all 30 online AIs, or a direct provider or local server address below. Keys never leave your browser.</p>
             <div class="byok-grid">
               <label class="field-group">
-                <span>OpenRouter Key (Unlocks All 22 Online AIs)</span>
+                <span>OpenRouter Key (Unlocks All 30 Online AIs)</span>
                 <input type="password" id="key-openrouter" placeholder="sk-or-v1-…" autocomplete="off">
               </label>
               <label class="field-group">
@@ -688,6 +760,14 @@
               <label class="field-group">
                 <span>Cerebras Free Key (Fast Free Tier)</span>
                 <input type="password" id="key-cerebras" placeholder="csk-…" autocomplete="off">
+              </label>
+              <label class="field-group">
+                <span>GitHub Models Free PAT (models:read)</span>
+                <input type="password" id="key-github" placeholder="ghp_… / github_pat_…" autocomplete="off">
+              </label>
+              <label class="field-group">
+                <span>Mistral Free Key (Experiment Tier)</span>
+                <input type="password" id="key-mistral" placeholder="Mistral API key…" autocomplete="off">
               </label>
               <label class="field-group">
                 <span>Hugging Face Token</span>
@@ -727,7 +807,7 @@
             <h4 class="byok-subhead">Local Server Presets &amp; Custom OpenAI-Compatible Endpoint</h4>
             <div class="bridge-presets-row" id="bridge-preset-pills"></div>
             <div class="byos-callout-box">
-              <p><strong>Already pay for ChatGPT, Claude, or Gemini?</strong> You can copy a project summary from our Code Builder into your existing AI subscription and paste the reply back for automatic Undo and safe tests.</p>
+              <p><strong>Already pay for Codex Pro, Claude Max, Gemini Ultra, or Copilot?</strong> Copy a workflow packet from our Subscription Bridge into your existing AI subscription and paste the reply back for automatic Undo and safe tests.</p>
               <button type="button" class="btn-primary btn-sm" id="btn-open-byos-bridge">Open Subscription Bridge &rarr;</button>
             </div>
             <div class="byok-grid byok-custom-grid">
@@ -1144,25 +1224,28 @@
             <a class="btn-secondary btn-sm" id="link-qc-provider-screen" href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">Open Key Screen &nearr;</a>
           </div>
           <div class="qc-paste-row">
-            <input type="password" id="qc-smart-key-input" class="memory-input" placeholder="Paste any API key (sk-or-, AIza, gsk_, csk-, sk-, sk-ant-, xai-, hf_)…" autocomplete="off" aria-label="Paste provider API key">
+            <input type="password" id="qc-smart-key-input" class="memory-input" placeholder="Paste any API key (sk-or-, AIza, gsk_, csk-, ghp_, github_pat_, sk-, sk-ant-, xai-, hf_)…" autocomplete="off" aria-label="Paste provider API key">
             <button type="button" class="btn-primary btn-sm" id="btn-qc-save-key">Save &amp; Continue</button>
           </div>
           <p class="qc-feedback" id="qc-key-feedback" aria-live="polite"></p>
         </div>
 
         <div class="qc-section qc-sub-bridge-box" id="qc-sub-bridge-wrap" hidden>
-          <p>Already pay for ChatGPT, Claude, or Gemini? Use your existing web subscription with zero API key.</p>
-          <button type="button" class="btn-secondary btn-sm" id="btn-qc-sub-bridge">Open Subscription Bridge &rarr;</button>
+          <div class="qc-sub-bridge-head">
+            <p>Already pay for Codex Pro, Claude Max, Gemini AI Ultra, or GitHub Copilot? Use your existing subscription at $0 extra cost:</p>
+            <button type="button" class="btn-secondary btn-sm" id="btn-qc-sub-bridge">Open Subscription Bridge &rarr;</button>
+          </div>
+          <div class="qc-sub-pills" id="qc-sub-bridge-pills"></div>
         </div>
 
         <details class="advanced-drawer qc-accounts-drawer" id="qc-accounts-drawer">
-          <summary>All 9 Supported AI Service Accounts</summary>
+          <summary>All 11 Supported AI Service Accounts</summary>
           <div class="qc-accounts-list" id="qc-accounts-list"></div>
         </details>
 
         <div class="qc-footer-bar">
           <button type="button" class="btn-secondary" id="btn-qc-use-local">Skip Login — Use Free Local AI</button>
-          <button type="button" class="btn-ghost-sm" id="btn-qc-open-all-models">All 28 Models &amp; Keys</button>
+          <button type="button" class="btn-ghost-sm" id="btn-qc-open-all-models">All 36 Models &amp; Keys</button>
         </div>
       </div>
     </div>
