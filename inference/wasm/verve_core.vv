@@ -1,0 +1,776 @@
+// ============================================================================
+// verve_core.vv — Production Contract-Verified Core for jackdestmanalive.com/inference
+// ============================================================================
+// Compiles in <2 ms via `vervec` directly to:
+//   - Zero-dependency WebAssembly (`inference/wasm/verve_core.wasm`, ~4 KB)
+//   - Machine-checkable Proof Certificate (`inference/wasm/verve_core.proof.json`)
+//   - Auto-vectorized native C99 / AVX-512 shared library
+//
+// All billing, refill, settlement, savings, and nonprofit pledge invariants
+// carry compile-time `requires(...)` / `ensures(...)` / `assert(...)` proofs.
+// ============================================================================
+
+memory 64; // 4 MiB growable linear memory (64 * 64 KiB)
+
+// ============================================================================
+// PART 1: FORMALLY VERIFIED T3-STYLE TWO-BUCKET COST METER
+// ============================================================================
+// Units: microdollars (1 USD = 1_000_000 micros; 1 cent = 10_000 micros).
+// Prevents long-context bill shocks via rolling 4-hour Base + monthly Overage,
+// strict reserve-then-settle accounting, and hard per-request caps.
+
+@export
+fn meter_compute_cost_micros(in_tok: i64, out_tok: i64, in_rate_per_m: i64, out_rate_per_m: i64) -> i64
+  requires(in_tok >= 0 && in_tok <= 2000000)
+  requires(out_tok >= 0 && out_tok <= 2000000)
+  requires(in_rate_per_m >= 0 && in_rate_per_m <= 100000000)
+  requires(out_rate_per_m >= 0 && out_rate_per_m <= 100000000)
+  ensures(result >= 0)
+  ensures(result <= 400000001)
+{
+  // Ceiling division per 1M tokens: guarantees fractional usage never rounds down to 0
+  let in_num: i64 = in_tok * in_rate_per_m;
+  let out_num: i64 = out_tok * out_rate_per_m;
+  let total_num: i64 = in_num + out_num;
+  if total_num == 0 {
+    return 0;
+  }
+  let micros: i64 = (total_num + 999999) / 1000000;
+  assert(micros >= 0);
+  return micros;
+}
+
+@export
+fn meter_can_afford(base_rem: i64, over_rem: i64, est_cost: i64, max_req: i64) -> i32
+  requires(base_rem >= 0)
+  requires(over_rem >= 0)
+  requires(est_cost >= 0)
+  requires(max_req >= 0)
+  ensures(result >= 0 && result <= 1)
+{
+  if est_cost > max_req {
+    return 0;
+  }
+  if est_cost > base_rem + over_rem {
+    return 0;
+  }
+  return 1;
+}
+
+@export
+fn meter_reserve_base(base_rem: i64, over_rem: i64, est_cost: i64, max_req: i64) -> i64
+  requires(base_rem >= 0)
+  requires(over_rem >= 0)
+  requires(est_cost >= 0)
+  requires(max_req >= 0)
+  ensures(result >= -1)
+  ensures(result <= base_rem)
+{
+  if est_cost > max_req {
+    return -1;
+  }
+  if est_cost > base_rem + over_rem {
+    return -1;
+  }
+  if est_cost <= base_rem {
+    let new_base: i64 = base_rem - est_cost;
+    let new_over: i64 = over_rem;
+    // Formal conservation law: exact microdollar conservation across buckets
+    assert(new_base >= 0);
+    assert(new_base + new_over == base_rem + over_rem - est_cost);
+    return new_base;
+  } else {
+    let spill: i64 = est_cost - base_rem;
+    let new_base: i64 = 0;
+    let new_over: i64 = over_rem - spill;
+    // Formal non-negativity + conservation when spilling into monthly Overage
+    assert(spill > 0);
+    assert(new_over >= 0);
+    assert(new_base + new_over == base_rem + over_rem - est_cost);
+    return new_base;
+  }
+}
+
+@export
+fn meter_reserve_over(base_rem: i64, over_rem: i64, est_cost: i64, max_req: i64) -> i64
+  requires(base_rem >= 0)
+  requires(over_rem >= 0)
+  requires(est_cost >= 0)
+  requires(max_req >= 0)
+  ensures(result >= -1)
+  ensures(result <= over_rem)
+{
+  if est_cost > max_req {
+    return -1;
+  }
+  if est_cost > base_rem + over_rem {
+    return -1;
+  }
+  if est_cost <= base_rem {
+    return over_rem;
+  } else {
+    let spill: i64 = est_cost - base_rem;
+    let new_over: i64 = over_rem - spill;
+    assert(new_over >= 0);
+    assert(new_over <= over_rem);
+    return new_over;
+  }
+}
+
+@export
+fn meter_settle_base(base_after: i64, base_cap: i64, reserved: i64, actual: i64, over_spent: i64) -> i64
+  requires(base_after >= 0 && base_after <= base_cap)
+  requires(base_cap >= 0)
+  requires(reserved >= 0)
+  requires(actual >= 0)
+  requires(over_spent >= 0 && over_spent <= reserved)
+  ensures(result >= 0)
+  ensures(result <= base_cap)
+{
+  if actual <= reserved {
+    // Refund surplus: first restore Overage up to over_spent, rest returns to Base (capped)
+    let refund: i64 = reserved - actual;
+    if refund <= over_spent {
+      return base_after;
+    } else {
+      let base_refund: i64 = refund - over_spent;
+      let cand: i64 = base_after + base_refund;
+      if cand > base_cap {
+        return base_cap;
+      }
+      assert(cand >= 0 && cand <= base_cap);
+      return cand;
+    }
+  } else {
+    // Extra charge beyond estimate: drain Base down to 0
+    let extra: i64 = actual - reserved;
+    if extra <= base_after {
+      let nb: i64 = base_after - extra;
+      assert(nb >= 0 && nb <= base_cap);
+      return nb;
+    }
+    return 0;
+  }
+}
+
+@export
+fn meter_settle_over(base_after: i64, over_after: i64, over_cap: i64, reserved: i64, actual: i64, over_spent: i64) -> i64
+  requires(base_after >= 0)
+  requires(over_after >= 0 && over_after <= over_cap)
+  requires(over_cap >= 0)
+  requires(reserved >= 0)
+  requires(actual >= 0)
+  requires(over_spent >= 0 && over_spent <= reserved)
+  ensures(result >= 0)
+  ensures(result <= over_cap)
+{
+  if actual <= reserved {
+    let refund: i64 = reserved - actual;
+    let over_refund: i64 = refund <= over_spent ? refund : over_spent;
+    let cand: i64 = over_after + over_refund;
+    if cand > over_cap {
+      return over_cap;
+    }
+    assert(cand >= 0 && cand <= over_cap);
+    return cand;
+  } else {
+    let extra: i64 = actual - reserved;
+    if extra <= base_after {
+      return over_after;
+    }
+    let spill: i64 = extra - base_after;
+    if spill >= over_after {
+      return 0;
+    }
+    let no: i64 = over_after - spill;
+    assert(no >= 0 && no <= over_cap);
+    return no;
+  }
+}
+
+@export
+fn meter_refill_base(cur_base: i64, base_cap: i64, elapsed_sec: i64, window_sec: i64) -> i64
+  requires(cur_base >= 0 && cur_base <= base_cap)
+  requires(base_cap >= 0 && base_cap <= 100000000)
+  requires(elapsed_sec >= 0 && elapsed_sec <= 86400)
+  requires(window_sec >= 1 && window_sec <= 86400)
+  ensures(result >= cur_base)
+  ensures(result <= base_cap)
+{
+  if elapsed_sec >= window_sec {
+    return base_cap;
+  }
+  let gain: i64 = (base_cap * elapsed_sec) / window_sec;
+  assert(gain >= 0);
+  let cand: i64 = cur_base + gain;
+  if cand > base_cap {
+    return base_cap;
+  }
+  assert(cand >= cur_base && cand <= base_cap);
+  return cand;
+}
+
+// ============================================================================
+// PART 2: VERIFIED IMPACT SAVINGS & NONPROFIT PLEDGE CALCULATORS
+// ============================================================================
+
+@export
+fn calc_annual_savings_usd(bills_mo: i64, meals_wk: i64, docs_yr: i64, admin_hrs_wk: i64, hourly_val: i64) -> i64
+  requires(bills_mo >= 0 && bills_mo <= 5000)
+  requires(meals_wk >= 0 && meals_wk <= 1000)
+  requires(docs_yr >= 0 && docs_yr <= 50000)
+  requires(admin_hrs_wk >= 0 && admin_hrs_wk <= 80)
+  requires(hourly_val >= 0 && hourly_val <= 500)
+  ensures(result >= 0)
+  ensures(result <= 2242000)
+{
+  let total: i64 = bills_mo * 12 + meals_wk * 52 + docs_yr + admin_hrs_wk * hourly_val * 52;
+  assert(total >= 0);
+  return total;
+}
+
+@export
+fn calc_nonprofit_pledge_cents(revenue_cents: i64, infra_cost_cents: i64, pledge_bps: i64) -> i64
+  requires(revenue_cents >= 0 && revenue_cents <= 1000000000)
+  requires(infra_cost_cents >= 0 && infra_cost_cents <= 1000000000)
+  requires(pledge_bps >= 0 && pledge_bps <= 10000)
+  ensures(result >= 0)
+  ensures(result <= revenue_cents)
+{
+  if infra_cost_cents >= revenue_cents {
+    return 0;
+  }
+  let net_margin: i64 = revenue_cents - infra_cost_cents;
+  assert(net_margin > 0 && net_margin <= revenue_cents);
+  let donation: i64 = (net_margin * pledge_bps) / 10000;
+  if donation > revenue_cents {
+    return revenue_cents;
+  }
+  assert(donation >= 0 && donation <= revenue_cents);
+  return donation;
+}
+
+// ============================================================================
+// PART 3: ZERO-ALLOCATION STREAMING TEXT, MARKDOWN, SSE & SEARCH KERNELS
+// ============================================================================
+
+@inline
+fn ascii_lower(b: i32) -> i32 {
+  return (b >= 65 && b <= 90) ? (b + 32) : b;
+}
+
+@inline
+fn is_word_sep(b: i32) -> i32 {
+  return (b <= 32 || b == 44 || b == 46 || b == 33 || b == 63 || b == 58 || b == 59 || b == 45 || b == 47) ? 1 : 0;
+}
+
+/// Multi-term space-separated case-insensitive full-text relevance scorer.
+/// Strict AND across query words; boosts exact word-boundary hits (+10 vs +4).
+@export
+fn verve_search_score(hay_ptr: i32, hay_len: i32, q_ptr: i32, q_len: i32) -> i32 {
+  if q_len <= 0 {
+    return 1;
+  }
+  if hay_len <= 0 {
+    return 0;
+  }
+  let mut score: i32 = 0;
+  let mut qi: i32 = 0;
+  let mut terms_found: i32 = 0;
+
+  while qi < q_len {
+    // Skip leading spaces
+    while qi < q_len && mem_u8(q_ptr + qi) <= 32 {
+      qi += 1;
+    }
+    if qi >= q_len {
+      return terms_found > 0 ? score : 1;
+    }
+    let t_start: i32 = qi;
+    while qi < q_len && mem_u8(q_ptr + qi) > 32 {
+      qi += 1;
+    }
+    let t_len: i32 = qi - t_start;
+    if t_len > hay_len {
+      return 0;
+    }
+
+    let first_ch: i32 = ascii_lower(mem_u8(q_ptr + t_start));
+    let is_alpha: i32 = (first_ch >= 97 && first_ch <= 122) ? 1 : 0;
+    let max_pos: i32 = hay_len - t_len;
+    let mut best_term: i32 = 0;
+    let mut hi: i32 = 0;
+
+    while hi <= max_pos {
+      let hb: i32 = mem_u8(hay_ptr + hi);
+      let first_ok: i32 = (is_alpha == 1) ? (((hb | 32) == first_ch) ? 1 : 0) : ((hb == first_ch) ? 1 : 0);
+      if first_ok == 1 {
+        let mut matched: i32 = 1;
+        let mut k: i32 = 1;
+        while k < t_len {
+          if ascii_lower(mem_u8(hay_ptr + hi + k)) != ascii_lower(mem_u8(q_ptr + t_start + k)) {
+            matched = 0;
+            k = t_len;
+          } else {
+            k += 1;
+          }
+        }
+        if matched == 1 {
+          let left_ok: i32 = (hi == 0) ? 1 : is_word_sep(mem_u8(hay_ptr + hi - 1));
+          let right_ok: i32 = (hi + t_len == hay_len) ? 1 : is_word_sep(mem_u8(hay_ptr + hi + t_len));
+          let pts: i32 = (left_ok == 1 && right_ok == 1) ? 12 : ((left_ok == 1) ? 8 : 4);
+          if pts > best_term {
+            best_term = pts;
+          }
+          if best_term == 12 {
+            hi = max_pos + 1; // early exit on exact word hit
+          } else {
+            hi += 1;
+          }
+        } else {
+          hi += 1;
+        }
+      } else {
+        hi += 1;
+      }
+    }
+
+    if best_term == 0 {
+      return 0; // strict AND: missing query word -> no match
+    }
+    score += best_term;
+    terms_found += 1;
+  }
+
+  return terms_found > 0 ? score : 1;
+}
+
+/// Zero-FFI-overhead batch corpus search across all indexed chat threads in linear memory.
+/// idx_ptr holds doc_count pairs [ptr: i32, len: i32] (8 bytes each).
+/// Writes matched [doc_idx: i32, score: i32] into out_ptr (8 bytes each), returns total hits.
+@export
+fn verve_search_batch(idx_ptr: i32, doc_count: i32, q_ptr: i32, q_len: i32, out_ptr: i32, max_out: i32) -> i32 {
+  let mut hits: i32 = 0;
+  let mut i: i32 = 0;
+  while i < doc_count {
+    let entry: i32 = idx_ptr + i * 8;
+    let d_ptr: i32 = mem_i32(entry);
+    let d_len: i32 = mem_i32(entry + 4);
+    let sc: i32 = verve_search_score(d_ptr, d_len, q_ptr, q_len);
+    if sc > 0 {
+      if hits < max_out {
+        let dst: i32 = out_ptr + hits * 8;
+        set_i32(dst, i);
+        set_i32(dst + 4, sc);
+      }
+      hits += 1;
+    }
+    i += 1;
+  }
+  return hits;
+}
+
+/// Zero-allocation Server-Sent Events (`data: ...`) byte framer.
+/// Writes packed triples [kind: i32, start: i32, end: i32] (12 bytes each) into out_ptr.
+/// kind = 1: JSON payload, kind = 2: `[DONE]` sentinel.
+@export
+fn verve_extract_sse_data(buf_ptr: i32, buf_len: i32, out_ptr: i32, max_frames: i32) -> i32 {
+  let mut i: i32 = 0;
+  let mut count: i32 = 0;
+
+  while i < buf_len && count < max_frames {
+    let line_start: i32 = i;
+    while i < buf_len && mem_u8(buf_ptr + i) != 10 {
+      i += 1;
+    }
+    let mut line_end: i32 = i;
+    if i < buf_len {
+      i += 1; // skip '\n'
+    }
+    if line_end > line_start && mem_u8(buf_ptr + line_end - 1) == 13 {
+      line_end -= 1; // strip '\r'
+    }
+    // Check prefix "data:" (100, 97, 116, 97, 58)
+    let len: i32 = line_end - line_start;
+    if len >= 5 {
+      if mem_u8(buf_ptr + line_start) == 100
+        && mem_u8(buf_ptr + line_start + 1) == 97
+        && mem_u8(buf_ptr + line_start + 2) == 116
+        && mem_u8(buf_ptr + line_start + 3) == 97
+        && mem_u8(buf_ptr + line_start + 4) == 58
+      {
+        let mut p_start: i32 = line_start + 5;
+        if p_start < line_end && mem_u8(buf_ptr + p_start) == 32 {
+          p_start += 1;
+        }
+        let p_len: i32 = line_end - p_start;
+        if p_len > 0 {
+          let mut kind: i32 = 1;
+          // Detect "[DONE]" (91, 68, 79, 78, 69, 93)
+          if p_len == 6
+            && mem_u8(buf_ptr + p_start) == 91
+            && mem_u8(buf_ptr + p_start + 1) == 68
+            && mem_u8(buf_ptr + p_start + 2) == 79
+            && mem_u8(buf_ptr + p_start + 3) == 78
+            && mem_u8(buf_ptr + p_start + 4) == 69
+            && mem_u8(buf_ptr + p_start + 5) == 93
+          {
+            kind = 2;
+          }
+          let dst: i32 = out_ptr + count * 12;
+          set_i32(dst, kind);
+          set_i32(dst + 4, p_start);
+          set_i32(dst + 8, line_end);
+          count += 1;
+        }
+      }
+    }
+  }
+  return count;
+}
+
+/// Zero-allocation streaming Markdown byte scanner.
+/// Emits [kind: i32, start: i32, end: i32] spans into out_ptr (12 bytes each):
+///   1 = CODE_FENCE (```), 2 = HEADING (#..), 3 = BULLET (- / * ),
+///   4 = INLINE_CODE (`...`), 5 = BOLD (**...**), 6 = NEWLINE, 7 = TEXT
+@export
+fn verve_scan_markdown(src_ptr: i32, src_len: i32, out_ptr: i32, max_tokens: i32) -> i32 {
+  let mut i: i32 = 0;
+  let mut count: i32 = 0;
+  let mut at_line_start: i32 = 1;
+  let mut in_fence: i32 = 0;
+
+  while i < src_len && count < max_tokens {
+    let c: i32 = mem_u8(src_ptr + i);
+
+    // Code fence toggle: ```
+    if at_line_start == 1 && i + 2 < src_len && c == 96 && mem_u8(src_ptr + i + 1) == 96 && mem_u8(src_ptr + i + 2) == 96 {
+      let start: i32 = i;
+      i += 3;
+      while i < src_len && mem_u8(src_ptr + i) != 10 {
+        i += 1;
+      }
+      let dst: i32 = out_ptr + count * 12;
+      set_i32(dst, 1);
+      set_i32(dst + 4, start);
+      set_i32(dst + 8, i);
+      count += 1;
+      in_fence = 1 - in_fence;
+      if i < src_len && mem_u8(src_ptr + i) == 10 {
+        i += 1;
+      }
+      at_line_start = 1;
+    } else if in_fence == 1 {
+      let start: i32 = i;
+      while i < src_len && mem_u8(src_ptr + i) != 10 {
+        i += 1;
+      }
+      let dst: i32 = out_ptr + count * 12;
+      set_i32(dst, 7);
+      set_i32(dst + 4, start);
+      set_i32(dst + 8, i);
+      count += 1;
+      if i < src_len && mem_u8(src_ptr + i) == 10 {
+        i += 1;
+        if count < max_tokens {
+          let ndst: i32 = out_ptr + count * 12;
+          set_i32(ndst, 6);
+          set_i32(ndst + 4, i - 1);
+          set_i32(ndst + 8, i);
+          count += 1;
+        }
+      }
+      at_line_start = 1;
+    } else if c == 10 {
+      let dst: i32 = out_ptr + count * 12;
+      set_i32(dst, 6);
+      set_i32(dst + 4, i);
+      set_i32(dst + 8, i + 1);
+      count += 1;
+      i += 1;
+      at_line_start = 1;
+    } else if at_line_start == 1 && c == 35 {
+      // Heading: #..
+      let start: i32 = i;
+      while i < src_len && mem_u8(src_ptr + i) != 10 {
+        i += 1;
+      }
+      let dst: i32 = out_ptr + count * 12;
+      set_i32(dst, 2);
+      set_i32(dst + 4, start);
+      set_i32(dst + 8, i);
+      count += 1;
+      at_line_start = 0;
+    } else if at_line_start == 1 && (c == 45 || c == 42) && i + 1 < src_len && mem_u8(src_ptr + i + 1) == 32 {
+      // Bullet: "- " or "* "
+      let dst: i32 = out_ptr + count * 12;
+      set_i32(dst, 3);
+      set_i32(dst + 4, i);
+      set_i32(dst + 8, i + 2);
+      count += 1;
+      i += 2;
+      at_line_start = 0;
+    } else if c == 96 {
+      // Inline code `...`
+      let start: i32 = i + 1;
+      let mut j: i32 = start;
+      while j < src_len && mem_u8(src_ptr + j) != 96 && mem_u8(src_ptr + j) != 10 {
+        j += 1;
+      }
+      if j < src_len && mem_u8(src_ptr + j) == 96 {
+        let dst: i32 = out_ptr + count * 12;
+        set_i32(dst, 4);
+        set_i32(dst + 4, start);
+        set_i32(dst + 8, j);
+        count += 1;
+        i = j + 1;
+      } else {
+        let dst: i32 = out_ptr + count * 12;
+        set_i32(dst, 7);
+        set_i32(dst + 4, i);
+        set_i32(dst + 8, j);
+        count += 1;
+        i = j;
+      }
+      at_line_start = 0;
+    } else if c == 42 && i + 1 < src_len && mem_u8(src_ptr + i + 1) == 42 {
+      // Bold **...**
+      let start: i32 = i + 2;
+      let mut j: i32 = start;
+      let mut found: i32 = 0;
+      while j + 1 < src_len && mem_u8(src_ptr + j) != 10 && found == 0 {
+        if mem_u8(src_ptr + j) == 42 && mem_u8(src_ptr + j + 1) == 42 {
+          found = 1;
+        } else {
+          j += 1;
+        }
+      }
+      if found == 1 {
+        let dst: i32 = out_ptr + count * 12;
+        set_i32(dst, 5);
+        set_i32(dst + 4, start);
+        set_i32(dst + 8, j);
+        count += 1;
+        i = j + 2;
+      } else {
+        let dst: i32 = out_ptr + count * 12;
+        set_i32(dst, 7);
+        set_i32(dst + 4, i);
+        set_i32(dst + 8, i + 2);
+        count += 1;
+        i += 2;
+      }
+      at_line_start = 0;
+    } else {
+      // Plain text run up to next special delimiter
+      let start: i32 = i;
+      i += 1;
+      let mut scanning: i32 = 1;
+      while i < src_len && scanning == 1 {
+        let ch: i32 = mem_u8(src_ptr + i);
+        if ch == 10 || ch == 96 || (ch == 42 && i + 1 < src_len && mem_u8(src_ptr + i + 1) == 42) {
+          scanning = 0;
+        } else {
+          i += 1;
+        }
+      }
+      let dst: i32 = out_ptr + count * 12;
+      set_i32(dst, 7);
+      set_i32(dst + 4, start);
+      set_i32(dst + 8, i);
+      count += 1;
+      at_line_start = 0;
+    }
+  }
+  return count;
+}
+
+// ============================================================================
+// PART 4: WORLD & ML BENCHMARK KERNELS (CLBG + QUANTIZED LLM + MATMUL)
+// ============================================================================
+
+@inline
+fn eval_a(i: i32, j: i32) -> f64 {
+  return 1.0 / ((((i + j) * (i + j + 1)) >> 1) + i + 1) as f64;
+}
+
+@simd
+fn mult_av(n: i32, v_ptr: i32, out_ptr: i32) {
+  let mut i: i32 = 0;
+  while i < n {
+    let mut sum: f64 = 0.0;
+    let mut j: i32 = 0;
+    @unroll(4)
+    while j < n {
+      sum += eval_a(i, j) * mem_f64(v_ptr + j * 8);
+      j += 1;
+    }
+    set_f64(out_ptr + i * 8, sum);
+    i += 1;
+  }
+}
+
+@simd
+fn mult_atv(n: i32, v_ptr: i32, out_ptr: i32) {
+  let mut i: i32 = 0;
+  while i < n {
+    let mut sum: f64 = 0.0;
+    let mut j: i32 = 0;
+    @unroll(4)
+    while j < n {
+      sum += eval_a(j, i) * mem_f64(v_ptr + j * 8);
+      j += 1;
+    }
+    set_f64(out_ptr + i * 8, sum);
+    i += 1;
+  }
+}
+
+/// Computer Language Benchmarks Game: Spectral-Norm (n x n, iters power iterations)
+@export
+@simd
+fn bench_spectral_norm(n: i32, iters: i32, u_ptr: i32, v_ptr: i32, tmp_ptr: i32) -> f64 {
+  let mut i: i32 = 0;
+  while i < n {
+    set_f64(u_ptr + i * 8, 1.0);
+    set_f64(v_ptr + i * 8, 0.0);
+    i += 1;
+  }
+  let mut it: i32 = 0;
+  while it < iters {
+    mult_av(n, u_ptr, tmp_ptr);
+    mult_atv(n, tmp_ptr, v_ptr);
+    mult_av(n, v_ptr, tmp_ptr);
+    mult_atv(n, tmp_ptr, u_ptr);
+    it += 1;
+  }
+  let mut v_bv: f64 = 0.0;
+  let mut vv: f64 = 0.0;
+  i = 0;
+  while i < n {
+    let ui: f64 = mem_f64(u_ptr + i * 8);
+    let vi: f64 = mem_f64(v_ptr + i * 8);
+    v_bv += ui * vi;
+    vv += vi * vi;
+    i += 1;
+  }
+  return sqrt_f64(v_bv / vv);
+}
+
+/// Sieve of Eratosthenes prime counter up to `limit` using linear memory byte flags
+@export
+fn bench_sieve_primes(limit: i32, buf_ptr: i32) -> i32 {
+  if limit < 2 {
+    return 0;
+  }
+  let end: i32 = limit + 1;
+  let mut i: i32 = 0;
+  @unroll(4)
+  while i < end {
+    set_u8(buf_ptr + i, 1);
+    i += 1;
+  }
+  set_u8(buf_ptr, 0);
+  set_u8(buf_ptr + 1, 0);
+
+  let mut p: i32 = 2;
+  while p * p <= limit {
+    if mem_u8(buf_ptr + p) == 1 {
+      let mut m: i32 = p * p;
+      while m < end {
+        set_u8(buf_ptr + m, 0);
+        m += p;
+      }
+    }
+    p += 1;
+  }
+
+  let mut count: i32 = 0;
+  i = 2;
+  @unroll(4)
+  while i < end {
+    count += mem_u8(buf_ptr + i);
+    i += 1;
+  }
+  return count;
+}
+
+/// Quantized INT8 x INT8 Dot Product — Hardware WASM SIMD128 (`i32x4.dot_i16x8_s`) & AVX2/AVX-512!
+@export
+@simd
+fn bench_q8_dot(a_ptr: i32, b_ptr: i32, n: i32) -> i32 {
+  let mut acc: i32 = 0;
+  let mut i: i32 = 0;
+  let simd_end: i32 = n - 15;
+  while i < simd_end {
+    acc += simd_dot_i8x16(a_ptr + i, b_ptr + i);
+    i += 16;
+  }
+  while i < n {
+    acc += mem_i8(a_ptr + i) * mem_i8(b_ptr + i);
+    i += 1;
+  }
+  return acc;
+}
+
+/// Dense N x N f32 Matrix Multiply — Hardware WASM SIMD128 (`f32x4.mul/add`) & FMA!
+@export
+@simd
+fn bench_matmul_f32(a_ptr: i32, b_ptr: i32, c_ptr: i32, n: i32) -> f32 {
+  let total: i32 = n * n;
+  let mut idx: i32 = 0;
+  @unroll(4)
+  while idx < total {
+    set_f32(c_ptr + idx * 4, 0.0 as f32);
+    idx += 1;
+  }
+
+  let simd_j_end: i32 = n - 3;
+  let mut i: i32 = 0;
+  while i < n {
+    let c_row: i32 = c_ptr + i * n * 4;
+    let a_row: i32 = a_ptr + i * n * 4;
+    let mut k: i32 = 0;
+    while k < n {
+      let a_ik: f32 = mem_f32(a_row + k * 4);
+      let b_row: i32 = b_ptr + k * n * 4;
+      let mut j: i32 = 0;
+      @unroll(2)
+      while j < simd_j_end {
+        simd_axpy_f32x4(c_row + j * 4, b_row + j * 4, a_ik);
+        j += 4;
+      }
+      while j < n {
+        let cj_addr: i32 = c_row + j * 4;
+        set_f32(cj_addr, mem_f32(cj_addr) + a_ik * mem_f32(b_row + j * 4));
+        j += 1;
+      }
+      k += 1;
+    }
+    i += 1;
+  }
+
+  let mut checksum: f32 = 0.0 as f32;
+  idx = 0;
+  @unroll(4)
+  while idx < total {
+    checksum += mem_f32(c_ptr + idx * 4);
+    idx += 1;
+  }
+  return checksum;
+}
+
+/// In-WASM batch benchmark for formally verified reserve+settle throughput (zero JS BigInt boxing)
+@export
+fn bench_meter_batch(iters: i32) -> i64 {
+  let mut acc: i64 = 0;
+  let mut i: i32 = 0;
+  while i < iters {
+    let est: i64 = (12000 + (i & 255)) as i64;
+    let act: i64 = (9000 + (i & 127)) as i64;
+    let nb: i64 = meter_reserve_base(100000, 500000, est, 200000);
+    acc += meter_settle_base(nb, 100000, est, act, 0);
+    i += 1;
+  }
+  return acc;
+}

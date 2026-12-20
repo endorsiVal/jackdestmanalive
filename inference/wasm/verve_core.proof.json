@@ -1,0 +1,31 @@
+{
+  "all_verified": true,
+  "total_contracts": 56,
+  "total_paths": 30,
+  "total_time_us": 9223,
+  "functions": [
+    {"name": "meter_compute_cost_micros", "requires": 4, "ensures": 2, "paths_verified": 2, "asserts_verified": 1, "status": "VERIFIED", "time_us": 711, "detail": "Proved 2 ensures & 1 asserts across 2 symbolic path(s)"},
+    {"name": "meter_can_afford", "requires": 4, "ensures": 1, "paths_verified": 3, "asserts_verified": 0, "status": "VERIFIED", "time_us": 324, "detail": "Proved 1 ensures & 0 asserts across 3 symbolic path(s)"},
+    {"name": "meter_reserve_base", "requires": 4, "ensures": 2, "paths_verified": 4, "asserts_verified": 5, "status": "VERIFIED", "time_us": 707, "detail": "Proved 2 ensures & 5 asserts across 4 symbolic path(s)"},
+    {"name": "meter_reserve_over", "requires": 4, "ensures": 2, "paths_verified": 4, "asserts_verified": 2, "status": "VERIFIED", "time_us": 440, "detail": "Proved 2 ensures & 2 asserts across 4 symbolic path(s)"},
+    {"name": "meter_settle_base", "requires": 5, "ensures": 2, "paths_verified": 5, "asserts_verified": 2, "status": "VERIFIED", "time_us": 2431, "detail": "Proved 2 ensures & 2 asserts across 5 symbolic path(s)"},
+    {"name": "meter_settle_over", "requires": 6, "ensures": 2, "paths_verified": 5, "asserts_verified": 2, "status": "VERIFIED", "time_us": 2571, "detail": "Proved 2 ensures & 2 asserts across 5 symbolic path(s)"},
+    {"name": "meter_refill_base", "requires": 4, "ensures": 2, "paths_verified": 3, "asserts_verified": 2, "status": "VERIFIED", "time_us": 1008, "detail": "Proved 2 ensures & 2 asserts across 3 symbolic path(s)"},
+    {"name": "calc_annual_savings_usd", "requires": 5, "ensures": 2, "paths_verified": 1, "asserts_verified": 1, "status": "VERIFIED", "time_us": 412, "detail": "Proved 2 ensures & 1 asserts across 1 symbolic path(s)"},
+    {"name": "calc_nonprofit_pledge_cents", "requires": 3, "ensures": 2, "paths_verified": 3, "asserts_verified": 2, "status": "VERIFIED", "time_us": 598, "detail": "Proved 2 ensures & 2 asserts across 3 symbolic path(s)"},
+    {"name": "ascii_lower", "requires": 0, "ensures": 0, "paths_verified": 1, "asserts_verified": 0, "status": "NO_CONTRACTS", "time_us": 0, "detail": "Pure computational kernel (memory & type safety checked)"},
+    {"name": "is_word_sep", "requires": 0, "ensures": 0, "paths_verified": 1, "asserts_verified": 0, "status": "NO_CONTRACTS", "time_us": 0, "detail": "Pure computational kernel (memory & type safety checked)"},
+    {"name": "verve_search_score", "requires": 0, "ensures": 0, "paths_verified": 1, "asserts_verified": 0, "status": "NO_CONTRACTS", "time_us": 1, "detail": "Pure computational kernel (memory & type safety checked)"},
+    {"name": "verve_search_batch", "requires": 0, "ensures": 0, "paths_verified": 1, "asserts_verified": 0, "status": "NO_CONTRACTS", "time_us": 0, "detail": "Pure computational kernel (memory & type safety checked)"},
+    {"name": "verve_extract_sse_data", "requires": 0, "ensures": 0, "paths_verified": 1, "asserts_verified": 0, "status": "NO_CONTRACTS", "time_us": 0, "detail": "Pure computational kernel (memory & type safety checked)"},
+    {"name": "verve_scan_markdown", "requires": 0, "ensures": 0, "paths_verified": 1, "asserts_verified": 0, "status": "NO_CONTRACTS", "time_us": 2, "detail": "Pure computational kernel (memory & type safety checked)"},
+    {"name": "eval_a", "requires": 0, "ensures": 0, "paths_verified": 1, "asserts_verified": 0, "status": "NO_CONTRACTS", "time_us": 0, "detail": "Pure computational kernel (memory & type safety checked)"},
+    {"name": "mult_av", "requires": 0, "ensures": 0, "paths_verified": 1, "asserts_verified": 0, "status": "NO_CONTRACTS", "time_us": 0, "detail": "Pure computational kernel (memory & type safety checked)"},
+    {"name": "mult_atv", "requires": 0, "ensures": 0, "paths_verified": 1, "asserts_verified": 0, "status": "NO_CONTRACTS", "time_us": 0, "detail": "Pure computational kernel (memory & type safety checked)"},
+    {"name": "bench_spectral_norm", "requires": 0, "ensures": 0, "paths_verified": 1, "asserts_verified": 0, "status": "NO_CONTRACTS", "time_us": 0, "detail": "Pure computational kernel (memory & type safety checked)"},
+    {"name": "bench_sieve_primes", "requires": 0, "ensures": 0, "paths_verified": 1, "asserts_verified": 0, "status": "NO_CONTRACTS", "time_us": 0, "detail": "Pure computational kernel (memory & type safety checked)"},
+    {"name": "bench_q8_dot", "requires": 0, "ensures": 0, "paths_verified": 1, "asserts_verified": 0, "status": "NO_CONTRACTS", "time_us": 0, "detail": "Pure computational kernel (memory & type safety checked)"},
+    {"name": "bench_matmul_f32", "requires": 0, "ensures": 0, "paths_verified": 1, "asserts_verified": 0, "status": "NO_CONTRACTS", "time_us": 0, "detail": "Pure computational kernel (memory & type safety checked)"},
+    {"name": "bench_meter_batch", "requires": 0, "ensures": 0, "paths_verified": 1, "asserts_verified": 0, "status": "NO_CONTRACTS", "time_us": 0, "detail": "Pure computational kernel (memory & type safety checked)"}
+  ]
+}
