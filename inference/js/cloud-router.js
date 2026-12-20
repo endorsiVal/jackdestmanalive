@@ -1,20 +1,236 @@
 /**
  * Ultra-Low-Latency Direct Browser Cloud Model Router.
- * Streams OpenRouter, OpenAI, Anthropic, Google Gemini, and DeepSeek responses
+ * Streams OpenRouter, OpenAI, Anthropic, Google Gemini, DeepSeek, xAI,
+ * Hugging Face Inference Providers, and custom OpenAI-compatible endpoints
  * straight from the user's browser using Verve WASM (`verve_extract_sse_data`)
  * for zero-allocation SSE framing — zero middleman server hops, $0 markup.
  */
 
-export function resolveCloudCredentials(model, apiKeys = {}) {
-  // Prefer direct provider key if user provided one; otherwise use unified OpenRouter key!
-  const directKey = model.directProvider ? (apiKeys[model.directProvider] || '').trim() : '';
+const HF_ROUTER_URL = 'https://router.huggingface.co/v1/chat/completions';
+
+function normalizeCustomProvider(apiKeys = {}, customProvider = null) {
+  const src =
+    customProvider && typeof customProvider === 'object'
+      ? customProvider
+      : apiKeys?.customProvider && typeof apiKeys.customProvider === 'object'
+        ? apiKeys.customProvider
+        : {};
+  const baseUrlRaw = String(src.baseUrl || apiKeys?.customBaseUrl || '').trim();
+  const apiKey = String(src.apiKey || apiKeys?.customApiKey || '').trim();
+  const modelId = String(src.modelId || apiKeys?.customModelId || '').trim();
+  if (!baseUrlRaw) return null;
+
+  let parsed;
+  try {
+    parsed = new URL(baseUrlRaw);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+
+  return {
+    baseUrl: baseUrlRaw.replace(/\/+$/, ''),
+    apiKey,
+    modelId,
+  };
+}
+
+function resolveChatCompletionsUrl(baseUrl) {
+  const trimmed = String(baseUrl || '').trim().replace(/\/+$/, '');
+  if (trimmed.endsWith('/chat/completions')) return trimmed;
+  let pathname = '';
+  try {
+    pathname = new URL(trimmed).pathname || '';
+  } catch {
+    return `${trimmed}/v1/chat/completions`;
+  }
+  if (!pathname || pathname === '/') {
+    return `${trimmed}/v1/chat/completions`;
+  }
+  return `${trimmed}/chat/completions`;
+}
+
+function parseImageAttachment(att) {
+  const rawUrl = typeof att?.dataUrl === 'string' ? att.dataUrl.trim() : '';
+  if (!rawUrl) return null;
+  const fallbackMime =
+    typeof att?.mimeType === 'string' && att.mimeType.startsWith('image/')
+      ? att.mimeType
+      : 'image/png';
+
+  const match = rawUrl.match(/^data:([^;,]+);base64,([\s\S]+)$/);
+  if (match) {
+    const mimeType = match[1].startsWith('image/') ? match[1] : fallbackMime;
+    const data = match[2].replace(/\s+/g, '');
+    return {
+      url: `data:${mimeType};base64,${data}`,
+      mimeType,
+      data,
+    };
+  }
+
+  if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
+    return { url: rawUrl, mimeType: fallbackMime, data: null };
+  }
+
+  return null;
+}
+
+function extractTextWithAttachments(msg) {
+  let text = typeof msg?.content === 'string' ? msg.content : String(msg?.content ?? '');
+  const attachments = Array.isArray(msg?.attachments) ? msg.attachments : [];
+  for (const att of attachments) {
+    if (att?.kind === 'text' && typeof att.text === 'string' && att.text.length > 0) {
+      const label = String(att.name || 'attachment').replace(/[\r\n]/g, ' ').trim();
+      text += `${text ? '\n\n' : ''}[Attached file: ${label}]\n${att.text}`;
+    }
+  }
+  return text;
+}
+
+function extractImageAttachments(msg) {
+  const attachments = Array.isArray(msg?.attachments) ? msg.attachments : [];
+  const images = [];
+  for (const att of attachments) {
+    if (att?.kind !== 'image') continue;
+    const parsed = parseImageAttachment(att);
+    if (parsed) images.push(parsed);
+  }
+  return images;
+}
+
+function formatOpenAIMessages(messages, systemPrompt) {
+  const formatted = [];
+  if (systemPrompt) formatted.push({ role: 'system', content: systemPrompt });
+
+  for (const msg of messages) {
+    const text = extractTextWithAttachments(msg);
+    const images = extractImageAttachments(msg);
+    if (images.length === 0) {
+      formatted.push({ role: msg.role, content: text });
+    } else {
+      const parts = [];
+      if (text) parts.push({ type: 'text', text });
+      for (const img of images) {
+        parts.push({ type: 'image_url', image_url: { url: img.url } });
+      }
+      formatted.push({ role: msg.role, content: parts });
+    }
+  }
+  return formatted;
+}
+
+function formatAnthropicMessages(messages) {
+  return messages.map((msg) => {
+    const text = extractTextWithAttachments(msg);
+    const images = extractImageAttachments(msg).filter((img) => Boolean(img.data));
+    if (images.length === 0) {
+      return { role: msg.role, content: text };
+    }
+    const content = images.map((img) => ({
+      type: 'image',
+      source: {
+        type: 'base64',
+        media_type: img.mimeType,
+        data: img.data,
+      },
+    }));
+    if (text) content.push({ type: 'text', text });
+    return { role: msg.role, content };
+  });
+}
+
+function formatGeminiContents(messages) {
+  return messages.map((msg) => {
+    const text = extractTextWithAttachments(msg);
+    const images = extractImageAttachments(msg).filter((img) => Boolean(img.data));
+    const parts = [];
+    if (text || images.length === 0) parts.push({ text });
+    for (const img of images) {
+      parts.push({
+        inlineData: {
+          mimeType: img.mimeType,
+          data: img.data,
+        },
+      });
+    }
+    return {
+      role: msg.role === 'assistant' ? 'model' : 'user',
+      parts,
+    };
+  });
+}
+
+function estimatePromptTokens(messages, systemPrompt) {
+  let chars = typeof systemPrompt === 'string' ? systemPrompt.length : 0;
+  let imageCount = 0;
+  for (const msg of messages) {
+    chars += extractTextWithAttachments(msg).length;
+    imageCount += extractImageAttachments(msg).length;
+  }
+  return Math.max(12, Math.ceil(chars / 4) + imageCount * 258);
+}
+
+function applyOpenRouterWebSearch(modelId, webSearchOnline) {
+  if (!webSearchOnline || !modelId) return modelId;
+  if (modelId === 'openrouter/free' || modelId.endsWith(':free') || modelId.endsWith(':online')) {
+    return modelId;
+  }
+  return `${modelId}:online`;
+}
+
+/**
+ * Resolves the active cloud routing mode and credentials for a model.
+ * Keeps 2-arg calls `resolveCloudCredentials(model, apiKeys)` backward-compatible.
+ */
+export function resolveCloudCredentials(model, apiKeys = {}, customProvider = null) {
+  if (!model) return null;
+  const custom = normalizeCustomProvider(apiKeys, customProvider);
+  const hfKey = typeof apiKeys?.huggingface === 'string' ? apiKeys.huggingface.trim() : '';
+  const orKey = typeof apiKeys?.openrouter === 'string' ? apiKeys.openrouter.trim() : '';
+
+  if (model.provider === 'custom' && custom) {
+    return {
+      mode: 'custom',
+      apiKey: custom.apiKey,
+      modelId: custom.modelId || model.directModelId || model.openrouterId || model.id,
+      baseUrl: custom.baseUrl,
+    };
+  }
+
+  if (model.provider === 'huggingface' && hfKey && (model.hfModelId || model.openrouterId)) {
+    return {
+      mode: 'huggingface',
+      apiKey: hfKey,
+      modelId: model.hfModelId || model.openrouterId,
+    };
+  }
+
+  // Prefer direct provider key if user provided one; otherwise use unified OpenRouter key.
+  const directKey = model.directProvider
+    ? String(apiKeys?.[model.directProvider] || '').trim()
+    : '';
   if (directKey) {
     return { mode: model.directProvider, apiKey: directKey, modelId: model.directModelId };
   }
-  const orKey = (apiKeys.openrouter || '').trim();
-  if (orKey) {
+
+  if (orKey && model.openrouterId) {
     return { mode: 'openrouter', apiKey: orKey, modelId: model.openrouterId };
   }
+
+  if (hfKey && model.hfModelId) {
+    return { mode: 'huggingface', apiKey: hfKey, modelId: model.hfModelId };
+  }
+
+  if (custom) {
+    return {
+      mode: 'custom',
+      apiKey: custom.apiKey,
+      modelId: custom.modelId || model.directModelId || model.openrouterId || model.id,
+      baseUrl: custom.baseUrl,
+    };
+  }
+
   return null;
 }
 
@@ -25,26 +241,38 @@ export async function streamCloudCompletion({
   temperature = 0.65,
   maxTokens = 1024,
   apiKeys = {},
+  customProvider = null,
+  webSearchOnline = false,
   verve = null,
   signal = null,
   onFirstToken = null,
   onToken = null,
 }) {
-  const creds = resolveCloudCredentials(model, apiKeys);
+  const creds = resolveCloudCredentials(model, apiKeys, customProvider);
   if (!creds) {
     const err = new Error('NO_API_KEY');
     err.code = 'NO_API_KEY';
     throw err;
   }
 
+  const effectiveModelId =
+    creds.mode === 'openrouter'
+      ? applyOpenRouterWebSearch(creds.modelId, webSearchOnline)
+      : creds.modelId;
+
   const t0 = performance.now();
   let url = '';
-  let headers = { 'Content-Type': 'application/json' };
+  const headers = { 'Content-Type': 'application/json' };
   let bodyObj = null;
 
-  const cleanMsgs = messages.map((m) => ({ role: m.role, content: m.content }));
-
-  if (creds.mode === 'openrouter' || creds.mode === 'openai' || creds.mode === 'deepseek' || creds.mode === 'xai') {
+  if (
+    creds.mode === 'openrouter' ||
+    creds.mode === 'openai' ||
+    creds.mode === 'deepseek' ||
+    creds.mode === 'xai' ||
+    creds.mode === 'huggingface' ||
+    creds.mode === 'custom'
+  ) {
     url =
       creds.mode === 'openrouter'
         ? 'https://openrouter.ai/api/v1/chat/completions'
@@ -52,18 +280,27 @@ export async function streamCloudCompletion({
           ? 'https://api.openai.com/v1/chat/completions'
           : creds.mode === 'xai'
             ? 'https://api.x.ai/v1/chat/completions'
-            : 'https://api.deepseek.com/chat/completions';
-    headers.Authorization = `Bearer ${creds.apiKey}`;
+            : creds.mode === 'huggingface'
+              ? HF_ROUTER_URL
+              : creds.mode === 'custom'
+                ? resolveChatCompletionsUrl(creds.baseUrl)
+                : 'https://api.deepseek.com/chat/completions';
+
+    if (creds.apiKey) {
+      headers.Authorization = `Bearer ${creds.apiKey}`;
+    }
     if (creds.mode === 'openrouter') {
       headers['HTTP-Referer'] = 'https://jackdestmanalive.com/inference/';
       headers['X-Title'] = 'Freedom AI (Verve)';
+      headers['X-OpenRouter-Title'] = 'Freedom AI';
+      headers['X-OpenRouter-Categories'] = 'general-chat,programming-app';
     }
     bodyObj = {
-      model: creds.modelId,
+      model: effectiveModelId,
       stream: true,
       temperature,
       max_tokens: maxTokens,
-      messages: systemPrompt ? [{ role: 'system', content: systemPrompt }, ...cleanMsgs] : cleanMsgs,
+      messages: formatOpenAIMessages(messages, systemPrompt),
     };
   } else if (creds.mode === 'anthropic') {
     url = 'https://api.anthropic.com/v1/messages';
@@ -71,22 +308,19 @@ export async function streamCloudCompletion({
     headers['anthropic-version'] = '2023-06-01';
     headers['anthropic-dangerous-direct-browser-access'] = 'true';
     bodyObj = {
-      model: creds.modelId,
+      model: effectiveModelId,
       stream: true,
       max_tokens: maxTokens,
       temperature,
       system: systemPrompt || undefined,
-      messages: cleanMsgs,
+      messages: formatAnthropicMessages(messages),
     };
   } else if (creds.mode === 'gemini') {
-    url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(creds.modelId)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(creds.apiKey)}`;
+    url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(effectiveModelId)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(creds.apiKey)}`;
     bodyObj = {
       systemInstruction: systemPrompt ? { parts: [{ text: systemPrompt }] } : undefined,
       generationConfig: { temperature, maxOutputTokens: maxTokens },
-      contents: cleanMsgs.map((m) => ({
-        role: m.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: m.content }],
-      })),
+      contents: formatGeminiContents(messages),
     };
   }
 
@@ -108,7 +342,7 @@ export async function streamCloudCompletion({
   let fullText = '';
   let firstTokMs = null;
   let estOutTokens = 0;
-  let actualInTokens = Math.max(12, Math.ceil((systemPrompt.length + cleanMsgs.reduce((a, m) => a + m.content.length, 0)) / 4));
+  let actualInTokens = estimatePromptTokens(messages, systemPrompt);
   let actualOutTokens = 0;
 
   while (true) {
@@ -147,7 +381,7 @@ export async function streamCloudCompletion({
         if (parsed.usageMetadata?.candidatesTokenCount) actualOutTokens = parsed.usageMetadata.candidatesTokenCount;
       } else {
         const delta = parsed.choices?.[0]?.delta;
-        piece = delta?.content || '';
+        piece = typeof delta?.content === 'string' ? delta.content : '';
         if (parsed.usage?.prompt_tokens) actualInTokens = parsed.usage.prompt_tokens;
         if (parsed.usage?.completion_tokens) actualOutTokens = parsed.usage.completion_tokens;
       }
@@ -181,5 +415,100 @@ export async function streamCloudCompletion({
     ttftMs: firstTokMs ?? totalMs,
     decodeTps: (finalOut / Math.max(1, totalMs - (firstTokMs || 0))) * 1000,
     provider: creds.mode,
+    modelId: effectiveModelId,
   };
+}
+
+function extractHttpStatus(err) {
+  if (typeof err?.status === 'number') return err.status;
+  const m = String(err?.message || '').match(/\bAPI returned (\d{3})\b/);
+  return m ? Number(m[1]) : null;
+}
+
+function isRetryableFallbackError(err, signal) {
+  if (signal?.aborted || err?.name === 'AbortError') return false;
+  if (err?.code === 'NO_API_KEY') return true;
+  const status = extractHttpStatus(err);
+  if (status === 429 || status === 502 || status === 503 || status === 504 || status === 529) {
+    return true;
+  }
+  const msg = String(err?.message || '').toLowerCase();
+  if (
+    msg.includes('rate limit') ||
+    msg.includes('overloaded') ||
+    msg.includes('temporarily unavailable') ||
+    msg.includes('at capacity') ||
+    msg.includes('service unavailable') ||
+    msg.includes('fetch failed') ||
+    msg.includes('networkerror') ||
+    msg.includes('failed to fetch') ||
+    msg.includes('timeout')
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Streams from the primary candidate model and automatically falls back through
+ * `candidates.slice(1)` on transient provider errors (HTTP 429/502/503/504,
+ * missing key, or network failure) before any token is emitted.
+ */
+export async function streamWithAutoFallback({ candidates = [], ...streamOpts } = {}) {
+  const list = Array.isArray(candidates) ? candidates.filter(Boolean) : [];
+  if (list.length === 0) {
+    const err = new Error('NO_CANDIDATES');
+    err.code = 'NO_CANDIDATES';
+    throw err;
+  }
+
+  const fallbackEvents = [];
+  let lastError = null;
+
+  for (let i = 0; i < list.length; i += 1) {
+    const model = list[i];
+    let emittedAny = false;
+    const origOnFirstToken = streamOpts.onFirstToken;
+    const origOnToken = streamOpts.onToken;
+
+    try {
+      const result = await streamCloudCompletion({
+        ...streamOpts,
+        model,
+        onFirstToken: (info) => {
+          emittedAny = true;
+          if (origOnFirstToken) origOnFirstToken(info);
+        },
+        onToken: (info) => {
+          emittedAny = true;
+          if (origOnToken) origOnToken(info);
+        },
+      });
+      return {
+        ...result,
+        usedModel: model,
+        fallbackEvents,
+      };
+    } catch (err) {
+      lastError = err;
+      const hasNext = i < list.length - 1;
+      if (!hasNext || emittedAny || !isRetryableFallbackError(err, streamOpts.signal)) {
+        if (err && typeof err === 'object') {
+          err.fallbackEvents = fallbackEvents;
+        }
+        throw err;
+      }
+      fallbackEvents.push({
+        fromModelId: model.id,
+        toModelId: list[i + 1].id,
+        status: extractHttpStatus(err),
+        reason: String(err?.message || err).slice(0, 200),
+      });
+    }
+  }
+
+  if (lastError && typeof lastError === 'object') {
+    lastError.fallbackEvents = fallbackEvents;
+  }
+  throw lastError || new Error('ALL_CANDIDATES_FAILED');
 }

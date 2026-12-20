@@ -75,6 +75,10 @@ export class OnboardingTracker {
     this.store.setKV('onboarding_v1', this.state).catch(() => {});
   }
 
+  getMilestone(stepId) {
+    return this.state.milestones[stepId] || null;
+  }
+
   getSummary() {
     const completed = FUNNEL_STEPS.filter((s) => Boolean(this.state.milestones[s.id])).length;
     return {

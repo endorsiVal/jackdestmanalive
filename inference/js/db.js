@@ -156,6 +156,14 @@ export class LocalChatStore {
       temperature: 0.65,
       maxTokens: 512,
       enableThinking: false,
+      systemPreset: 'balanced',
+      customSystemPrompt: '',
+      webSearchEnabled: false,
+      autoValueRoute: true,
+      allowCheapSpillover: false,
+      arenaMode: false,
+      arenaModelA: 'cloud-gpt-5',
+      arenaModelB: 'cloud-claude-sonnet-4',
       apiKeys: {
         openrouter: '',
         openai: '',
@@ -163,6 +171,12 @@ export class LocalChatStore {
         gemini: '',
         xai: '',
         deepseek: '',
+        huggingface: '',
+      },
+      customProvider: {
+        baseUrl: '',
+        apiKey: '',
+        modelId: '',
       },
       savingsProfile: {
         billsMo: 85,

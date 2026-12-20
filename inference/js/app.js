@@ -10,22 +10,51 @@
  */
 
 import { APP_BRAND, PLAN_TIERS, STRIPE_LINKS } from './config.js';
-import { LIFE_PLAYBOOKS, MODEL_CATALOG, PIP_DEFAULT_SYSTEM, getModelById } from './models.js';
+import {
+  LIFE_PLAYBOOKS,
+  MODEL_CATALOG,
+  PIP_DEFAULT_SYSTEM,
+  SYSTEM_PRESETS,
+  SUBSCRIPTION_BRIDGES,
+  getModelById,
+  sortModelsByBestValue,
+  selectBestFreeOrCheapest,
+} from './models.js';
 import { VerveRuntime } from './verve-runtime.js';
 import { LocalChatStore } from './db.js';
 import { PipCompanion, renderFreedomEmblemSVG, renderPipSVG } from './mascot.js';
 import { LocalInferenceEngine } from './engine.js';
-import { resolveCloudCredentials, streamCloudCompletion } from './cloud-router.js';
+import { resolveCloudCredentials, streamCloudCompletion, streamWithAutoFallback } from './cloud-router.js';
 import { WorkspaceFS } from './workspace-fs.js';
 import { runInIsolatedSandbox } from './sandbox-runner.js';
 import { executeAgentTool, runCodingAgentLoop } from './agent-harness.js';
 import { EXPERIMENTS, OnboardingTracker } from './analytics.js';
+import { buildOpenRouterPKCEUrl, handleOpenRouterCallback, fetchLiveOpenRouterCatalog } from './openrouter-auth.js';
+import { searchPublicWeb, formatWebContextPrompt } from './web-search.js';
+import { ArenaCompareManager } from './arena-compare.js';
+import { CommandPalette } from './command-palette.js';
+import { readAttachedFiles, encodeSharePayload, decodeShareHash, exportThreadMarkdown, VoiceController } from './attachments.js';
+import { HARNESS_PROVIDERS, buildHarnessContextPacket, applyExternalHarnessReply } from './harness-bridge.js';
 
 const $ = (id) => document.getElementById(id);
 
 const fmtUsd = (micros, digits = 2) => `$${(micros / 1_000_000).toFixed(digits)}`;
 const fmtWholeUsd = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
-const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escHtml = (s) =>
+  String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+const safeHttpUrl = (u) => {
+  try {
+    const parsed = new URL(String(u || ''));
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : '';
+  } catch {
+    return '';
+  }
+};
 
 class PipVerveApp {
   constructor() {
@@ -35,8 +64,12 @@ class PipVerveApp {
     this.pip = new PipCompanion();
     this.workspace = new WorkspaceFS(this.store);
     this.onboarding = new OnboardingTracker(this.store);
+    this.arena = new ArenaCompareManager(this.store);
+    this.voice = new VoiceController();
+    this.palette = null;
 
     this.settings = LocalChatStore.defaultSettings();
+    this.settings.activeModelId = this.settings.selectedModelId;
     this.meter = LocalChatStore.defaultMeter('free');
     this.threads = [];
     this.activeThreadId = null;
@@ -45,13 +78,47 @@ class PipVerveApp {
     this.loadedLocalModelId = null;
     this.loadAbortCtrl = null;
     this.cloudAbortCtrl = null;
+    this.arenaAbortCtrls = [];
+    this._localArenaLock = Promise.resolve();
     this.isBusy = false;
     this.hwInfo = null;
     this.studioOpen = false;
+    this.arenaMode = false;
     this.agentMode = false;
     this.studioTab = 'code';
     this.modelCatFilter = 'all';
     this.modelQueryFilter = '';
+    this.sortBestValue = false;
+    this.lastSandboxSummary = '';
+    this.pendingAttachments = [];
+    this.sharedPreview = null;
+    this.speakingMsgIdx = null;
+    this._toastTimer = null;
+
+    // Clean inspection & helper references
+    this.buildOpenRouterPKCEUrl = buildOpenRouterPKCEUrl;
+    this.encodeSharePayload = encodeSharePayload;
+    this.decodeShareHash = decodeShareHash;
+    this.readAttachedFiles = readAttachedFiles;
+    this.searchPublicWeb = searchPublicWeb;
+    this.formatWebContextPrompt = formatWebContextPrompt;
+    this.exportThreadMarkdown = exportThreadMarkdown;
+    this.sortModelsByBestValue = sortModelsByBestValue;
+    this.selectBestFreeOrCheapest = selectBestFreeOrCheapest;
+    this.SUBSCRIPTION_BRIDGES = SUBSCRIPTION_BRIDGES;
+    this.HARNESS_PROVIDERS = HARNESS_PROVIDERS;
+    this.buildHarnessContextPacket = buildHarnessContextPacket;
+    this.applyExternalHarnessReply = applyExternalHarnessReply;
+  }
+
+  showToast(message, isError = false, durationMs = 3800) {
+    const el = $('app-toast');
+    if (!el) return;
+    el.textContent = String(message || '');
+    el.classList.toggle('is-error', Boolean(isError));
+    el.hidden = false;
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => { el.hidden = true; }, durationMs);
   }
 
   async init() {
@@ -60,7 +127,7 @@ class PipVerveApp {
     if (sideEmblem) sideEmblem.innerHTML = renderFreedomEmblemSVG({ size: 36, idSuffix: 'brand' });
     this.pip.mount($('hero-pip'), { size: 92, idSuffix: 'hero' });
     this.pip.setStatusElement($('pip-status-line'));
-    this.pip.setState('wave', 'All 23 open & closed frontier models — 0% markup.');
+    this.pip.setState('wave', 'All 28 open, free-cloud & closed frontier models — 0% markup.');
 
     // 2. Initialize IndexedDB local-first storage + Verve WASM concurrently!
     const [verveRes] = await Promise.all([
@@ -71,22 +138,26 @@ class PipVerveApp {
       this.store.init(),
     ]);
 
-    // 3. Hydrate persisted settings, meter state, threads, workspace FS, and onboarding funnel
+    // 3. Hydrate persisted settings, meter state, threads, workspace FS, arena stats, and onboarding funnel
     const [savedSettings, savedMeter] = await Promise.all([
       this.store.getKV('settings', null),
       this.store.getKV('meter', null),
       this.workspace.load(),
       this.onboarding.init(),
+      this.arena.init(),
     ]);
 
     if (savedSettings) {
+      const defaults = LocalChatStore.defaultSettings();
       this.settings = {
-        ...LocalChatStore.defaultSettings(),
+        ...defaults,
         ...savedSettings,
-        apiKeys: { ...LocalChatStore.defaultSettings().apiKeys, ...(savedSettings.apiKeys || {}) },
-        savingsProfile: { ...LocalChatStore.defaultSettings().savingsProfile, ...(savedSettings.savingsProfile || {}) },
+        apiKeys: { ...defaults.apiKeys, ...(savedSettings.apiKeys || {}) },
+        customProvider: { ...defaults.customProvider, ...(savedSettings.customProvider || {}) },
+        savingsProfile: { ...defaults.savingsProfile, ...(savedSettings.savingsProfile || {}) },
       };
     }
+    this.settings.activeModelId = this.settings.selectedModelId;
     if (savedMeter) {
       this.meter = { ...LocalChatStore.defaultMeter(this.settings.planId), ...savedMeter };
     } else {
@@ -94,6 +165,35 @@ class PipVerveApp {
     }
 
     this.threads = await this.store.getAllThreads();
+
+    // Handle OpenRouter PKCE callback strictly when ?code= is present (zero calls on cold load!)
+    if (window.location.search.includes('code=')) {
+      const cb = await handleOpenRouterCallback(window.location.search);
+      if (cb.ok && cb.key) {
+        this.settings.apiKeys.openrouter = cb.key;
+        await this.store.setKV('settings', this.settings);
+        this.showToast('OpenRouter connected! Free Cloud & 0%-margin models are ready.');
+      } else if (cb.error) {
+        this.showToast(cb.error, true, 5500);
+      }
+    }
+
+    // Parse URL deep links (?model=, ?prompt=, ?mode=arena|studio)
+    const params = new URLSearchParams(window.location.search);
+    const paramModel = params.get('model');
+    if (paramModel && MODEL_CATALOG.some((m) => m.id === paramModel)) {
+      this.settings.selectedModelId = paramModel;
+      this.settings.activeModelId = paramModel;
+      this.settings.autoValueRoute = false;
+    }
+
+    // Sync Arena defaults from settings if not already stored
+    if (this.settings.arenaModelA && !MODEL_CATALOG.some((m) => m.id === this.arena.modelAId)) {
+      this.arena.modelAId = this.settings.arenaModelA;
+    }
+    if (this.settings.arenaModelB && !MODEL_CATALOG.some((m) => m.id === this.arena.modelBId)) {
+      this.arena.modelBId = this.settings.arenaModelB;
+    }
 
     // Apply active A/B hero headline variant
     const h1 = $('hero-headline');
@@ -119,11 +219,44 @@ class PipVerveApp {
     this.updateModelChrome();
     this.updateMeterUI();
     this.updateSavingsUI();
+    this.updatePowerStripUI();
+    this.populateArenaSelects();
+    this.renderArena();
+    this.renderBridgePresets();
+    this.renderByosProviders();
     this.renderModelsModal();
     this.renderPlansModal();
     this.renderVerveLabModal();
     this.renderStudio();
+    this.mountCommandPalette();
     this.bindEvents();
+
+    // Prefill prompt deep link safely without auto-sending
+    const paramPrompt = params.get('prompt');
+    if (paramPrompt) {
+      const chatInput = $('chat-input');
+      if (chatInput) {
+        chatInput.value = paramPrompt;
+        chatInput.style.height = 'auto';
+        chatInput.style.height = `${Math.min(180, chatInput.scrollHeight)}px`;
+      }
+    }
+
+    // Mode deep links (?mode=arena or ?mode=studio)
+    const paramMode = (params.get('mode') || '').toLowerCase();
+    if (paramMode === 'arena') this.setArenaMode(true);
+    else if (paramMode === 'studio') this.setStudioOpen(true);
+
+    // Read-only #share=<base64url> preview (never mutates user's threads until Fork!)
+    if (window.location.hash && window.location.hash.startsWith('#share=')) {
+      this.loadShareHash(window.location.hash);
+    }
+
+    // Hide voice dictation button gracefully when browser doesn't support SpeechRecognition
+    const voiceBtn = $('btn-voice-dictate');
+    if (voiceBtn && !this.voice.isDictationSupported) {
+      voiceBtn.hidden = true;
+    }
 
     // Multi-tab instant sync
     this.store.onSync(async (msg) => {
@@ -219,26 +352,171 @@ class PipVerveApp {
   openThread(threadId) {
     const th = this.threads.find((t) => t.id === threadId);
     if (!th) return;
+    this.sharedPreview = null;
+    $('share-banner').hidden = true;
+    if (this.arenaMode) this.setArenaMode(false);
     this.activeThreadId = th.id;
     this.localEngine.resetConversation();
     $('welcome-view').hidden = true;
     $('chat-messages').hidden = false;
     this.renderMessages(th);
+    this.updateThreadActionsBar();
     this.renderThreadList();
     this.closeMobileSidebar();
     this.pip.setState('idle', 'Picked right back up where we left off.');
   }
 
   startNewChat() {
+    this.sharedPreview = null;
+    $('share-banner').hidden = true;
+    if (this.arenaMode) this.setArenaMode(false);
+    this.voice.stopSpeaking();
+    this.speakingMsgIdx = null;
     this.activeThreadId = null;
     this.localEngine.resetConversation();
     $('welcome-view').hidden = false;
     $('chat-messages').hidden = true;
     $('chat-messages').innerHTML = '';
+    this.updateThreadActionsBar();
     this.renderThreadList();
     this.closeMobileSidebar();
     this.pip.setState('wave', 'Fresh page! What would you like to tackle today?');
     $('chat-input').focus();
+  }
+
+  updateThreadActionsBar() {
+    const bar = $('thread-actions-bar');
+    if (!bar) return;
+    const th = this.getActiveThread();
+    if (!th || this.arenaMode || this.sharedPreview) {
+      bar.hidden = true;
+      return;
+    }
+    bar.hidden = false;
+    $('thread-bar-title').textContent = th.title || 'Conversation';
+  }
+
+  loadShareHash(hashStr) {
+    const decoded = decodeShareHash(hashStr);
+    if (!decoded.ok || !decoded.payload) {
+      this.showToast(decoded.error || 'Could not open shared link — invalid payload.', true, 5000);
+      return false;
+    }
+    this.sharedPreview = {
+      title: decoded.payload.title || 'Shared Freedom AI Thread',
+      messages: decoded.payload.messages.map((m) => ({
+        role: m.role,
+        content: m.content,
+        metaText: m.metaText || 'Shared (read-only)',
+      })),
+      truncated: Boolean(decoded.payload.truncated),
+    };
+    if (this.arenaMode) this.setArenaMode(false);
+    this.activeThreadId = null;
+    $('welcome-view').hidden = true;
+    $('chat-messages').hidden = false;
+    $('share-banner').hidden = false;
+    $('share-banner-text').textContent = this.sharedPreview.truncated
+      ? `"${this.sharedPreview.title}" (truncated to 24 KB limit). Fork to keep & continue locally.`
+      : `"${this.sharedPreview.title}". Read-only until you click Fork into My Freedom AI.`;
+    this.updateThreadActionsBar();
+    this.renderMessages(this.sharedPreview, { readOnly: true });
+    this.pip.setState('idle', 'Previewing a shared thread safely (read-only).');
+    return true;
+  }
+
+  async forkSharedThread() {
+    if (!this.sharedPreview) return;
+    const src = this.sharedPreview;
+    const id = `th_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const forked = {
+      id,
+      title: `${src.title || 'Shared Thread'} (fork)`,
+      modelId: this.settings.selectedModelId,
+      pinned: false,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      messages: src.messages.map((m) => ({
+        role: m.role === 'assistant' ? 'assistant' : 'user',
+        content: String(m.content || ''),
+        metaText: String(m.metaText || 'Forked locally'),
+        ts: Date.now(),
+      })),
+    };
+    this.sharedPreview = null;
+    $('share-banner').hidden = true;
+    if (window.location.hash.startsWith('#share=') && window.history?.replaceState) {
+      window.history.replaceState({}, document.title, `${window.location.pathname}${window.location.search}`);
+    }
+    this.threads.unshift(forked);
+    this.activeThreadId = id;
+    await this.store.saveThread(forked);
+    if (this.verve.ready) this.verve.indexThreads(this.threads);
+    this.renderMessages(forked);
+    this.updateThreadActionsBar();
+    this.renderThreadList();
+    this.showToast('Forked into your local conversations!');
+    this.pip.setState('celebrating', 'Forked! Ask a follow-up right below.');
+  }
+
+  dismissSharedPreview() {
+    this.sharedPreview = null;
+    $('share-banner').hidden = true;
+    if (window.location.hash.startsWith('#share=') && window.history?.replaceState) {
+      window.history.replaceState({}, document.title, `${window.location.pathname}${window.location.search}`);
+    }
+    this.startNewChat();
+  }
+
+  async branchThreadAt(idx) {
+    const th = this.getActiveThread();
+    if (!th || !Array.isArray(th.messages) || idx < 0 || idx >= th.messages.length) return;
+    const clonedMsgs = JSON.parse(JSON.stringify(th.messages.slice(0, idx + 1)));
+    const baseTitle = (th.title || 'Conversation').replace(/\s*\(branch\)$/i, '').slice(0, 44);
+    const branchId = `th_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const branch = {
+      id: branchId,
+      title: `${baseTitle} (branch)`,
+      modelId: th.modelId || this.settings.selectedModelId,
+      pinned: false,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      messages: clonedMsgs,
+    };
+    this.threads.unshift(branch);
+    this.activeThreadId = branchId;
+    await this.store.saveThread(branch);
+    if (this.verve.ready) this.verve.indexThreads(this.threads);
+    this.onboarding.record('branched_thread');
+    this.renderMessages(branch);
+    this.updateThreadActionsBar();
+    this.renderThreadList();
+    this.showToast('Branched into a new saved thread.');
+  }
+
+  async retryMessageAt(idx) {
+    if (this.isBusy) return;
+    const th = this.getActiveThread();
+    if (!th || !Array.isArray(th.messages) || idx < 0 || idx >= th.messages.length) return;
+    let userIdx = -1;
+    for (let i = idx; i >= 0; i -= 1) {
+      if (th.messages[i].role === 'user') {
+        userIdx = i;
+        break;
+      }
+    }
+    if (userIdx < 0) return;
+    const promptText = th.messages[userIdx].content || '';
+    const savedAtts = Array.isArray(th.messages[userIdx].attachments)
+      ? th.messages[userIdx].attachments
+      : [];
+    th.messages = th.messages.slice(0, userIdx);
+    await this.store.saveThread(th);
+    if (savedAtts.length > 0) {
+      this.pendingAttachments = savedAtts.slice();
+      this.renderAttachmentChips();
+    }
+    await this.handleSend(promptText);
   }
 
   getActiveThread() {
@@ -265,20 +543,21 @@ class PipVerveApp {
     if (this.verve.ready) this.verve.indexThreads(this.threads);
     $('welcome-view').hidden = true;
     $('chat-messages').hidden = false;
+    this.updateThreadActionsBar();
     this.renderThreadList();
     return th;
   }
 
-  renderMessages(thread) {
+  renderMessages(thread, { readOnly = false } = {}) {
     const wrap = $('chat-messages');
     wrap.innerHTML = '';
     for (let i = 0; i < thread.messages.length; i++) {
-      wrap.appendChild(this._createMessageEl(thread.messages[i], i));
+      wrap.appendChild(this._createMessageEl(thread.messages[i], i, { readOnly }));
     }
     this._scrollToBottom();
   }
 
-  _createMessageEl(msg, idx) {
+  _createMessageEl(msg, idx, { readOnly = false } = {}) {
     const row = document.createElement('div');
     row.className = `msg-row ${msg.role}`;
     row.dataset.msgIndex = String(idx);
@@ -297,10 +576,27 @@ class PipVerveApp {
     content.className = 'msg-content';
     content.innerHTML = msg.role === 'assistant'
       ? this.verve.renderMarkdown(msg.content || '')
-      : `<p>${(msg.content || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')}</p>`;
+      : `<p>${escHtml(msg.content || '').replace(/\n/g, '<br>')}</p>`;
     bubble.appendChild(content);
 
-    if (msg.role === 'assistant') {
+    if (msg.role === 'user') {
+      if (Array.isArray(msg.attachments) && msg.attachments.length > 0) {
+        const attNote = document.createElement('div');
+        attNote.className = 'msg-attachments-note';
+        attNote.textContent = `Attached: ${msg.attachments.map((a) => a.name).join(', ')}`;
+        bubble.appendChild(attNote);
+      }
+      if (!readOnly) {
+        const uMeta = document.createElement('div');
+        uMeta.className = 'msg-meta-bar';
+        uMeta.innerHTML = `
+          <span>You</span>
+          <span class="msg-actions">
+            <button type="button" class="msg-act-btn btn-branch-msg" data-branch-index="${idx}">Branch</button>
+          </span>`;
+        bubble.appendChild(uMeta);
+      }
+    } else if (msg.role === 'assistant') {
       if (Array.isArray(msg.trace) && msg.trace.length > 0) {
         const tBox = document.createElement('div');
         tBox.className = 'agent-trace-box';
@@ -314,12 +610,30 @@ class PipVerveApp {
           .join('');
         bubble.appendChild(tBox);
       }
+      if (Array.isArray(msg.sources) && msg.sources.length > 0) {
+        const sRow = document.createElement('div');
+        sRow.className = 'msg-sources-row';
+        sRow.innerHTML = msg.sources
+          .map((s) => {
+            const href = safeHttpUrl(s?.url);
+            if (!href) return '';
+            return `<a class="msg-source-chip" href="${escHtml(href)}" target="_blank" rel="noopener noreferrer">${escHtml(s.title || s.source || 'Source')}</a>`;
+          })
+          .join('');
+        if (sRow.innerHTML) bubble.appendChild(sRow);
+      }
+      const speakBtnHtml = this.voice.isSpeechSupported
+        ? `<button type="button" class="msg-act-btn" data-speak-msg="${idx}">${this.speakingMsgIdx === idx ? 'Stop' : 'Read Aloud'}</button>`
+        : '';
       const meta = document.createElement('div');
       meta.className = 'msg-meta-bar';
       meta.innerHTML = `
         <span class="msg-telemetry">${escHtml(msg.metaText || 'Pip · Ready')}</span>
         <span class="msg-actions">
           <button type="button" class="msg-act-btn" data-copy-msg="${idx}">Copy</button>
+          ${!readOnly ? `<button type="button" class="msg-act-btn btn-branch-msg" data-branch-index="${idx}">Branch</button>` : ''}
+          ${!readOnly ? `<button type="button" class="msg-act-btn" data-retry-index="${idx}">Retry</button>` : ''}
+          ${speakBtnHtml}
           <button type="button" class="msg-act-btn" data-log-msg-save="50">Saved $50!</button>
         </span>`;
       bubble.appendChild(meta);
@@ -334,65 +648,183 @@ class PipVerveApp {
     sc.scrollTop = sc.scrollHeight;
   }
 
-  // ================= MODEL SELECTION & PROGRESS =================
+  // ================= MODEL SELECTION, AUTO-ROUTE & PROGRESS =================
+
+  resolveAutoRoute(taskType = 'general') {
+    const hw = {
+      webgpu: Boolean(this.hwInfo?.webgpuHardware),
+      deviceMemory: typeof navigator !== 'undefined' ? (navigator.deviceMemory || 0) : 0,
+      threads: this.hwInfo?.cores || (typeof navigator !== 'undefined' ? (navigator.hardwareConcurrency || 1) : 1),
+    };
+    return selectBestFreeOrCheapest({
+      catalog: MODEL_CATALOG,
+      apiKeys: this.settings.apiKeys,
+      customProvider: this.settings.customProvider,
+      taskType,
+      hardware: hw,
+      allowCheapSpillover: Boolean(this.settings.allowCheapSpillover),
+    });
+  }
+
+  renderBridgePresets() {
+    const box = $('bridge-preset-pills');
+    if (!box) return;
+    const compat = SUBSCRIPTION_BRIDGES.filter((b) => b.kind === 'openai-compat');
+    box.innerHTML = compat
+      .map(
+        (b) => `<button type="button" class="bridge-preset-pill" data-bridge-id="${escHtml(b.id)}" title="${escHtml(b.description)}">${escHtml(b.shortLabel)}</button>`
+      )
+      .join('');
+  }
+
+  renderByosProviders() {
+    const box = $('byos-provider-pills');
+    if (!box) return;
+    box.innerHTML = HARNESS_PROVIDERS.map((p) => {
+      if (p.id === 'openrouter') {
+        return `<button type="button" class="byos-provider-pill" data-byos-pkce="true" title="${escHtml(p.note)}">${escHtml(p.label)}</button>`;
+      }
+      const href = safeHttpUrl(p.url);
+      if (!href) return '';
+      return `<a class="byos-provider-pill" href="${escHtml(href)}" target="_blank" rel="noopener noreferrer" title="${escHtml(p.note)}">${escHtml(p.label)} &nearr;</a>`;
+    }).join('');
+  }
 
   updateModelChrome() {
-    const m = getModelById(this.settings.selectedModelId);
-    const isLoaded = m.tier === 'local' && this.loadedLocalModelId === m.id && this.localEngine.isLoaded();
-    const isCloud = m.tier === 'cloud';
-    const hasKey = isCloud && Boolean(resolveCloudCredentials(m, this.settings.apiKeys));
+    const autoOn = Boolean(this.settings.autoValueRoute);
+    if (autoOn) {
+      const route = this.resolveAutoRoute(this.agentMode || this.studioOpen ? 'coding' : 'general');
+      const m = route.model;
+      const isCloud = m.tier === 'cloud';
+      $('active-model-name').textContent = `Auto: ${m.name}`;
+      $('active-model-dot').className = `model-dot ${isCloud ? 'cloud' : ''}`;
+      $('active-model-sub').textContent = `Best Free → ${route.tierLabel.replace(/^Tier \d+\s*·\s*/i, '')}`;
+      $('composer-model-label').textContent = `Auto · ${m.name}`;
+    } else {
+      const m = getModelById(this.settings.selectedModelId);
+      const isLoaded = m.tier === 'local' && this.loadedLocalModelId === m.id && this.localEngine.isLoaded();
+      const isCloud = m.tier === 'cloud';
+      const hasKey = isCloud && Boolean(resolveCloudCredentials(m, this.settings.apiKeys, this.settings.customProvider));
 
-    $('active-model-name').textContent = m.name;
-    $('active-model-dot').className = `model-dot ${isCloud ? 'cloud' : ''}`;
-    $('active-model-sub').textContent = isCloud
-      ? (hasKey ? `Cloud · ${m.costLabel} · Key Ready` : `Cloud · Add Key or Use Free Local`)
-      : (isLoaded ? `On Device · Ready ($0)` : `Free · On Device (${m.sizeLabel})`);
-    $('composer-model-label').textContent = isCloud
-      ? `${m.name} · Cloud`
-      : `${m.name} · ${isLoaded ? 'Ready ($0)' : 'Free Local'}`;
+      $('active-model-name').textContent = m.name;
+      $('active-model-dot').className = `model-dot ${isCloud ? 'cloud' : ''}`;
+      $('active-model-sub').textContent = isCloud
+        ? (hasKey ? `Cloud · ${m.costLabel} · Key Ready` : `Cloud · Add Key or Use Free Local`)
+        : (isLoaded ? `On Device · Ready ($0)` : `Free · On Device (${m.sizeLabel})`);
+      $('composer-model-label').textContent = isCloud
+        ? `${m.name} · ${m.category === 'free-cloud' ? 'Free Cloud' : 'Cloud'}`
+        : `${m.name} · ${isLoaded ? 'Ready ($0)' : 'Free Local'}`;
+    }
+
+    const autoBtn = $('btn-auto-route');
+    if (autoBtn) {
+      autoBtn.setAttribute('aria-pressed', String(autoOn));
+      autoBtn.classList.toggle('is-on', autoOn);
+      autoBtn.textContent = autoOn ? 'Auto: Best Free (On)' : 'Auto: Best Free (Off)';
+    }
+    const spillChk = $('chk-cheap-spillover');
+    if (spillChk) spillChk.checked = Boolean(this.settings.allowCheapSpillover);
+    const sortBtn = $('btn-sort-best-value');
+    if (sortBtn) {
+      sortBtn.setAttribute('aria-pressed', String(this.sortBestValue));
+      sortBtn.classList.toggle('active', Boolean(this.sortBestValue));
+    }
   }
 
   renderModelsModal() {
     const q = (this.modelQueryFilter || '').trim().toLowerCase();
     const cat = this.modelCatFilter || 'all';
     const matchesQuery = (m) =>
-      !q || `${m.name} ${m.family} ${m.license} ${m.tagline}`.toLowerCase().includes(q);
+      !q || `${m.name} ${m.family} ${m.license} ${m.tagline} ${m.region || ''}`.toLowerCase().includes(q);
 
     const locals = MODEL_CATALOG.filter((m) => m.category === 'local' && matchesQuery(m));
+    const freeCloud = MODEL_CATALOG.filter((m) => m.category === 'free-cloud' && matchesQuery(m));
     const closed = MODEL_CATALOG.filter((m) => m.category === 'closed' && matchesQuery(m));
     const openCloud = MODEL_CATALOG.filter((m) => m.category === 'open-cloud' && matchesQuery(m));
 
     const cardHtml = (m) => {
-      const sel = m.id === this.settings.selectedModelId ? 'selected' : '';
+      const sel = !this.settings.autoValueRoute && m.id === this.settings.selectedModelId ? 'selected' : '';
       const loaded = m.tier === 'local' && this.loadedLocalModelId === m.id && this.localEngine.isLoaded();
-      const badgeClass = m.category === 'open-cloud' ? 'open-cloud' : (m.category === 'closed' ? 'closed' : '');
+      const badgeClass = m.category === 'open-cloud'
+        ? 'open-cloud'
+        : m.category === 'closed'
+          ? 'closed'
+          : m.category === 'free-cloud'
+            ? 'free-cloud'
+            : '';
       const badgeText = m.tier === 'cloud'
         ? m.costLabel
         : (loaded ? 'Loaded · $0.00' : `$0.00 · ${m.sizeLabel}`);
+      const blendedTag = m.blendedPerM > 0
+        ? `~$${(m.blendedPerM / 1_000_000).toFixed(2)}/1M blend`
+        : '$0.00 blend';
+      const tags = [m.region, m.contextWindow ? `${m.contextWindow} ctx` : '', blendedTag, m.supportsVision ? 'Vision' : '']
+        .filter(Boolean)
+        .map((t) => `<span class="model-mini-tag">${escHtml(t)}</span>`)
+        .join('');
       return `
-        <button type="button" class="model-choice-card ${sel}" data-select-model="${m.id}">
+        <button type="button" class="model-choice-card ${sel}" data-select-model="${escHtml(m.id)}">
           <div class="model-choice-top">
-            <strong>${m.name}</strong>
-            <span class="model-choice-badge ${badgeClass}">${badgeText}</span>
+            <strong>${escHtml(m.name)}</strong>
+            <span class="model-choice-badge ${badgeClass}">${escHtml(badgeText)}</span>
           </div>
-          <p><strong style="font-size:0.78rem;color:var(--text-muted);">${m.family} · ${m.license}</strong> — ${m.tagline}</p>
+          <p><strong style="font-size:0.78rem;color:var(--text-muted);">${escHtml(m.family)} · ${escHtml(m.license)}</strong> — ${escHtml(m.tagline)}</p>
+          ${tags ? `<div class="model-meta-line">${tags}</div>` : ''}
         </button>`;
     };
 
-    $('section-local-models').hidden = (cat !== 'all' && cat !== 'local') || locals.length === 0;
-    $('section-closed-models').hidden = (cat !== 'all' && cat !== 'closed') || closed.length === 0;
-    $('section-open-cloud-models').hidden = (cat !== 'all' && cat !== 'open-cloud') || openCloud.length === 0;
+    const bvSection = $('section-best-value-models');
+    const bvGrid = $('best-value-models-grid');
+    if (this.sortBestValue && bvSection && bvGrid) {
+      const catPool = cat === 'all' ? MODEL_CATALOG : MODEL_CATALOG.filter((m) => m.category === cat);
+      const ranked = sortModelsByBestValue(catPool.filter(matchesQuery));
+      bvSection.hidden = false;
+      bvGrid.innerHTML = ranked.map(cardHtml).join('');
+      const resolved = this.resolveAutoRoute(this.agentMode || this.studioOpen ? 'coding' : 'general');
+      if ($('auto-route-resolved-pill')) {
+        $('auto-route-resolved-pill').textContent = `Auto picks: ${resolved.model.name} (${resolved.tierLabel})`;
+      }
+      $('section-local-models').hidden = true;
+      if ($('section-free-cloud-models')) $('section-free-cloud-models').hidden = true;
+      $('section-closed-models').hidden = true;
+      $('section-open-cloud-models').hidden = true;
+    } else {
+      if (bvSection) bvSection.hidden = true;
+      $('section-local-models').hidden = (cat !== 'all' && cat !== 'local') || locals.length === 0;
+      const fcSection = $('section-free-cloud-models');
+      if (fcSection) fcSection.hidden = (cat !== 'all' && cat !== 'free-cloud') || freeCloud.length === 0;
+      $('section-closed-models').hidden = (cat !== 'all' && cat !== 'closed') || closed.length === 0;
+      $('section-open-cloud-models').hidden = (cat !== 'all' && cat !== 'open-cloud') || openCloud.length === 0;
 
-    $('local-models-grid').innerHTML = locals.map(cardHtml).join('');
-    $('closed-models-grid').innerHTML = closed.map(cardHtml).join('');
-    $('open-cloud-models-grid').innerHTML = openCloud.map(cardHtml).join('');
+      $('local-models-grid').innerHTML = locals.map(cardHtml).join('');
+      if ($('free-cloud-models-grid')) $('free-cloud-models-grid').innerHTML = freeCloud.map(cardHtml).join('');
+      $('closed-models-grid').innerHTML = closed.map(cardHtml).join('');
+      $('open-cloud-models-grid').innerHTML = openCloud.map(cardHtml).join('');
+    }
+
+    const autoBtn = $('btn-auto-route');
+    if (autoBtn) {
+      const autoOn = Boolean(this.settings.autoValueRoute);
+      autoBtn.setAttribute('aria-pressed', String(autoOn));
+      autoBtn.classList.toggle('is-on', autoOn);
+      autoBtn.textContent = autoOn ? 'Auto: Best Free (On)' : 'Auto: Best Free (Off)';
+    }
+    if ($('chk-cheap-spillover')) $('chk-cheap-spillover').checked = Boolean(this.settings.allowCheapSpillover);
+    if ($('btn-sort-best-value')) {
+      $('btn-sort-best-value').setAttribute('aria-pressed', String(this.sortBestValue));
+      $('btn-sort-best-value').classList.toggle('active', Boolean(this.sortBestValue));
+    }
 
     $('key-openrouter').value = this.settings.apiKeys.openrouter || '';
+    if ($('key-huggingface')) $('key-huggingface').value = this.settings.apiKeys.huggingface || '';
     $('key-gemini').value = this.settings.apiKeys.gemini || '';
     $('key-openai').value = this.settings.apiKeys.openai || '';
     $('key-anthropic').value = this.settings.apiKeys.anthropic || '';
     if ($('key-xai')) $('key-xai').value = this.settings.apiKeys.xai || '';
     $('key-deepseek').value = this.settings.apiKeys.deepseek || '';
+    if ($('custom-base-url')) $('custom-base-url').value = this.settings.customProvider?.baseUrl || '';
+    if ($('custom-api-key')) $('custom-api-key').value = this.settings.customProvider?.apiKey || '';
+    if ($('custom-model-id')) $('custom-model-id').value = this.settings.customProvider?.modelId || '';
     $('select-local-backend').value = this.settings.preferredBackend || 'auto';
   }
 
@@ -455,6 +887,8 @@ class PipVerveApp {
           });
         }
         this.settings.selectedModelId = res.model.id;
+        this.settings.activeModelId = res.model.id;
+        this.settings.autoValueRoute = false;
       }
       this.updateModelChrome();
       this.renderModelsModal();
@@ -475,26 +909,284 @@ class PipVerveApp {
     }
   }
 
-  // ================= SEND & STREAM GENERATION (CHAT + AGENT HARNESS) =================
+  // ================= V2 POWER FEATURES: ARENA, PALETTE, ATTACHMENTS, PRESETS, EXPORT =================
 
-  async _callUnifiedModel(model, messages, systemPrompt, onStreamText, teleEl) {
+  getEffectiveSystemPrompt(model) {
+    const presetKey = this.settings.systemPreset || 'balanced';
+    if (presetKey === 'custom') {
+      const custom = (this.settings.customSystemPrompt || '').trim();
+      if (custom) return custom;
+    }
+    const preset = SYSTEM_PRESETS[presetKey];
+    if (preset && preset.prompt) return preset.prompt;
+    return model?.defaultSystem || PIP_DEFAULT_SYSTEM;
+  }
+
+  updatePowerStripUI() {
+    const webBtn = $('btn-web-search');
+    const webOn = Boolean(this.settings.webSearchEnabled);
+    if (webBtn) {
+      webBtn.setAttribute('aria-pressed', String(webOn));
+      webBtn.classList.toggle('is-on', webOn);
+      const lbl = $('web-search-label');
+      if (lbl) lbl.textContent = webOn ? 'Web: On' : 'Web: Off';
+    }
+    const presetSel = $('system-preset-select');
+    const presetVal = this.settings.systemPreset || 'balanced';
+    if (presetSel) presetSel.value = SYSTEM_PRESETS[presetVal] ? presetVal : 'balanced';
+    const customRow = $('custom-system-row');
+    if (customRow) customRow.hidden = presetVal !== 'custom';
+    const customInput = $('custom-system-prompt');
+    if (customInput && customInput.value !== (this.settings.customSystemPrompt || '')) {
+      customInput.value = this.settings.customSystemPrompt || '';
+    }
+  }
+
+  renderAttachmentChips() {
+    const box = $('attachment-chips');
+    if (!box) return;
+    if (!this.pendingAttachments.length) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML = this.pendingAttachments
+      .map((att, idx) => {
+        const thumb = att.kind === 'image' && /^data:image\/(png|jpeg);base64,/.test(att.dataUrl || '')
+          ? `<img class="attachment-chip-thumb" src="${escHtml(att.dataUrl)}" alt="">`
+          : '';
+        return `<span class="attachment-chip" title="${escHtml(att.name)}">
+          ${thumb}
+          <span>${escHtml(att.name)}</span>
+          <button type="button" class="attachment-chip-remove" data-remove-att="${idx}" aria-label="Remove ${escHtml(att.name)}">&times;</button>
+        </span>`;
+      })
+      .join('');
+  }
+
+  _prependTextAttachmentsForLocal(messages) {
+    return messages.map((m) => {
+      if (!Array.isArray(m.attachments) || m.attachments.length === 0) {
+        return { role: m.role, content: m.content };
+      }
+      let content = String(m.content || '');
+      for (const att of m.attachments) {
+        if (att?.kind === 'text' && typeof att.text === 'string' && att.text.length > 0) {
+          content = `[Attached file: ${att.name}]\n${att.text}\n\n${content}`;
+        }
+      }
+      return { role: m.role, content };
+    });
+  }
+
+  populateArenaSelects() {
+    const selA = $('arena-model-a');
+    const selB = $('arena-model-b');
+    if (!selA || !selB) return;
+    const groups = [
+      { key: 'local', label: 'Free On-Device ($0)' },
+      { key: 'free-cloud', label: 'Free Cloud ($0)' },
+      { key: 'closed', label: 'Closed Frontier (0% Markup)' },
+      { key: 'open-cloud', label: 'Open & Global Cloud (0% Markup)' },
+    ];
+    const html = groups
+      .map((g) => {
+        const items = MODEL_CATALOG.filter((m) => m.category === g.key);
+        if (!items.length) return '';
+        return `<optgroup label="${escHtml(g.label)}">${items
+          .map((m) => {
+            const shortCost = String(m.costLabel || '')
+              .replace(/\s*·\s*(At Cost|On Device|Free Cloud)/gi, '')
+              .trim();
+            return `<option value="${escHtml(m.id)}">${escHtml(m.name)}${shortCost ? ` (${escHtml(shortCost)})` : ''}</option>`;
+          })
+          .join('')}</optgroup>`;
+      })
+      .join('');
+    selA.innerHTML = html;
+    selB.innerHTML = html;
+    selA.value = MODEL_CATALOG.some((m) => m.id === this.arena.modelAId) ? this.arena.modelAId : 'cloud-gpt-5';
+    selB.value = MODEL_CATALOG.some((m) => m.id === this.arena.modelBId) ? this.arena.modelBId : 'cloud-claude-sonnet-4';
+  }
+
+  setArenaMode(open) {
+    this.arenaMode = Boolean(open);
+    const view = $('arena-view');
+    const scroll = $('chat-scroll');
+    if (view) view.hidden = !this.arenaMode;
+    if (scroll) scroll.hidden = this.arenaMode;
+    document.querySelectorAll('[data-toggle-arena]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(this.arenaMode));
+      btn.classList.toggle('active', this.arenaMode);
+    });
+    this.updateThreadActionsBar();
+    if (this.arenaMode) {
+      this.onboarding.record('opened_arena');
+      this.populateArenaSelects();
+      this.renderArena();
+      this.closeMobileSidebar();
+      $('chat-input')?.focus();
+    }
+  }
+
+  renderArena() {
+    const box = $('arena-results');
+    if (!box) return;
+    box.innerHTML = this.arena.renderArenaHtml(escHtml, (md) => this.verve.renderMarkdown(md));
+  }
+
+  mountCommandPalette() {
+    this.palette = new CommandPalette({
+      getModels: () => MODEL_CATALOG,
+      getThreads: () => this.threads,
+      getActions: () => [
+        { id: 'new-chat', label: 'New Conversation', description: 'Start a fresh local-first thread', keywords: 'clear reset' },
+        { id: 'toggle-arena', label: this.arenaMode ? 'Exit Arena Compare' : 'Toggle Arena Compare', description: 'Pit two models side-by-side with win-rate leaderboard', keywords: 'compare versus battle' },
+        { id: 'toggle-studio', label: this.studioOpen ? 'Close Code Studio' : 'Toggle Code Studio', description: 'Open isolated split-pane IDE & Web Worker sandbox', keywords: 'ide code preview tests' },
+        { id: 'toggle-web', label: this.settings.webSearchEnabled ? 'Disable Web Search' : 'Enable Web Search', description: 'Toggle live Wikipedia REST context & OpenRouter :online', keywords: 'search online internet' },
+        { id: 'connect-or', label: 'Connect Free OpenRouter', description: '1-click OAuth PKCE setup (no credit card)', keywords: 'oauth pkce free key' },
+        { id: 'export-md', label: 'Export Thread as Markdown', description: 'Download current conversation as freedom-ai-chat.md', keywords: 'download save md' },
+        { id: 'copy-share', label: 'Copy Share Link', description: 'Encode current thread safely into #share= URL', keywords: 'share link url' },
+        { id: 'toggle-theme', label: 'Toggle Light / Dark Theme', description: 'Switch between Heritage Ivory & Federal Dark', keywords: 'dark light mode' },
+        { id: 'open-models', label: 'Open 28-Model Picker & Keys', description: 'Browse local, free cloud, closed & open frontier models', keywords: 'models byok ollama huggingface' },
+        { id: 'open-plans', label: 'Open At-Cost Plans & Meter', description: 'Inspect 0% margin tiers & Verve two-bucket sandbox', keywords: 'pricing billing plans' },
+        { id: 'open-verve', label: 'Open Verve Proof & Speed Lab', description: '56 formal proofs & live WASM SIMD128 benchmarks', keywords: 'wasm benchmark proofs' },
+      ],
+      onSelectModel: async (m) => {
+        if (this.arenaMode) this.setArenaMode(false);
+        this.settings.selectedModelId = m.id;
+        this.settings.activeModelId = m.id;
+        this.settings.autoValueRoute = false;
+        this.updateModelChrome();
+        this.renderModelsModal();
+        await this.store.setKV('settings', this.settings);
+        this.showToast(`Switched model to ${m.name}`);
+      },
+      onSelectThread: (t) => {
+        this.openThread(t.id);
+      },
+      onRunAction: (action) => this._runPaletteAction(action?.id),
+    });
+    this.palette.mount();
+  }
+
+  async _runPaletteAction(actionId) {
+    this.onboarding.record('used_command_palette', { actionId });
+    switch (actionId) {
+      case 'new-chat': this.startNewChat(); break;
+      case 'toggle-arena': this.setArenaMode(!this.arenaMode); break;
+      case 'toggle-studio': this.setStudioOpen(!this.studioOpen); break;
+      case 'toggle-web': await this.toggleWebSearch(); break;
+      case 'connect-or': this.startOpenRouterPKCE(); break;
+      case 'export-md': this.exportActiveThreadMarkdown(); break;
+      case 'copy-share': await this.copyActiveShareLink(); break;
+      case 'toggle-theme':
+        this.applyTheme(this.settings.theme === 'dark' ? 'light' : 'dark');
+        await this.store.setKV('settings', this.settings);
+        break;
+      case 'open-models': this.renderModelsModal(); this.openModal('modal-models'); break;
+      case 'open-plans': this.renderPlansModal(); this.openModal('modal-plans'); break;
+      case 'open-verve': this.renderVerveLabModal(); this.renderFunnelMonitor(); this.openModal('modal-verve'); break;
+      default: break;
+    }
+  }
+
+  async toggleWebSearch() {
+    this.settings.webSearchEnabled = !this.settings.webSearchEnabled;
+    // Update aria-pressed & visual state synchronously (0 ms local-first UX)
+    this.updatePowerStripUI();
+    this.showToast(this.settings.webSearchEnabled ? 'Web search enabled for next prompt.' : 'Web search disabled.');
+    await this.store.setKV('settings', this.settings);
+  }
+
+  async startOpenRouterPKCE() {
+    try {
+      const callbackUrl = `${window.location.origin}${window.location.pathname}`;
+      const authUrl = await buildOpenRouterPKCEUrl(callbackUrl);
+      window.location.href = authUrl;
+    } catch (err) {
+      const msg = err?.message || 'Unable to start OpenRouter PKCE sign-in.';
+      const status = $('live-free-sync-status');
+      if (status) {
+        status.textContent = msg;
+        status.classList.add('is-error');
+      }
+      this.showToast(msg, true, 5000);
+    }
+  }
+
+  exportActiveThreadMarkdown() {
+    const th = this.getActiveThread() || this.sharedPreview;
+    if (!th) {
+      this.showToast('Open or start a conversation first to export Markdown.');
+      return;
+    }
+    const md = exportThreadMarkdown(th);
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'freedom-ai-chat.md';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const barStatus = $('thread-bar-status');
+    if (barStatus) {
+      barStatus.textContent = 'Exported .md ✓';
+      setTimeout(() => { barStatus.textContent = ''; }, 2000);
+    }
+  }
+
+  async copyActiveShareLink() {
+    const th = this.getActiveThread();
+    if (!th) {
+      this.showToast('Open or start a conversation first to copy a share link.');
+      return;
+    }
+    const payload = encodeSharePayload(th);
+    const shareUrl = `${window.location.origin}${window.location.pathname}#share=${payload}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      this.showToast('Read-only share link copied to clipboard!');
+    } catch {
+      this.showToast('Share link generated in address bar.');
+      if (window.history?.replaceState) {
+        window.history.replaceState({}, document.title, shareUrl);
+      }
+    }
+    this.onboarding.record('shared_thread');
+    const barStatus = $('thread-bar-status');
+    if (barStatus) {
+      barStatus.textContent = 'Link copied ✓';
+      setTimeout(() => { barStatus.textContent = ''; }, 2200);
+    }
+  }
+
+  // ================= SEND & STREAM GENERATION (CHAT, ARENA & AGENT HARNESS) =================
+
+  async _callUnifiedModel(model, messages, systemPrompt, onStreamText, teleEl, { webSearchOnline = false, abortCtrl = null, onFirstToken = null, onChunk = null, fallbackModels = [] } = {}) {
     if (model.tier === 'local') {
       const loaded = await this.ensureLocalModelLoaded(model);
       if (!loaded) throw new Error('Local model download paused.');
+      const localMsgs = this._prependTextAttachmentsForLocal(messages);
       let streamed = '';
       let lastRender = 0;
-      const res = await this.localEngine.generate(messages, {
+      let firstTtft = null;
+      const res = await this.localEngine.generate(localMsgs, {
         systemPrompt: systemPrompt || model.defaultSystem || PIP_DEFAULT_SYSTEM,
         enableThinking: Boolean(this.settings.enableThinking && model.supportsThinking),
         temperature: this.settings.temperature,
         maxTokens: this.settings.maxTokens,
         speculative: true,
         onPrefillDone: (pf) => {
+          firstTtft = pf.ttftMs;
+          if (onFirstToken) onFirstToken(pf);
           this.pip.setState('speaking', 'Writing your answer…');
           if (teleEl) teleEl.textContent = `${model.name} · TTFT ${pf.ttftMs.toFixed(0)} ms · $0.00 (On Device)`;
         },
         onToken: (tok) => {
           streamed += tok.piece;
+          if (onChunk) onChunk(tok.piece, tok.decodeTps);
           const now = performance.now();
           if (now - lastRender > 42) {
             if (onStreamText) onStreamText(streamed);
@@ -507,13 +1199,16 @@ class PipVerveApp {
       await this.store.setKV('meter', this.meter);
       return {
         text: res.text || streamed || '',
+        ttftMs: firstTtft ?? res.ttftMs ?? null,
+        decodeTps: res.decodeTps || 0,
+        costMicros: 0,
         metaText: `${model.name} · ${this.localEngine.backendInfo?.label || 'Local'} · ${(res.decodeTps || 0).toFixed(1)} tok/s · $0.00`,
       };
     }
 
     // Frontier Cloud path wrapped in Verve's formally verified two-bucket Reserve -> Settle!
     this._applyTimeRefill();
-    const estInTok = Math.max(40, Math.ceil((systemPrompt.length + messages.reduce((a, m) => a + m.content.length, 0)) / 4) + 60);
+    const estInTok = Math.max(40, Math.ceil((systemPrompt.length + messages.reduce((a, m) => a + String(m.content || '').length, 0)) / 4) + 60);
     const estOutTok = this.settings.maxTokens || 512;
     const estCostMicros = this.verve.computeCostMicros(estInTok, estOutTok, model.inRatePerM, model.outRatePerM);
 
@@ -528,31 +1223,35 @@ class PipVerveApp {
         resv.reason === 'cap_exceeded'
           ? `Verve’s verified per-request safety cap (${fmtUsd(this.meter.maxReqMicros)}) blocked this huge request (est. ${fmtUsd(estCostMicros, 4)}) to protect you from bill shock! Switch to a larger plan tier or shorten your paste.`
           : `Your 4-hour Base and Monthly Overage buckets are currently empty. Switch to a Free On-Device model ($0) or upgrade/refill in Plans & Kids Fund.`;
-      return { text: reasonMsg, metaText: 'Blocked safely by Verve contract', blocked: true };
+      return { text: reasonMsg, costMicros: 0, metaText: 'Blocked safely by Verve contract', blocked: true };
     }
 
     this.meter.baseRemMicros = resv.newBase;
     this.meter.overRemMicros = resv.newOver;
     this.updateMeterUI();
 
-    this.cloudAbortCtrl = new AbortController();
+    const ctrl = abortCtrl || new AbortController();
+    if (!abortCtrl) this.cloudAbortCtrl = ctrl;
     let lastRender = 0;
 
     try {
-      const res = await streamCloudCompletion({
-        model,
+      const streamOpts = {
         messages,
         systemPrompt: systemPrompt || PIP_DEFAULT_SYSTEM,
         temperature: this.settings.temperature,
         maxTokens: estOutTok,
         apiKeys: this.settings.apiKeys,
+        customProvider: this.settings.customProvider,
+        webSearchOnline: Boolean(webSearchOnline),
         verve: this.verve,
-        signal: this.cloudAbortCtrl.signal,
+        signal: ctrl.signal,
         onFirstToken: (info) => {
+          if (onFirstToken) onFirstToken(info);
           this.pip.setState('speaking', 'Streaming frontier answer…');
           if (teleEl) teleEl.textContent = `${model.name} · TTFT ${info.ttftMs.toFixed(0)} ms · Verve SSE`;
         },
         onToken: (tok) => {
+          if (onChunk) onChunk(tok.piece, tok.decodeTps);
           const now = performance.now();
           if (now - lastRender > 36) {
             if (onStreamText) onStreamText(tok.fullText);
@@ -560,13 +1259,20 @@ class PipVerveApp {
             lastRender = now;
           }
         },
-      });
+      };
+
+      const candidates = [model, ...(Array.isArray(fallbackModels) ? fallbackModels.filter((m) => m && m.id !== model.id) : [])];
+      const res = candidates.length > 1
+        ? await streamWithAutoFallback({ candidates, ...streamOpts })
+        : await streamCloudCompletion({ model, ...streamOpts });
+      const usedModel = res.usedModel || model;
+      const fbCount = Array.isArray(res.fallbackEvents) ? res.fallbackEvents.length : 0;
 
       const actualCostMicros = this.verve.computeCostMicros(
         res.promptTokens,
         res.outputTokens,
-        model.inRatePerM,
-        model.outRatePerM
+        usedModel.inRatePerM,
+        usedModel.outRatePerM
       );
       const settled = this.verve.settle(
         this.meter.baseRemMicros,
@@ -586,7 +1292,10 @@ class PipVerveApp {
 
       return {
         text: res.text,
-        metaText: `${model.name} (${res.provider}) · ${res.decodeTps.toFixed(0)} tok/s · ${fmtUsd(actualCostMicros, 4)} · Verve-verified`,
+        ttftMs: res.ttftMs,
+        decodeTps: res.decodeTps,
+        costMicros: actualCostMicros,
+        metaText: `${usedModel.name} (${res.provider})${fbCount ? ` · fallback x${fbCount}` : ''} · ${res.decodeTps.toFixed(0)} tok/s · ${fmtUsd(actualCostMicros, 4)} · Verve-verified`,
       };
     } catch (cloudErr) {
       const refunded = this.verve.settle(
@@ -604,7 +1313,90 @@ class PipVerveApp {
       this.updateMeterUI();
       throw cloudErr;
     } finally {
-      this.cloudAbortCtrl = null;
+      if (!abortCtrl) this.cloudAbortCtrl = null;
+    }
+  }
+
+  async handleArenaSend(promptText, attachedFiles = []) {
+    const modelA = getModelById($('arena-model-a')?.value || this.arena.modelAId);
+    const modelB = getModelById($('arena-model-b')?.value || this.arena.modelBId);
+    await this.arena.setModels(modelA.id, modelB.id);
+
+    this.isBusy = true;
+    this.arenaAbortCtrls = [];
+    $('btn-send').hidden = true;
+    $('btn-stop').hidden = false;
+    $('arena-status-hint').textContent = `Running ${modelA.name} vs ${modelB.name} concurrently…`;
+    this.pip.setState('thinking', 'Comparing two models head-to-head…');
+
+    let webContext = '';
+    if (this.settings.webSearchEnabled) {
+      const hits = await searchPublicWeb(promptText, 4);
+      if (hits.length > 0) webContext = formatWebContextPrompt(hits);
+    }
+
+    const runLane = async (model, prompt, { onToken, onMeta }) => {
+      if (model.tier === 'cloud' && !resolveCloudCredentials(model, this.settings.apiKeys, this.settings.customProvider)) {
+        return {
+          needsKey: true,
+          status: 'error',
+          error: `Key needed for ${model.name}. Switch to Free On-Device or Connect OpenRouter.`,
+        };
+      }
+      const sysBase = this.getEffectiveSystemPrompt(model);
+      const sysPrompt = webContext ? `${sysBase}\n\n${webContext}` : sysBase;
+      const messages = [{ role: 'user', content: prompt, attachments: attachedFiles }];
+      const laneCtrl = new AbortController();
+      this.arenaAbortCtrls.push(laneCtrl);
+
+      const exec = async () => this._callUnifiedModel(
+        model,
+        messages,
+        sysPrompt,
+        null,
+        null,
+        {
+          webSearchOnline: Boolean(this.settings.webSearchEnabled),
+          abortCtrl: laneCtrl,
+          onFirstToken: (info) => onMeta({ ttftMs: info.ttftMs }),
+          onChunk: (piece, tps) => {
+            onToken(piece);
+            if (Number.isFinite(tps) && tps > 0) onMeta({ decodeTps: tps });
+          },
+        }
+      );
+
+      if (model.tier === 'local') {
+        let release;
+        const waitTurn = this._localArenaLock;
+        this._localArenaLock = new Promise((resolve) => { release = resolve; });
+        await waitTurn;
+        try {
+          const out = await exec();
+          return { fullText: out.text, ttftMs: out.ttftMs, decodeTps: out.decodeTps, costMicros: out.costMicros || 0 };
+        } finally {
+          release();
+        }
+      }
+      const out = await exec();
+      return { fullText: out.text, ttftMs: out.ttftMs, decodeTps: out.decodeTps, costMicros: out.costMicros || 0 };
+    };
+
+    try {
+      await this.arena.runComparison({
+        prompt: promptText,
+        modelA,
+        modelB,
+        runSingleModel: runLane,
+        onUpdate: () => this.renderArena(),
+      });
+      $('arena-status-hint').textContent = 'Vote left, tie, or right to update your private leaderboard.';
+      this.pip.setState('celebrating', 'Both lanes finished — cast your vote!');
+    } finally {
+      this.arenaAbortCtrls = [];
+      this.isBusy = false;
+      $('btn-send').hidden = false;
+      $('btn-stop').hidden = true;
     }
   }
 
@@ -614,25 +1406,67 @@ class PipVerveApp {
     const text = (overridePrompt !== null ? overridePrompt : input.value).trim();
     if (!text) return;
 
-    const model = getModelById(this.settings.selectedModelId);
-
-    if (model.tier === 'cloud' && !resolveCloudCredentials(model, this.settings.apiKeys)) {
-      this.openModal('modal-models');
-      $('byok-saved-msg').textContent = `Add an OpenRouter (or ${model.directProvider}) key above, or pick any Free On-Device model!`;
+    // Route directly to Arena Compare when Arena mode is active!
+    if (this.arenaMode) {
+      const files = this.pendingAttachments.slice();
+      this.pendingAttachments = [];
+      this.renderAttachmentChips();
+      if (overridePrompt === null) {
+        input.value = '';
+        input.style.height = 'auto';
+      }
+      await this.handleArenaSend(text, files);
       return;
     }
+
+    const taskType =
+      this.agentMode || this.studioOpen || /\b(code|bug|debug|refactor|function|script|html|css|python|js|javascript|typescript|test|api|sql|regex)\b/i.test(text)
+        ? 'coding'
+        : 'general';
+    const autoPick = this.settings.autoValueRoute ? this.resolveAutoRoute(taskType) : null;
+    const model = autoPick ? autoPick.model : getModelById(this.settings.selectedModelId);
+    const fallbackCloudModels =
+      autoPick && model.tier === 'cloud'
+        ? autoPick.fallbackChain
+            .map((id) => MODEL_CATALOG.find((m) => m.id === id))
+            .filter((m) => m && m.tier === 'cloud')
+        : [];
+
+    if (model.tier === 'cloud' && !resolveCloudCredentials(model, this.settings.apiKeys, this.settings.customProvider)) {
+      this.openModal('modal-models');
+      $('byok-saved-msg').textContent = `Add an OpenRouter (or ${model.directProvider || 'Hugging Face / custom'}) key above, or pick any Free On-Device model!`;
+      return;
+    }
+
+    const attachedFiles = this.pendingAttachments.slice();
+    this.pendingAttachments = [];
+    this.renderAttachmentChips();
+    const attWarn = $('attachment-warning');
+    if (attWarn) attWarn.hidden = true;
 
     if (overridePrompt === null) {
       input.value = '';
       input.style.height = 'auto';
     }
 
-    this.onboarding.record('first_chat', { agentMode: this.agentMode });
+    this.onboarding.record('first_chat', { agentMode: this.agentMode, autoRoute: Boolean(autoPick) });
 
     const thread = await this.ensureActiveThread(text);
-    const userMsg = { role: 'user', content: text, ts: Date.now() };
+    const userMsg = {
+      role: 'user',
+      content: text,
+      ...(attachedFiles.length > 0 ? { attachments: attachedFiles } : {}),
+      ts: Date.now(),
+    };
     thread.messages.push(userMsg);
-    const asstMsg = { role: 'assistant', content: '', trace: [], metaText: this.agentMode ? 'Code Agent planning…' : 'Pip is thinking…', ts: Date.now() };
+    const asstMsg = {
+      role: 'assistant',
+      content: '',
+      trace: [],
+      sources: [],
+      metaText: this.agentMode ? 'Code Agent planning…' : (this.settings.webSearchEnabled ? 'Searching public web…' : (autoPick ? `Auto → ${model.name}…` : 'Pip is thinking…')),
+      ts: Date.now(),
+    };
     thread.messages.push(asstMsg);
     await this.store.saveThread(thread);
 
@@ -648,7 +1482,22 @@ class PipVerveApp {
     this.pip.setState('thinking', this.agentMode ? 'Running Verve Code Agent across workspace…' : 'Thinking through the clearest, most helpful answer…');
 
     try {
-      const history = thread.messages.slice(0, -1).map((m) => ({ role: m.role, content: m.content }));
+      let webContext = '';
+      if (this.settings.webSearchEnabled) {
+        const webResults = await searchPublicWeb(text, 4);
+        if (webResults.length > 0) {
+          asstMsg.sources = webResults;
+          webContext = formatWebContextPrompt(webResults);
+        }
+      }
+
+      const history = thread.messages.slice(0, -1).map((m) => ({
+        role: m.role,
+        content: m.content,
+        ...(Array.isArray(m.attachments) && m.attachments.length > 0 ? { attachments: m.attachments } : {}),
+      }));
+      const baseSys = this.getEffectiveSystemPrompt(model);
+      const effectiveSys = webContext ? `${baseSys}\n\n${webContext}` : baseSys;
 
       if (this.agentMode) {
         if (!this.studioOpen) this.setStudioOpen(true);
@@ -660,7 +1509,14 @@ class PipVerveApp {
           verve: this.verve,
           maxSteps: 5,
           callModel: async (loopMsgs, sysPrompt, onStream) => {
-            const out = await this._callUnifiedModel(model, loopMsgs, sysPrompt, onStream, teleEl);
+            const out = await this._callUnifiedModel(
+              model,
+              loopMsgs,
+              webContext ? `${sysPrompt}\n\n${webContext}` : sysPrompt,
+              onStream,
+              teleEl,
+              { webSearchOnline: Boolean(this.settings.webSearchEnabled), fallbackModels: fallbackCloudModels }
+            );
             lastMeta = out.metaText;
             return out;
           },
@@ -691,15 +1547,16 @@ class PipVerveApp {
         const res = await this._callUnifiedModel(
           model,
           history,
-          model.defaultSystem || PIP_DEFAULT_SYSTEM,
+          effectiveSys,
           (partial) => {
             contentEl.innerHTML = this.verve.renderMarkdown(partial);
             this._scrollToBottom();
           },
-          teleEl
+          teleEl,
+          { webSearchOnline: Boolean(this.settings.webSearchEnabled), fallbackModels: fallbackCloudModels }
         );
         asstMsg.content = res.text || '(Stopped before generating text)';
-        asstMsg.metaText = res.metaText;
+        asstMsg.metaText = autoPick ? `${res.metaText} · Auto` : res.metaText;
       }
 
       await this.store.saveThread(thread);
@@ -971,16 +1828,201 @@ class PipVerveApp {
       await this.store.setKV('settings', this.settings);
     });
 
+    // V2: Arena toggles, back button, pickers, voting & inline key CTAs
+    document.querySelectorAll('[data-toggle-arena]').forEach((btn) => {
+      btn.addEventListener('click', () => this.setArenaMode(!this.arenaMode));
+    });
+    if ($('btn-arena-back')) $('btn-arena-back').addEventListener('click', () => this.setArenaMode(false));
+    const onArenaSelectChange = async () => {
+      const aId = $('arena-model-a')?.value || this.arena.modelAId;
+      const bId = $('arena-model-b')?.value || this.arena.modelBId;
+      this.settings.arenaModelA = aId;
+      this.settings.arenaModelB = bId;
+      await this.arena.setModels(aId, bId);
+      await this.store.setKV('settings', this.settings);
+    };
+    if ($('arena-model-a')) $('arena-model-a').addEventListener('change', onArenaSelectChange);
+    if ($('arena-model-b')) $('arena-model-b').addEventListener('change', onArenaSelectChange);
+    if ($('arena-results')) {
+      $('arena-results').addEventListener('click', async (e) => {
+        const voteBtn = e.target.closest('[data-arena-vote-round]');
+        if (voteBtn) {
+          await this.arena.recordVote(voteBtn.dataset.arenaVoteRound, voteBtn.dataset.arenaVoteChoice);
+          this.renderArena();
+          return;
+        }
+        const connectBtn = e.target.closest('[data-arena-connect-key]');
+        if (connectBtn) {
+          this.renderModelsModal();
+          this.openModal('modal-models');
+          $('btn-connect-openrouter')?.focus();
+          return;
+        }
+        const localBtn = e.target.closest('[data-arena-switch-local]');
+        if (localBtn) {
+          const side = localBtn.dataset.arenaSide === 'b' ? 'b' : 'a';
+          const fallbackLocal = MODEL_CATALOG.find((m) => m.category === 'local')?.id || 'smollm2-135m-q4_0';
+          const newA = side === 'a' ? fallbackLocal : this.arena.modelAId;
+          const newB = side === 'b' ? fallbackLocal : this.arena.modelBId;
+          this.settings.arenaModelA = newA;
+          this.settings.arenaModelB = newB;
+          await this.arena.setModels(newA, newB);
+          await this.store.setKV('settings', this.settings);
+          this.populateArenaSelects();
+          this.showToast(`Switched Lane ${side.toUpperCase()} to Free On-Device model.`);
+        }
+      });
+    }
+
+    // V2: Command Palette button
+    if ($('btn-cmd-palette')) {
+      $('btn-cmd-palette').addEventListener('click', () => this.palette?.toggle());
+    }
+
+    // V2: Share preview Fork / Dismiss & Thread actions Export / Share
+    if ($('btn-fork-shared')) $('btn-fork-shared').addEventListener('click', () => this.forkSharedThread());
+    if ($('btn-dismiss-share')) $('btn-dismiss-share').addEventListener('click', () => this.dismissSharedPreview());
+    if ($('btn-export-thread-md')) $('btn-export-thread-md').addEventListener('click', () => this.exportActiveThreadMarkdown());
+    if ($('btn-copy-share-link')) $('btn-copy-share-link').addEventListener('click', () => this.copyActiveShareLink());
+
+    // V2: Attachments picker & chip removal
+    if ($('chat-attachment-input')) {
+      $('chat-attachment-input').addEventListener('change', async (e) => {
+        const fileList = e.target.files;
+        if (!fileList || fileList.length === 0) return;
+        const res = await readAttachedFiles(fileList);
+        if (Array.isArray(res.files) && res.files.length > 0) {
+          this.pendingAttachments.push(...res.files);
+          this.renderAttachmentChips();
+        }
+        const warnEl = $('attachment-warning');
+        if (warnEl) {
+          if (Array.isArray(res.skipped) && res.skipped.length > 0) {
+            warnEl.textContent = `Skipped: ${res.skipped.map((s) => `${s.name} (${s.reason})`).join(' · ')}`;
+            warnEl.hidden = false;
+          } else {
+            warnEl.hidden = true;
+          }
+        }
+        e.target.value = '';
+      });
+    }
+    if ($('attachment-chips')) {
+      $('attachment-chips').addEventListener('click', (e) => {
+        const rm = e.target.closest('[data-remove-att]');
+        if (!rm) return;
+        const idx = Number(rm.dataset.removeAtt);
+        if (Number.isInteger(idx) && idx >= 0 && idx < this.pendingAttachments.length) {
+          this.pendingAttachments.splice(idx, 1);
+          this.renderAttachmentChips();
+        }
+      });
+    }
+
+    // V2: Web Search toggle, System Prompt preset & custom prompt editor
+    if ($('btn-web-search')) {
+      $('btn-web-search').addEventListener('click', () => this.toggleWebSearch());
+    }
+    if ($('system-preset-select')) {
+      $('system-preset-select').addEventListener('change', async (e) => {
+        const val = e.target.value;
+        this.settings.systemPreset = SYSTEM_PRESETS[val] ? val : 'balanced';
+        this.updatePowerStripUI();
+        await this.store.setKV('settings', this.settings);
+      });
+    }
+    if ($('custom-system-prompt')) {
+      let sysSaveTimer = null;
+      $('custom-system-prompt').addEventListener('input', (e) => {
+        this.settings.customSystemPrompt = e.target.value;
+        clearTimeout(sysSaveTimer);
+        sysSaveTimer = setTimeout(() => { this.store.setKV('settings', this.settings); }, 250);
+      });
+    }
+
+    // V2: Voice dictation toggle
+    if ($('btn-voice-dictate')) {
+      $('btn-voice-dictate').addEventListener('click', () => {
+        const btn = $('btn-voice-dictate');
+        const lbl = $('voice-dictate-label');
+        if (this.voice.isListening()) {
+          this.voice.stopDictation();
+          btn.classList.remove('is-listening');
+          btn.setAttribute('aria-pressed', 'false');
+          if (lbl) lbl.textContent = 'Voice';
+          return;
+        }
+        const ok = this.voice.startDictation({
+          onInterim: (txt) => { if (lbl && txt) lbl.textContent = 'Listening…'; },
+          onFinal: (txt) => {
+            const inp = $('chat-input');
+            if (inp && txt) {
+              inp.value = `${inp.value ? `${inp.value} ` : ''}${txt}`;
+              inp.style.height = 'auto';
+              inp.style.height = `${Math.min(180, inp.scrollHeight)}px`;
+            }
+          },
+          onError: (err) => this.showToast(err.message, true),
+          onEnd: () => {
+            btn.classList.remove('is-listening');
+            btn.setAttribute('aria-pressed', 'false');
+            if (lbl) lbl.textContent = 'Voice';
+          },
+        });
+        if (ok) {
+          btn.classList.add('is-listening');
+          btn.setAttribute('aria-pressed', 'true');
+          if (lbl) lbl.textContent = 'Listening…';
+        }
+      });
+    }
+
+    // V2: OpenRouter PKCE Connect & Live Free Model Sync (strictly on user click!)
+    if ($('btn-connect-openrouter')) {
+      $('btn-connect-openrouter').addEventListener('click', () => this.startOpenRouterPKCE());
+    }
+    if ($('btn-sync-free-models')) {
+      $('btn-sync-free-models').addEventListener('click', async () => {
+        const statusEl = $('live-free-sync-status');
+        const listEl = $('live-free-models-list');
+        if (statusEl) {
+          statusEl.classList.remove('is-error');
+          statusEl.textContent = 'Fetching live zero-cost models from OpenRouter…';
+        }
+        try {
+          const cat = await fetchLiveOpenRouterCatalog();
+          if (statusEl) {
+            statusEl.textContent = `Synced ${cat.freeModels.length} live free ($0.00) models (${cat.paidCount} paid models tracked at 0% markup).`;
+          }
+          if (listEl) {
+            listEl.hidden = cat.freeModels.length === 0;
+            listEl.innerHTML = cat.freeModels
+              .slice(0, 60)
+              .map((m) => `<span class="live-free-pill" title="${escHtml(m.name)}">${escHtml(m.id)}</span>`)
+              .join('');
+          }
+        } catch (err) {
+          if (statusEl) {
+            statusEl.classList.add('is-error');
+            statusEl.textContent = `Could not sync live catalog: ${err?.message || 'Network error'}.`;
+          }
+        }
+      });
+    }
+
     // Modal close buttons + backdrop click + Escape
     document.querySelectorAll('[data-close-modal]').forEach((btn) => {
       btn.addEventListener('click', () => this.closeModal(btn.dataset.closeModal));
     });
     document.querySelectorAll('.modal-backdrop').forEach((bg) => {
+      if (bg.id === 'command-palette') return;
       bg.addEventListener('click', (e) => { if (e.target === bg) bg.hidden = true; });
     });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        document.querySelectorAll('.modal-backdrop').forEach((m) => { m.hidden = true; });
+        document.querySelectorAll('.modal-backdrop').forEach((m) => {
+          if (m.id !== 'command-palette') m.hidden = true;
+        });
         this.closeMobileSidebar();
       }
     });
@@ -1014,6 +2056,9 @@ class PipVerveApp {
     $('btn-stop').addEventListener('click', () => {
       this.localEngine.abort();
       if (this.cloudAbortCtrl) this.cloudAbortCtrl.abort();
+      if (Array.isArray(this.arenaAbortCtrls)) {
+        this.arenaAbortCtrls.forEach((c) => { try { c.abort(); } catch {} });
+      }
       if (this.loadAbortCtrl) this.loadAbortCtrl.abort();
     });
     $('btn-cancel-load').addEventListener('click', () => {
@@ -1041,29 +2086,185 @@ class PipVerveApp {
       this.renderModelsModal();
     });
 
-    // Model selection inside modal
+    // Model selection inside modal (explicit choice disables Auto-Route)
     $('modal-models').addEventListener('click', async (e) => {
       const card = e.target.closest('[data-select-model]');
       if (!card) return;
       this.settings.selectedModelId = card.dataset.selectModel;
-      await this.store.setKV('settings', this.settings);
+      this.settings.activeModelId = card.dataset.selectModel;
+      this.settings.autoValueRoute = false;
       this.updateModelChrome();
       this.renderModelsModal();
+      await this.store.setKV('settings', this.settings);
       const chosen = getModelById(this.settings.selectedModelId);
-      if (chosen.tier === 'local' || resolveCloudCredentials(chosen, this.settings.apiKeys)) {
+      if (chosen.tier === 'local' || resolveCloudCredentials(chosen, this.settings.apiKeys, this.settings.customProvider)) {
         this.closeModal('modal-models');
       }
     });
 
-    // Save BYOK keys locally
+    // V2.1: Smart Auto-Router toggle, Best-Free → Cheapest sort, Spillover checkbox
+    if ($('btn-auto-route')) {
+      $('btn-auto-route').addEventListener('click', async () => {
+        this.settings.autoValueRoute = !this.settings.autoValueRoute;
+        this.updateModelChrome();
+        this.renderModelsModal();
+        await this.store.setKV('settings', this.settings);
+        this.showToast(
+          this.settings.autoValueRoute
+            ? 'Smart Auto-Route enabled: Best Free → Cheapest.'
+            : 'Manual model selection active.'
+        );
+      });
+    }
+    if ($('btn-sort-best-value')) {
+      $('btn-sort-best-value').addEventListener('click', () => {
+        this.sortBestValue = !this.sortBestValue;
+        this.updateModelChrome();
+        this.renderModelsModal();
+      });
+    }
+    if ($('chk-cheap-spillover')) {
+      $('chk-cheap-spillover').addEventListener('change', async (e) => {
+        this.settings.allowCheapSpillover = Boolean(e.target.checked);
+        this.updateModelChrome();
+        this.renderModelsModal();
+        await this.store.setKV('settings', this.settings);
+      });
+    }
+
+    // V2.1: 1-click Local / Subscription Bridge Presets (Ollama / LM Studio / LiteLLM / vLLM)
+    if ($('bridge-preset-pills')) {
+      $('bridge-preset-pills').addEventListener('click', async (e) => {
+        const pill = e.target.closest('[data-bridge-id]');
+        if (!pill) return;
+        const bridge = SUBSCRIPTION_BRIDGES.find((b) => b.id === pill.dataset.bridgeId);
+        if (!bridge) return;
+        if ($('custom-base-url')) $('custom-base-url').value = bridge.baseUrl || '';
+        if ($('custom-model-id')) $('custom-model-id').value = bridge.defaultModelId || '';
+        this.settings.customProvider = {
+          baseUrl: bridge.baseUrl || '',
+          apiKey: ($('custom-api-key')?.value || '').trim(),
+          modelId: bridge.defaultModelId || '',
+        };
+        this.updateModelChrome();
+        if ($('byok-saved-msg')) {
+          $('byok-saved-msg').textContent = `Applied ${bridge.label} preset (${bridge.baseUrl}) ✓`;
+          setTimeout(() => { if ($('byok-saved-msg')) $('byok-saved-msg').textContent = ''; }, 3200);
+        }
+        this.showToast(`Applied ${bridge.label} local bridge preset.`);
+        await this.store.setKV('settings', this.settings);
+      });
+    }
+
+    // V2.1: Open BYOS Harness Bridge directly from #modal-models
+    if ($('btn-open-byos-bridge')) {
+      $('btn-open-byos-bridge').addEventListener('click', () => {
+        this.closeModal('modal-models');
+        this.setStudioOpen(true);
+        this.setStudioTab('byos');
+      });
+    }
+
+    // V2.1: BYOS Harness Bridge tab actions inside Code Studio
+    if ($('byos-provider-pills')) {
+      $('byos-provider-pills').addEventListener('click', (e) => {
+        if (e.target.closest('[data-byos-pkce]')) {
+          this.startOpenRouterPKCE();
+        }
+      });
+    }
+    if ($('btn-byos-copy')) {
+      $('btn-byos-copy').addEventListener('click', async () => {
+        const goal = ($('byos-goal-input')?.value || '').trim() || 'Improve the active workspace project and keep tests passing.';
+        const packet = buildHarnessContextPacket({
+          goal,
+          workspace: this.workspace,
+          verve: this.verve,
+          lastTestSummary: this.lastSandboxSummary || '',
+        });
+        const kb = (new TextEncoder().encode(packet).byteLength / 1024).toFixed(1);
+        let copied = false;
+        try {
+          await navigator.clipboard.writeText(packet);
+          copied = true;
+        } catch {
+          try {
+            const tmp = document.createElement('textarea');
+            tmp.value = packet;
+            tmp.style.position = 'fixed';
+            tmp.style.opacity = '0';
+            document.body.appendChild(tmp);
+            tmp.select();
+            copied = document.execCommand('copy');
+            tmp.remove();
+          } catch {}
+        }
+        if ($('byos-status')) {
+          $('byos-status').textContent = copied
+            ? `Copied ${kb} KB packet — paste into ChatGPT, Claude, or Gemini!`
+            : `Prepared ${kb} KB packet (clipboard blocked — allow copy permission).`;
+        }
+        this.showToast(copied ? `Copied ${kb} KB BYOS harness packet!` : `Prepared ${kb} KB packet.`);
+      });
+    }
+    if ($('btn-byos-apply')) {
+      $('btn-byos-apply').addEventListener('click', async () => {
+        const replyText = ($('byos-reply-input')?.value || '').trim();
+        const logEl = $('byos-result-log');
+        if (!replyText) {
+          if (logEl) {
+            logEl.hidden = false;
+            logEl.textContent = 'Paste a reply containing <tool> blocks or filename-labeled fenced code blocks first.';
+          }
+          return;
+        }
+        const applied = await applyExternalHarnessReply({ replyText, workspace: this.workspace });
+        if (logEl) logEl.hidden = false;
+        if (!applied.ok) {
+          const warns = (applied.warnings || []).map((w) => `• ${escHtml(w)}`).join('<br>');
+          if (logEl) {
+            logEl.innerHTML = `<div class="test-row fail"><strong>No changes applied.</strong><br>${warns || 'Could not find valid write_file/patch_file or filename-labeled code blocks.'}</div>`;
+          }
+          return;
+        }
+        await this.workspace.persist();
+        this.renderStudio();
+        this.refreshStudioPreview();
+
+        const entry = this.workspace.readFile('tests.js') !== null ? 'tests.js' : this.workspace.activeFile;
+        const testRes = await runInIsolatedSandbox({ files: this.workspace.files, entryFile: entry, timeoutMs: 2500 });
+        this.onboarding.record('ran_sandbox_test', { byos: true, ok: testRes.ok, passed: testRes.passed, total: testRes.total });
+        this.renderSandboxResult(testRes, `BYOS Harness Tests (${entry})`);
+
+        const warnsHtml = (applied.warnings || []).length
+          ? `<div style="margin-top:6px;color:var(--danger);">${applied.warnings.map((w) => `⚠ ${escHtml(w)}`).join('<br>')}</div>`
+          : '';
+        if (logEl) {
+          logEl.innerHTML =
+            `<div class="test-row ${testRes.ok ? 'pass' : 'fail'}">` +
+            `<strong>Applied ${applied.operationsCount} edit(s) to ${escHtml(applied.appliedFiles.join(', '))}</strong> (Undo snapshot saved)<br>` +
+            `Isolated Web Worker Tests: <strong>${testRes.ok ? `${testRes.passed}/${testRes.total} PASS` : `FAILED (${escHtml(testRes.error || `${testRes.passed}/${testRes.total}`)})`}</strong> in ${testRes.elapsedMs} ms` +
+            `</div>${warnsHtml}`;
+        }
+        this.showToast(`Patched ${applied.appliedFiles.length} file(s) & ran isolated tests!`);
+      });
+    }
+
+    // Save BYOK keys & Custom OpenAI-compatible endpoint locally
     $('btn-save-keys').addEventListener('click', async () => {
       this.settings.apiKeys = {
         openrouter: $('key-openrouter').value.trim(),
+        huggingface: ($('key-huggingface')?.value || '').trim(),
         gemini: $('key-gemini').value.trim(),
         openai: $('key-openai').value.trim(),
         anthropic: $('key-anthropic').value.trim(),
         xai: ($('key-xai')?.value || '').trim(),
         deepseek: $('key-deepseek').value.trim(),
+      };
+      this.settings.customProvider = {
+        baseUrl: ($('custom-base-url')?.value || '').trim(),
+        apiKey: ($('custom-api-key')?.value || '').trim(),
+        modelId: ($('custom-model-id')?.value || '').trim(),
       };
       this.settings.preferredBackend = $('select-local-backend').value;
       await this.store.setKV('settings', this.settings);
@@ -1072,7 +2273,7 @@ class PipVerveApp {
       setTimeout(() => { $('byok-saved-msg').textContent = ''; }, 3000);
     });
 
-    // Message actions (Copy text, Copy code block, Log savings!)
+    // Message actions (Copy text, Copy code block, Branch, Retry, Read Aloud, Log savings!)
     $('chat-messages').addEventListener('click', async (e) => {
       const copyCode = e.target.closest('[data-copy-code]');
       if (copyCode) {
@@ -1082,10 +2283,46 @@ class PipVerveApp {
         setTimeout(() => { copyCode.textContent = 'Copy'; }, 1500);
         return;
       }
+      const branchBtn = e.target.closest('[data-branch-index]');
+      if (branchBtn) {
+        await this.branchThreadAt(Number(branchBtn.dataset.branchIndex));
+        return;
+      }
+      const retryBtn = e.target.closest('[data-retry-index]');
+      if (retryBtn) {
+        await this.retryMessageAt(Number(retryBtn.dataset.retryIndex));
+        return;
+      }
+      const speakBtn = e.target.closest('[data-speak-msg]');
+      if (speakBtn) {
+        const idx = Number(speakBtn.dataset.speakMsg);
+        const src = this.getActiveThread() || this.sharedPreview;
+        const msg = src?.messages[idx];
+        if (!msg) return;
+        if (this.speakingMsgIdx === idx && this.voice.isSpeaking()) {
+          this.voice.stopSpeaking();
+          this.speakingMsgIdx = null;
+          speakBtn.textContent = 'Read Aloud';
+          return;
+        }
+        this.speakingMsgIdx = idx;
+        speakBtn.textContent = 'Stop';
+        this.voice.speak(msg.content || '', {
+          onEnd: () => {
+            if (this.speakingMsgIdx === idx) this.speakingMsgIdx = null;
+            speakBtn.textContent = 'Read Aloud';
+          },
+          onError: () => {
+            if (this.speakingMsgIdx === idx) this.speakingMsgIdx = null;
+            speakBtn.textContent = 'Read Aloud';
+          },
+        });
+        return;
+      }
       const copyMsg = e.target.closest('[data-copy-msg]');
       if (copyMsg) {
-        const th = this.getActiveThread();
-        const msg = th?.messages[Number(copyMsg.dataset.copyMsg)];
+        const src = this.getActiveThread() || this.sharedPreview;
+        const msg = src?.messages[Number(copyMsg.dataset.copyMsg)];
         if (msg) {
           navigator.clipboard?.writeText(msg.content).catch(() => {});
           copyMsg.textContent = 'Copied ✓';
@@ -1390,7 +2627,9 @@ class PipVerveApp {
     $('studio-panel-code').hidden = tabName !== 'code';
     $('studio-panel-preview').hidden = tabName !== 'preview';
     $('studio-panel-tests').hidden = tabName !== 'tests';
+    if ($('studio-panel-byos')) $('studio-panel-byos').hidden = tabName !== 'byos';
     if (tabName === 'preview') this.refreshStudioPreview();
+    if (tabName === 'byos') this.renderByosProviders();
   }
 
   renderStudio() {
@@ -1416,6 +2655,12 @@ class PipVerveApp {
     const badge = $('studio-test-badge');
     badge.className = `tab-badge ${res.ok ? 'pass' : 'fail'}`;
     badge.textContent = res.ok ? `${res.passed}/${res.total} Pass` : 'Fail';
+
+    // Keep compact test summary for BYOS Harness Bridge context packets
+    const failedList = (res.tests || []).filter((t) => !t.passed).map((t) => `${t.name}: ${t.error || 'failed'}`);
+    this.lastSandboxSummary = res.ok
+      ? `${titleLabel}: ${res.passed}/${res.total} tests passed in ${res.elapsedMs} ms.`
+      : `${titleLabel}: FAILED (${res.error || failedList.join('; ') || 'assertion failed'}).`;
 
     const rows = (res.tests || [])
       .map(

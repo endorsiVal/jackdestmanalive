@@ -1,0 +1,26 @@
+{
+  "name": "Freedom AI",
+  "short_name": "Freedom AI",
+  "description": "Every frontier AI model at 0% markup. Run free private on-device models or stream 28 open- and closed-source frontier models at raw provider cost, plus an isolated Code Studio.",
+  "start_url": "/inference/",
+  "scope": "/inference/",
+  "display": "standalone",
+  "background_color": "#F2EEE6",
+  "theme_color": "#2D3A50",
+  "orientation": "any",
+  "categories": ["productivity", "utilities", "developer"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
