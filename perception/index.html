@@ -97,29 +97,6 @@
               <img id="shared-portrait-img" class="shared-portrait-img" alt="Shared portrait" />
             </div>
 
-            <div class="shared-rating-col">
-              <div class="shared-score-ring-wrap" aria-label="Shared Rating">
-                <svg class="score-ring-svg" viewBox="0 0 100 100">
-                  <circle class="score-ring-bg" cx="50" cy="50" r="42" />
-                  <circle
-                    class="score-ring-fg"
-                    id="shared-score-ring"
-                    cx="50"
-                    cy="50"
-                    r="42"
-                    stroke-dasharray="263.89"
-                    stroke-dashoffset="263.89"
-                  />
-                </svg>
-                <div class="score-ring-label">
-                  <span class="score-number" id="shared-score-num">—</span>
-                  <span class="score-denom">/ 10</span>
-                </div>
-              </div>
-              <div class="halo-tier-pill" id="shared-halo-tier">—</div>
-              <div class="receptivity-lift" id="shared-lift-pill">—</div>
-            </div>
-
             <div class="shared-brain-col">
               <div class="shared-brain-head">
                 <span>Brain Emotion Map</span>
@@ -131,7 +108,7 @@
           </div>
 
           <div class="shared-embed-foot">
-            <span class="shared-foot-copy">Curious how your own photo scores?</span>
+            <span class="shared-foot-copy">Curious how your own photo might be perceived?</span>
             <button type="button" class="primary-cta" id="btn-shared-try-own">Try Your Own Photo</button>
           </div>
         </article>
@@ -202,9 +179,9 @@
         <div class="results-section hidden" id="single-results">
           <div class="hero-result-grid">
             <!-- Left: User Image, Rating & Share Card -->
-            <article class="score-panel glass-surface" aria-label="Impression Rating">
+            <article class="score-panel glass-surface" aria-label="Perceived emotions">
               <div class="score-card-bar">
-                <span class="tier-eyebrow">Impression Rating<a href="#legend-1" class="fn-ref" aria-label="Footnote 1">*1</a></span>
+                <span class="tier-eyebrow">Perceived emotions</span>
                 <button type="button" class="share-card-btn" id="btn-share-result" aria-label="Share your result">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="18" cy="5" r="3" />
@@ -219,28 +196,6 @@
 
               <div class="score-top">
                 <img id="res-portrait-img" class="portrait-frame" alt="Analyzed portrait" />
-                <div class="score-ring-wrap" aria-label="Rating out of 10">
-                  <svg class="score-ring-svg" viewBox="0 0 100 100">
-                    <circle class="score-ring-bg" cx="50" cy="50" r="42" />
-                    <circle
-                      class="score-ring-fg"
-                      id="res-score-ring"
-                      cx="50"
-                      cy="50"
-                      r="42"
-                      stroke-dasharray="263.89"
-                      stroke-dashoffset="263.89"
-                    />
-                  </svg>
-                  <div class="score-ring-label">
-                    <span class="score-number" id="res-score-num">—</span>
-                    <span class="score-denom">/ 10</span>
-                  </div>
-                </div>
-                <div class="tier-stack">
-                  <div class="halo-tier-pill" id="res-halo-tier">—</div>
-                  <div class="receptivity-lift" id="res-lift-pill">—</div>
-                </div>
               </div>
 
               <!-- Live Observer Perspective Switcher (multi-select up to 1 Gender + up to 1 Race/Culture) -->
@@ -263,33 +218,8 @@
                 </p>
               </div>
 
-              <!-- 5-Tier Perception Scale -->
-              <div class="halo-scale-block glass-surface-soft" aria-label="Perception Scale">
-                <div class="halo-scale-head">
-                  <span>Perception Scale<a href="#legend-2" class="fn-ref" aria-label="Footnote 2">*2</a></span>
-                  <span class="roi-code" id="res-upside-label">Potential: —</span>
-                </div>
-                <div class="halo-scale-track">
-                  <div class="halo-seg seg-friction"></div>
-                  <div class="halo-seg seg-neutral"></div>
-                  <div class="halo-seg seg-favorable"></div>
-                  <div class="halo-seg seg-advantage"></div>
-                  <div class="halo-seg seg-magnetic"></div>
-                  <div class="halo-upside-beam" id="res-upside-beam"></div>
-                  <div class="halo-marker current" id="res-marker-current" title="Current Score"></div>
-                  <div class="halo-marker potential" id="res-marker-potential" title="Achievable Potential"></div>
-                </div>
-                <div class="halo-scale-labels">
-                  <span>Friction</span>
-                  <span>Neutral</span>
-                  <span>Favorable</span>
-                  <span>High Adv.</span>
-                  <span>Magnetic</span>
-                </div>
-              </div>
-
               <div>
-                <h2 class="verdict-title" id="res-verdict-title">Summary</h2>
+                <h2 class="verdict-title" id="res-verdict-title">Perceived emotions</h2>
                 <p class="verdict-summary" id="res-verdict-summary"></p>
               </div>
 
@@ -417,6 +347,17 @@
             </article>
           </div>
 
+          <!-- Emotion Breakdown -->
+          <div class="section-head">
+            <div>
+              <h2 class="section-title major">Emotion Breakdown<a href="#legend-6" class="fn-ref" aria-label="Footnote 6">*6</a></h2>
+              <p class="section-sub" id="dominant-emotion-summary">Simulated impression intensities, not measured feelings or probabilities. Lighting, gaze and background can affect them. Click an emotion to map it on the brain.</p>
+            </div>
+          </div>
+
+          <div class="pathway-grid" id="stimulation-pathway"></div>
+          <div class="emotion-grid" id="single-emotion-grid"></div>
+
           <!-- 4 Real-World Impact Cards -->
           <div class="section-head">
             <div>
@@ -426,22 +367,11 @@
           </div>
           <div class="benefit-grid" id="single-benefit-grid"></div>
 
-          <!-- Emotion Breakdown -->
-          <div class="section-head">
-            <div>
-              <h2 class="section-title major">Emotion Breakdown<a href="#legend-6" class="fn-ref" aria-label="Footnote 6">*6</a></h2>
-              <p class="section-sub" id="dominant-emotion-summary">Simulated emotional signals — click any emotion to map it on the brain</p>
-            </div>
-          </div>
-
-          <div class="pathway-grid" id="stimulation-pathway"></div>
-          <div class="emotion-grid" id="single-emotion-grid"></div>
-
           <!-- Actionable Upgrades -->
           <div class="section-head">
             <div>
               <h2 class="section-title major">How to Improve</h2>
-              <p class="section-sub">Practical lighting, camera, and expression fixes ranked by score lift</p>
+              <p class="section-sub">Practical lighting, camera, and expression suggestions</p>
             </div>
           </div>
           <div class="tips-grid" id="single-tips-grid"></div>
@@ -460,7 +390,7 @@
         <div class="sample-strip bottom-benchmarks glass-surface-soft" id="single-sample-strip">
           <div class="sample-strip-head">
             <p class="sample-strip-label">Benchmark Examples</p>
-            <p class="sample-strip-sub">Inspect calibrated portraits to see how lighting, framing, and expression shift scores</p>
+            <p class="sample-strip-sub">Inspect calibrated portraits to see how lighting, framing, and expression shift impressions</p>
           </div>
           <div class="sample-chips" id="single-sample-chips"></div>
         </div>
@@ -473,7 +403,7 @@
             Multishot Comparison
           </h2>
           <p class="mode-lead">
-            Select multiple photos in one upload to rank them from worst to best and see what separates your strongest shot.
+            Select multiple photos to compare their simulated impressions and brain maps.
           </p>
         </div>
 
@@ -495,7 +425,7 @@
               </svg>
             </div>
             <p class="dropzone-title">Drop 2+ photos, click to select multiple, or paste</p>
-            <p class="dropzone-hint">JPG, PNG, or WebP · Automatically ranked from worst to best rating</p>
+            <p class="dropzone-hint">JPG, PNG, or WebP</p>
           </label>
 
           <!-- Multi-Photo Queue -->
@@ -503,7 +433,7 @@
             <div class="multi-queue-head">
               <div>
                 <span class="multi-queue-count" id="multi-queue-count">0 photos selected</span>
-                <span class="multi-queue-sub" id="multi-queue-sub">Select at least 2 photos to rank</span>
+                <span class="multi-queue-sub" id="multi-queue-sub">Select at least 2 photos to compare</span>
               </div>
               <div class="multi-queue-actions">
                 <button type="button" class="ghost-pill-btn" id="btn-multi-add-more">+ Add Photos</button>
@@ -520,7 +450,7 @@
                   data-picker-align="center"
                 ></div>
                 <button type="button" class="primary-cta" id="compare-analyze-btn" disabled>
-                  Rank &amp; Compare Photos
+                  Compare Photos
                 </button>
               </div>
             </div>
@@ -540,7 +470,7 @@
             <div class="progress-fill" id="compare-progress-fill"></div>
           </div>
           <p class="progress-stage-note" id="compare-progress-note">
-            Scoring each photo locally and ordering results from worst to best.
+            Analyzing each photo locally.
           </p>
         </div>
 
@@ -548,12 +478,12 @@
           <div id="multi-skipped-banner" class="warning-banner hidden"></div>
 
           <!-- Worst -> Best Progression Graph + Ordered Photo Strip -->
-          <article class="multi-graph-panel glass-surface" id="multi-graph-panel" aria-label="Worst to Best Rating Graph">
+          <article class="multi-graph-panel glass-surface" id="multi-graph-panel" aria-label="Photo selection">
             <div class="multi-graph-head">
               <div>
-                <h2 class="panel-heading">Worst → Best Rating Graph<a href="#legend-1" class="fn-ref" aria-label="Footnote 1">*1</a></h2>
+                <h2 class="panel-heading">Choose Photos</h2>
                 <p class="panel-caption" id="multi-graph-caption">
-                  Ordered from lowest to highest score · Click any two photos below to compare them directly
+                  Click photos below to compare them directly
                 </p>
               </div>
               <div class="multi-graph-head-right">
@@ -563,15 +493,11 @@
                   data-picker-variant="compact"
                   data-picker-align="right"
                 ></div>
-                <div class="multi-spread-pill" id="multi-spread-pill">—</div>
+
               </div>
             </div>
 
-            <div class="multi-chart-wrap" id="multi-chart-wrap">
-              <svg class="multi-ranking-svg" id="multi-ranking-svg" role="img" aria-label="Line and bar progression graph ordered from worst to best photo rating"></svg>
-            </div>
-
-            <div class="multi-ranked-strip" id="multi-ranked-strip" aria-label="Ranked photos worst to best"></div>
+            <div class="multi-ranked-strip" id="multi-ranked-strip" aria-label="Photos to compare"></div>
           </article>
 
           <!-- Pair Selector Bar + Simple Side-by-Side Insights -->
@@ -583,8 +509,8 @@
               <select class="multi-select" id="multi-select-b" aria-label="Select comparison photo B"></select>
             </div>
             <div class="multi-pair-presets">
-              <button type="button" class="cam-btn active" id="btn-pair-worst-best">Worst vs Best</button>
-              <button type="button" class="cam-btn hidden" id="btn-pair-top-two">Runner-Up vs Best</button>
+              <button type="button" class="cam-btn active" id="btn-pair-worst-best">First vs Last</button>
+              <button type="button" class="cam-btn hidden" id="btn-pair-top-two">Last Two</button>
             </div>
           </div>
 
@@ -623,8 +549,8 @@
           <div class="multi-scorecard-panel glass-surface" id="multi-scorecard-panel">
             <div class="multi-scorecard-head">
               <div>
-                <h3 class="panel-heading">Side-by-Side Breakdown (Worst → Best)</h3>
-                <p class="panel-caption">Best score in each category is highlighted so you can combine the strongest habits across shots</p>
+                <h3 class="panel-heading">Side-by-Side Breakdown</h3>
+                <p class="panel-caption">Compare photo cues and simulated emotion intensities across shots</p>
               </div>
             </div>
             <div class="multi-scorecard-scroll" id="multi-scorecard-wrap"></div>
@@ -718,7 +644,7 @@
         <div class="sample-strip bottom-benchmarks glass-surface-soft" id="compare-sample-strip">
           <div class="sample-strip-head">
             <p class="sample-strip-label">Benchmark Multishot Examples</p>
-            <p class="sample-strip-sub">Inspect calibrated multi-photo sets ranked from worst to best</p>
+            <p class="sample-strip-sub">Inspect calibrated multi-photo sets</p>
           </div>
           <div class="sample-chips" id="compare-sample-chips"></div>
         </div>
@@ -735,11 +661,11 @@
         <ol class="legend-list">
           <li id="legend-1">
             <span class="legend-mark">*1</span>
-            <div><strong>Impression Rating &amp; Privacy:</strong> Strict 1.5–9.5 scale computed 100% locally in your browser using MediaPipe 478-landmark 3D face analysis, person segmentation, Tri-Stream Foundation encoding (WebFace600K + Meta DINOv2-Small + OpenAI CLIP ViT-B/32 via WebAssembly ONNX Runtime), and a distilled Meta FAIR TRIBE v2 cortical model. Photos never leave your device.</div>
+            <div><strong>Privacy:</strong> Photos are analyzed locally in your browser and do not leave your device.</div>
           </li>
           <li id="legend-2">
             <span class="legend-mark">*2</span>
-            <div><strong>Perception Scale &amp; Real-World Impact:</strong> Estimated first-impression receptivity grounded in 100ms face-perception and attractiveness halo research (Willis &amp; Todorov, 2006; Chatterjee et al., 2009; Hamermesh, 2011; Batres &amp; Shiramizu, 2022). Not a clinical diagnostic.</div>
+            <div><strong>Real-World Impact:</strong> Estimated first-impression receptivity grounded in 100ms face-perception and attractiveness halo research (Willis &amp; Todorov, 2006; Chatterjee et al., 2009; Hamermesh, 2011; Batres &amp; Shiramizu, 2022). Not a clinical diagnostic.</div>
           </li>
           <li id="legend-3">
             <span class="legend-mark">*3</span>
@@ -802,25 +728,12 @@
         <button type="button" class="modal-close" id="close-science-modal" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-body">
-        <h3>1. Why Initial Brain Perception Shapes Everyday Treatment</h3>
-        <p>
-          Cognitive neuroscience and empirical social-psychology studies show that observers form durable impressions of trustworthiness, warmth, competence, and attractiveness within <strong>100 milliseconds</strong> of seeing a face (<em>Willis &amp; Todorov, 2006; Oosterhof &amp; Todorov, 2008</em>). Neuroimaging demonstrates that facial fluency and attractiveness co-activate occipitotemporal face cortex (FFA/OFA) and medial orbitofrontal reward cortex (mOFC/vmPFC), fueling the cross-cultural <strong>attractiveness halo effect</strong> verified across 45 countries (<em>Chatterjee et al., 2009; Tsukiura &amp; Cabeza, 2011; Batres &amp; Shiramizu, 2022</em>) and measurable labor-market and social-capital premiums (<em>Hamermesh, 2011; Hosoda et al., 2003</em>).
-        </p>
-
-        <h3>2. Tri-Stream Foundation Vision Pipeline (v4.0 — Local Server-Parity WASM)</h3>
-        <p>
-          Every uploaded portrait runs 100% locally in your browser via self-hosted WebAssembly (ONNX Runtime Web + MediaPipe Tasks, cached permanently on-device after first load) through five foundation models matching server-side ViT accuracy: <strong>WebFace600K</strong> (512-D mirror-symmetric Freiwald-Tsao AL/AM viewpoint-invariant ventral FFA geometry), <strong>Meta DINOv2-Small</strong> (768-D self-supervised ViT-S/14 capturing 3D facial structure, lighting falloff, and skin homogeneity), <strong>OpenAI CLIP ViT-B/32</strong> (512-D vision-language semantic gestalt capturing expression warmth, styling, and social impressions), <strong>MediaPipe FaceLandmarker</strong> (478 3D landmarks, 3/4-yaw-compensated iris gaze, 52 ARKit blendshapes, and 4×4 3D pose), and <strong>SelfieSegmenter</strong> (figure-ground bokeh fluency). A full-rank spherical RBF kernel + Fisher-untangled linear cortical encoder trained across 6,564 diverse portraits projects directly onto the <strong>TRIBE v2 20,484-vertex <code>fsaverage5</code> cortex</strong> with a 12-TR double-gamma hemodynamic wave.
-        </p>
-
-        <h3>3. Data-Driven Observer Perspective Modeling (PSA001 N = 11,570 + MEBeauty Raters)</h3>
-        <p>
-          Using the multi-select <strong>Observer Brain</strong> dropdown, you can leave both blank for the population-average Typical Brain or select up to 1 <strong>Gender</strong> (Women, Men, Non-Binary / LGBTQ+) and/or up to 1 <strong>Race / Culture</strong> (Black / African, East Asian, Hispanic / Latino, Middle Eastern / MENA, South Asian, White / European). Observer-specific residual preference vectors, cortical ROI weights, LH/RH FFA lateralization, Valentine/Golby visual-diet face-space fluency, gender-dimorphism trust/valuation interactions, and counterfactual coaching priorities are trained and evaluated on 1.38 million ratings from 41 countries in PSA001 (<em>Jones et al., 2021, Nature Human Behaviour</em>) and individual demographic raters in MEBeauty alongside cross-cultural neuroscience (<em>Golby et al., 2001; Kranz &amp; Ishai, 2006; Blais et al., 2008; Goh et al., 2010; Porcheron et al., 2013; Stephen et al., 2011; Coetzee et al., 2014</em>).
-        </p>
-
-        <h3>4. Demographic Invariance, Counterfactual Coaching &amp; Zero-Upload Privacy</h3>
-        <p>
-          Under Typical Brain, the ventral FFA/mOFC neural encoder is mathematically orthogonalized against race, gender, age, Fitzpatrick skin luminance, eyeglasses, hats, beards, and camera pose, and benchmarked across multi-race, celebrity, disabled, gay, transgender, and non-binary cohorts. Actionable coaching tips compute exact counterfactual score lifts under your selected observer brain across lighting, 3D lens focal-length distortion (<em>Ward et al., 2018</em>), Duchenne micro-expressions, Porcheron-Russell facial contrast, and CIE L*a*b* skin vitality. Every computation runs locally in your browser — your photos never leave your device.
-        </p>
+        <h3>How the simulation works</h3>
+        <p>The app uses MediaPipe landmarks and segmentation, together with WebFace600K, CLIP and DINOv2 image encoders. Image features are matched to stored visual prototypes and cortical modes. Hand-built regional and emotion formulas adjust the simulated map and time course. It does not run the full TRIBE v2 model and is not a brain scan.</p>
+        <h3>What the percentages mean</h3>
+        <p>Emotion percentages are simulated impression intensities, not probabilities or measured feelings. They combine image cues and modeled region signals and can change with lighting, gaze and background. They do not establish how a person will actually feel or behave.</p>
+        <h3>Observer perspective and privacy</h3>
+        <p>The observer options change model parameters; they do not predict any individual's response. Photo analysis runs locally in your browser. If you choose to include a photo in a share link, the image is embedded in that link.</p>
       </div>
     </div>
   </div>

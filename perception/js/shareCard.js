@@ -149,9 +149,6 @@ export async function buildShareUrl({ result, portraitSrc, sampleId = null, incl
   const eArr = EMOTION_SPECS.map((sp) => clamp(emoByKey[sp.key] ?? 40, 0, 100));
   const payload = {
     v: 1,
-    s: Number(Number(result.score_10 || 5).toFixed(1)),
-    t: result.halo_tier?.id || classifyHaloTier(result.score_10 || 5).id,
-    l: Math.round(Number(result.treatment_lift_pct || 0)),
     e: eArr,
   };
   if (isCustomObs && obs.short_label) {
@@ -186,7 +183,7 @@ export function parseShareHash(hashStr = window.location.hash) {
       return { kind: 'sample', sampleId: parsed.sid };
     }
 
-    const score10 = clamp(Number(parsed.s), 1.0, 10.0);
+    const score10 = clamp(Number(parsed.s ?? 5), 1.0, 10.0);
     if (!Number.isFinite(score10)) return null;
     const tier =
       HALO_TIERS.find((t) => t.id === parsed.t) || classifyHaloTier(score10);
@@ -539,66 +536,13 @@ export async function renderShareEmbedCard(canvas, { portraitSrc, result, brainS
   ctx.stroke();
   ctx.restore();
 
-  // 4. Center Column: Score Ring, Tier Pill, Lift & Top Emotion Bars
-  const score10 = Number(result.score_10 || 5.0);
-  const tier = result.halo_tier || classifyHaloTier(score10);
-  const tierColor = toLuminousHex(tier.color);
-  const lift = Math.round(Number(result.treatment_lift_pct || 0));
-
-  const ringCx = 532;
-  const ringCy = 224;
-  const ringR = 72;
-
-  // Score ring track
-  ctx.beginPath();
-  ctx.arc(ringCx, ringCy, ringR, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.13)';
-  ctx.lineWidth = 11;
-  ctx.stroke();
-
-  // Score ring foreground arc
-  const startA = -Math.PI / 2;
-  const endA = startA + Math.PI * 2 * clamp(score10 / 10, 0.05, 1);
-  ctx.beginPath();
-  ctx.arc(ringCx, ringCy, ringR, startA, endA);
-  ctx.strokeStyle = tierColor;
-  ctx.lineWidth = 11;
-  ctx.lineCap = 'round';
-  ctx.stroke();
-
-  // Score number
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '600 48px "JetBrains Mono", monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText(score10.toFixed(1), ringCx, ringCy + 11);
-  ctx.fillStyle = 'rgba(208, 219, 240, 0.62)';
-  ctx.font = '500 16px "JetBrains Mono", monospace';
-  ctx.fillText('/ 10', ringCx, ringCy + 36);
-
-  // Tier pill
-  ctx.font = '700 18px "Source Sans 3", -apple-system, sans-serif';
-  const tierText = tier.label;
-  const pillW = Math.max(150, ctx.measureText(tierText).width + 38);
-  const pillX = ringCx - pillW * 0.5;
-  const pillY = 316;
-  ctx.save();
-  drawRoundedRectPath(ctx, pillX, pillY, pillW, 36, 18);
-  const [tr, tg, tb] = hexToRgb(tierColor);
-  ctx.fillStyle = `rgba(${tr},${tg},${tb},0.20)`;
-  ctx.fill();
-  ctx.strokeStyle = `rgba(${tr},${tg},${tb},0.55)`;
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-  ctx.restore();
-
-  ctx.fillStyle = tierColor;
-  ctx.textAlign = 'center';
-  ctx.fillText(tierText, ringCx, pillY + 24);
-
-  // Receptivity lift line
-  ctx.fillStyle = 'rgba(230, 238, 255, 0.78)';
-  ctx.font = '500 15px "JetBrains Mono", monospace';
-  ctx.fillText(`${lift >= 0 ? '+' : ''}${lift}% est. receptivity`, ringCx, 378);
+  // 4. Center Column: Simulated impression intensities
+  ctx.fillStyle = 'rgba(235, 242, 255, 0.90)';
+  ctx.font = '600 17px "Source Sans 3", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('SIMULATED IMPRESSIONS', 414, 160);
+  ctx.font = '500 13px "Source Sans 3", sans-serif';
+  ctx.fillText('Not measured feelings or probabilities', 414, 183);
 
   // Top 4 emotion mini-bars below the ring
   ctx.textAlign = 'left';
@@ -606,13 +550,11 @@ export async function renderShareEmbedCard(canvas, { portraitSrc, result, brainS
     if (a.is_caution !== b.is_caution) return a.is_caution ? 1 : -1;
     return (b.intensity_pct || 0) - (a.intensity_pct || 0);
   });
-  const displayEmos = [...emos.filter((e) => !e.is_caution).slice(0, 3)];
-  const guard = emos.find((e) => e.is_caution);
-  if (guard) displayEmos.push(guard);
+  const displayEmos = emos;
 
   const barX = 414;
   const barW = 236;
-  let curY = 414;
+  let curY = 222;
   for (const em of displayEmos) {
     const col = toLuminousHex(em.color);
     const pct = clamp(Math.round(em.intensity_pct || 0), 0, 100);

@@ -3014,13 +3014,13 @@ body {
 
 .shared-embed-body {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 24px;
 }
 
 .shared-embed-body.no-portrait {
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .shared-portrait-col {

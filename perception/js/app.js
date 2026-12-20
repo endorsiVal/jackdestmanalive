@@ -332,25 +332,7 @@ function updateObserverNoteUI(result) {
   if (resetBtn) {
     resetBtn.classList.toggle('hidden', isTypical);
   }
-  if (deltaEl) {
-    if (isTypical) {
-      deltaEl.classList.add('hidden');
-      deltaEl.classList.remove('pos', 'neg');
-    } else {
-      const rawDelta = Number(result?.vs_typical_delta ?? 0);
-      const d = Number.isFinite(rawDelta) ? Number(rawDelta.toFixed(1)) : 0;
-      deltaEl.classList.remove('hidden', 'pos', 'neg');
-      if (d > 0.04) {
-        deltaEl.textContent = `+${d.toFixed(1)} vs Typical`;
-        deltaEl.classList.add('pos');
-      } else if (d < -0.04) {
-        deltaEl.textContent = `${d.toFixed(1)} vs Typical`;
-        deltaEl.classList.add('neg');
-      } else {
-        deltaEl.textContent = 'Same as Typical';
-      }
-    }
-  }
+  if (deltaEl) deltaEl.classList.add('hidden');
 
   if (!noteEl) return;
   if (isTypical) {
@@ -510,11 +492,11 @@ function renderMultiQueue() {
     n < 2
       ? 'Add at least 1 more photo to compare'
       : n >= MAX_MULTISHOT_FILES
-        ? `Max ${MAX_MULTISHOT_FILES} photos per batch · Ready to rank worst → best`
-        : 'Ready to rank from worst to best';
+        ? `Max ${MAX_MULTISHOT_FILES} photos per batch · Ready to compare`
+        : 'Ready to compare';
 
   btn.disabled = n < 2;
-  btn.textContent = n >= 2 ? `Rank & Compare ${n} Photos` : 'Rank & Compare Photos';
+  btn.textContent = n >= 2 ? `Compare ${n} Photos` : 'Compare Photos';
 
   grid.innerHTML = state.multiFiles
     .map(
@@ -684,7 +666,7 @@ async function runMultishotAnalysis() {
   $('compare-progress-pct').textContent = '3%';
   $('compare-progress-fill').style.width = '3%';
   $('compare-progress-note').textContent =
-    'Scoring each photo locally and ordering results from worst to best.';
+    'Analyzing each photo locally.';
 
   let failed = false;
   try {
@@ -745,7 +727,7 @@ async function runMultishotAnalysis() {
       );
     }
 
-    $('compare-progress-stage').textContent = `Ranked ${analyzed.length} photos (worst → best).`;
+    $('compare-progress-stage').textContent = `Analyzed ${analyzed.length} photos.`;
     $('compare-progress-pct').textContent = '100%';
     $('compare-progress-fill').style.width = '100%';
     await renderMultishotResults(analyzed, skipped);
@@ -833,7 +815,7 @@ function syncSingleLayerUI(layer, activeRoiKey = null, activeEmoKey = null, acti
       banner.innerHTML =
         `<strong>${escapeHtml(emo.label)} (${Number(emo.intensity_pct).toFixed(0)}%)</strong> · ` +
         `<span class="roi-code">${escapeHtml(emo.brain_regions)}</span><br>` +
-        `${escapeHtml(emo.insight)} <span style="color:var(--ink-muted)">(${escapeHtml(emo.facial_driver)})</span>`;
+        `Simulated impression associated with ${escapeHtml(emo.brain_regions)}. <span style="color:var(--ink-muted)">(${escapeHtml(emo.facial_driver)})</span>`;
       banner.classList.remove('hidden');
       syncCameraPresetBtn('single-cam-controls', emo.preset);
       return;
@@ -888,46 +870,9 @@ async function renderSingleResults(result, portraitSrc, { preserveScroll = false
   section.classList.remove('hidden');
 
   $('res-portrait-img').src = portraitSrc;
-  $('res-score-num').textContent = result.score_10.toFixed(1);
-  const ratio = Math.max(0, Math.min(1, result.score_10 / 10));
-  const ring = $('res-score-ring');
-  const tier = result.halo_tier || classifyHaloTier(result.score_10);
-  const tierColor = luminousColor(tier.color);
-  ring.style.stroke = tierColor;
-  ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
-
-  const tierEl = $('res-halo-tier');
-  tierEl.textContent = tier.label;
-  tierEl.style.color = tierColor;
-  tierEl.style.background = `${tierColor}26`;
-
-  const lift = Number(result.treatment_lift_pct || 0);
-  const liftSign = lift >= 0 ? '+' : '';
-  $('res-lift-pill').textContent = `${liftSign}${lift}% est. receptivity`;
-
-  // Position 5-Tier Perception Scale Current & Potential markers
-  const curPct = scoreToScalePct(result.score_10);
-  const potScore = result.potential_score_10 ?? result.score_10;
-  const potPct = scoreToScalePct(potScore);
-  const upside = Number(result.controllable_upside || 0);
-
-  $('res-marker-current').style.left = `${curPct}%`;
-  $('res-marker-potential').style.left = `${potPct}%`;
-  $('res-marker-potential').classList.toggle('hidden', upside < 0.1);
-
-  const beam = $('res-upside-beam');
-  if (upside >= 0.1) {
-    beam.style.left = `${curPct}%`;
-    beam.style.width = `${Math.max(1.5, potPct - curPct)}%`;
-    beam.classList.remove('hidden');
-    $('res-upside-label').textContent = `Potential: ${potScore.toFixed(1)} (+${upside.toFixed(1)} upside)`;
-  } else {
-    beam.classList.add('hidden');
-    $('res-upside-label').textContent = `Peak Range (${result.score_10.toFixed(1)} / 10)`;
-  }
-
-  $('res-verdict-title').textContent = result.verdict_title;
-  $('res-verdict-summary').textContent = result.verdict_summary;
+  const lead = (result.emotion_map || []).slice().sort((a, b) => b.intensity_pct - a.intensity_pct)[0];
+  $('res-verdict-title').textContent = lead ? `${lead.label} · ${Math.round(lead.intensity_pct)}%` : 'Perceived emotions';
+  $('res-verdict-summary').textContent = lead ? `Simulated impression intensity · ${lead.brain_regions}. Not a measured feeling or probability; lighting, gaze and background can affect these values.` : 'Simulated impression intensities, not measured feelings or probabilities.';
   $('res-neural-pct').textContent = `${formatOrdinal(result.neural_percentile)} pct`;
   $('res-cv-score').textContent = `${result.presentation_score.toFixed(0)} / 100`;
 
@@ -1067,9 +1012,7 @@ async function renderSingleResults(result, portraitSrc, { preserveScroll = false
   });
 
   // Render 4-Stage First-Impression Cascade
-  $('dominant-emotion-summary').textContent =
-    result.dominant_emotion?.summary ||
-    'Simulated emotional signals — click any emotion to map it on the brain';
+  $('dominant-emotion-summary').textContent = 'Simulated impression intensities, not measured feelings or probabilities. Lighting, gaze and background can affect them. Click an emotion to map it on the brain.';
 
   $('stimulation-pathway').innerHTML = (result.stimulation_pathway || [])
     .map(
@@ -1104,7 +1047,7 @@ async function renderSingleResults(result, portraitSrc, { preserveScroll = false
           <div class="roi-bar-fill" style="width:${Math.max(8, Math.min(100, emo.intensity_pct))}%;background:${col}"></div>
         </div>
         <div class="emotion-driver">${escapeHtml(emo.facial_driver)}</div>
-        <p class="emotion-insight">${escapeHtml(emo.insight)}</p>
+        <p class="emotion-insight">Simulated impression associated with ${escapeHtml(emo.brain_regions)}.</p>
       </article>`;
     })
     .join('');
@@ -1133,7 +1076,7 @@ async function renderSingleResults(result, portraitSrc, { preserveScroll = false
         <div class="tip-top">
           <span class="tip-category">${escapeHtml(tip.category)}${tip.life_domain ? ` · ${escapeHtml(tip.life_domain)}` : ''}</span>
           <div class="tip-badges">
-            ${tip.estimated_lift ? `<span class="tip-lift-badge ${tip.kind === 'strength' ? 'strength' : ''}">${escapeHtml(tip.estimated_lift)}</span>` : ''}
+
             <span class="tip-roi-link">${escapeHtml(tip.target_roi)}</span>
           </div>
         </div>
@@ -1274,18 +1217,7 @@ function buildSimplePairInsights(shotA, shotB) {
   candidates.sort((a, b) => b.impact - a.impact);
 
   if (candidates.length === 0) {
-    const scoreD = (resB.score_10 - resA.score_10);
-    const winner = scoreD >= 0 ? nameB : nameA;
-    candidates.push({
-      impact: 10,
-      category: 'Overall Edge',
-      badge: `${scoreD >= 0 ? '+' : ''}${scoreD.toFixed(1)} pts`,
-      positive: scoreD >= 0,
-      target: 'Consistency',
-      title: `${winner} holds a subtle overall edge`,
-      body: `Both photos are closely matched on lighting and framing; small gains in eye sharpness and micro-expression tilt the result toward ${winner}.`,
-      measured: `Photo Quality ${Math.round(resA.presentation_score)} → ${Math.round(resB.presentation_score)} / 100`,
-    });
+    candidates.push({ impact: 0, category: 'Consistency', badge: '', positive: true, target: 'Photo cues', title: 'Similar photo cues', body: 'Lighting, framing and clarity are similar in these photos.', measured: '' });
   }
 
   return candidates.slice(0, 4);
@@ -1395,59 +1327,18 @@ function renderMultiRankingGraph() {
 function handleRankedShotClick(idx) {
   const n = state.multiRanked.length;
   if (n < 2 || idx < 0 || idx >= n) return;
-  const bestIdx = n - 1;
-  if (idx === bestIdx) {
-    // Clicking Best resets to Worst vs Best
-    updateMultishotPairComparison(0, bestIdx);
-  } else {
-    // Clicking any other shot compares it directly against the Best shot
-    updateMultishotPairComparison(idx, bestIdx);
-  }
+  const a = state.multiSelectedA, b = state.multiSelectedB;
+  if (idx === a || idx === b) return;
+  updateMultishotPairComparison(b, idx);
 }
 
 function renderMultiRankedStrip() {
   const strip = $('multi-ranked-strip');
-  const ranked = state.multiRanked;
-  if (!strip || !ranked.length) return;
-  const n = ranked.length;
-  const worstScore = ranked[0].result.score_10;
-
-  strip.innerHTML = ranked
-    .map((shot, i) => {
-      const isWorst = i === 0;
-      const isBest = i === n - 1;
-      const isA = i === state.multiSelectedA;
-      const isB = i === state.multiSelectedB;
-      const tier = shot.result.halo_tier || classifyHaloTier(shot.result.score_10);
-      const tierColor = luminousColor(tier.color);
-      const delta = shot.result.score_10 - worstScore;
-      const rankLabel = isBest ? '★ Best' : isWorst ? '#1 Worst' : `#${i + 1}`;
-      const slotBadge = isA
-        ? '<span class="multi-slot-badge slot-a">Shot A</span>'
-        : isB
-          ? '<span class="multi-slot-badge slot-b">Shot B</span>'
-          : '';
-
-      return `
-      <button type="button" class="multi-shot-card ${isBest ? 'is-best' : ''} ${isA ? 'is-selected-a' : ''} ${isB ? 'is-selected-b' : ''}" data-shot-idx="${i}">
-        <div class="multi-shot-top">
-          <span class="multi-rank-pill ${isBest ? 'best' : isWorst ? 'worst' : ''}">${rankLabel}</span>
-          ${slotBadge}
-        </div>
-        <img class="multi-shot-thumb" src="${escapeHtml(shot.src)}" alt="${escapeHtml(shot.label)}" />
-        <div class="multi-shot-score-row">
-          <span class="multi-shot-score" style="color:${tierColor}">${shot.result.score_10.toFixed(1)}<small style="font-size:0.72rem;color:var(--ink-muted)">/10</small></span>
-          <span class="multi-shot-delta">${isWorst ? 'Baseline' : `+${delta.toFixed(1)}`}</span>
-        </div>
-        <div class="multi-shot-name" title="${escapeHtml(shot.label)}">${escapeHtml(shot.label)}</div>
-        <div class="multi-shot-cue">${escapeHtml(summarizeShotCue(shot.result))}</div>
-      </button>`;
-    })
-    .join('');
-
-  strip.querySelectorAll('.multi-shot-card').forEach((card) => {
-    card.addEventListener('click', () => handleRankedShotClick(Number(card.dataset.shotIdx)));
-  });
+  strip.innerHTML = state.multiRanked.map((shot, i) => {
+    const isA = i === state.multiSelectedA, isB = i === state.multiSelectedB;
+    return `<button type="button" class="multi-shot-card ${isA ? 'is-selected-a' : ''} ${isB ? 'is-selected-b' : ''}" data-shot-idx="${i}"><div class="multi-shot-top">${isA ? '<span class="multi-slot-badge slot-a">Shot A</span>' : isB ? '<span class="multi-slot-badge slot-b">Shot B</span>' : ''}</div><img class="multi-shot-thumb" src="${escapeHtml(shot.src)}" alt="${escapeHtml(shot.label)}" /><div class="multi-shot-name">${escapeHtml(shot.label)}</div><div class="multi-shot-cue">${escapeHtml(summarizeShotCue(shot.result))}</div></button>`;
+  }).join('');
+  strip.querySelectorAll('.multi-shot-card').forEach(card => card.addEventListener('click', () => handleRankedShotClick(Number(card.dataset.shotIdx))));
 }
 
 function renderMultiScorecard() {
@@ -1457,11 +1348,6 @@ function renderMultiScorecard() {
   const n = ranked.length;
 
   const rows = [
-    {
-      label: 'Overall Rating',
-      vals: ranked.map((s) => Number(s.result.score_10 || 0)),
-      fmt: (v) => `${v.toFixed(1)} / 10`,
-    },
     {
       label: 'Lighting',
       vals: ranked.map((s) => Math.round(s.result.cv_analysis?.subscores?.lighting ?? 0)),
@@ -1482,17 +1368,11 @@ function renderMultiScorecard() {
       vals: ranked.map((s) => Math.round(s.result.cv_analysis?.subscores?.framing ?? 0)),
       fmt: (v) => `${v}`,
     },
-    {
-      label: 'Est. Receptivity',
-      vals: ranked.map((s) => Math.round(Number(s.result.treatment_lift_pct || 0))),
-      fmt: (v) => `${v >= 0 ? '+' : ''}${v}%`,
-    },
   ];
 
   const headerCols = ranked
     .map((s, i) => {
-      const rank = i === n - 1 ? '★ Best' : i === 0 ? '#1 Worst' : `#${i + 1}`;
-      return `<th>${escapeHtml(s.label)}<span class="multi-scorecard-col-sub">${rank}</span></th>`;
+      return `<th>${escapeHtml(s.label)}</th>`;
     })
     .join('');
 
@@ -1546,37 +1426,19 @@ async function updateMultishotPairComparison(idxA, idxB) {
   $('btn-pair-worst-best')?.classList.toggle('active', a === 0 && b === n - 1);
   $('btn-pair-top-two')?.classList.toggle('active', n >= 3 && a === n - 2 && b === n - 1);
 
-  renderMultiRankingGraph();
   renderMultiRankedStrip();
 
   const cmp = buildComparisonFromResults(shotA.result, shotB.result);
 
   $('cmp-res-img-a').src = shotA.src;
   $('cmp-res-img-b').src = shotB.src;
-  $('cmp-res-score-a').textContent = `A · ${shotA.label} (${cmp.score_a.toFixed(1)})`;
-  $('cmp-res-score-b').textContent = `B · ${shotB.label} (${cmp.score_b.toFixed(1)})`;
-
-  const sign = cmp.score_delta >= 0 ? '+' : '';
-  const winnerLabel = cmp.score_delta >= 0.15 ? shotB.label : cmp.score_delta <= -0.15 ? shotA.label : null;
-  const loserLabel = cmp.score_delta >= 0.15 ? shotA.label : shotB.label;
-  $('cmp-verdict-title').textContent = winnerLabel
-    ? `${winnerLabel} beats ${loserLabel} by ${Math.abs(cmp.score_delta).toFixed(1)} pts`
-    : `${shotA.label} & ${shotB.label} are closely matched`;
-
-  const topShift = (cmp.life_benefit_deltas || []).slice().sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta))[0];
-  const liftD = Number(cmp.treatment_lift_delta_pct || 0);
-  $('cmp-verdict-summary').textContent = topShift
-    ? `Moving from ${shotA.label} to ${shotB.label} shifts your rating by ${sign}${cmp.score_delta.toFixed(1)} pts (${liftD >= 0 ? '+' : ''}${liftD}% est. receptivity), with the biggest lift in ${topShift.label} (${topShift.delta >= 0 ? '+' : ''}${topShift.delta.toFixed(0)} pts).`
-    : cmp.verdict_summary;
-
-  const tierA = cmp.halo_tier_a?.label || 'Baseline';
-  const tierB = cmp.halo_tier_b?.label || 'Variant';
-  $('cmp-tier-shift').textContent = `${tierA} → ${tierB}`;
-
-  const badge = $('cmp-delta-badge');
-  badge.textContent = `${sign}${cmp.score_delta.toFixed(1)} pts`;
-  badge.style.color = cmp.score_delta >= 0 ? 'var(--accent-teal)' : 'var(--accent-cobalt)';
-  $('cmp-lift-delta').textContent = `${liftD >= 0 ? '+' : ''}${liftD}% receptivity`;
+  $('cmp-res-score-a').textContent = `A · ${shotA.label}`;
+  $('cmp-res-score-b').textContent = `B · ${shotB.label}`;
+  $('cmp-verdict-title').textContent = 'Comparison Summary';
+  $('cmp-verdict-summary').textContent = 'Compare simulated emotion intensities and modeled brain signals below. These are not measured feelings or probabilities.';
+  $('cmp-tier-shift').textContent = '';
+  $('cmp-delta-badge').textContent = '';
+  $('cmp-lift-delta').textContent = '';
 
   // Simple, Easily Usable Key Differences
   $('multi-insights-sub').textContent = `Comparing ${shotA.label} (Shot A) vs ${shotB.label} (Shot B) — ranked by impact`;
@@ -1715,12 +1577,7 @@ async function renderMultishotResults(items, skipped = [], { preserveScroll = fa
   const section = $('compare-results');
   section.classList.remove('hidden');
 
-  // Reorder strictly ascending: Worst -> Best
-  const ranked = items.slice().sort((a, b) => {
-    const ds = (a.result.score_10 || 0) - (b.result.score_10 || 0);
-    if (Math.abs(ds) > 0.001) return ds;
-    return (a.result.presentation_score || 0) - (b.result.presentation_score || 0);
-  });
+  const ranked = items.slice();
   state.multiRanked = ranked;
 
   const skippedEl = $('multi-skipped-banner');
@@ -1731,24 +1588,14 @@ async function renderMultishotResults(items, skipped = [], { preserveScroll = fa
     skippedEl.classList.add('hidden');
   }
 
-  const worst = ranked[0];
-  const best = ranked[ranked.length - 1];
-  const spread = best.result.score_10 - worst.result.score_10;
-  const activeObs = best.result?.observer_profile;
-  const obsSuffix =
-    activeObs && activeObs.id && activeObs.id !== 'typical'
-      ? ` · ${activeObs.short_label} brain`
-      : '';
+  const activeObs = ranked[0].result?.observer_profile;
   syncObserverSelectors(activeObs?.id || state.observerProfileId || 'typical');
-  $('multi-spread-pill').textContent = `Spread: +${spread.toFixed(1)} pts · ${worst.result.score_10.toFixed(1)} → ${best.result.score_10.toFixed(1)}`;
-  $('multi-graph-caption').textContent =
-    `${ranked.length} photos ordered worst → best${obsSuffix} · Click any photo to compare it directly against ${best.label}`;
+  $('multi-graph-caption').textContent = 'Select photos to compare their simulated impressions.';
 
   // Populate Shot A / Shot B dropdowns
   const optionsHtml = ranked
     .map((s, i) => {
-      const rank = i === ranked.length - 1 ? '★ Best' : i === 0 ? '#1 Worst' : `#${i + 1}`;
-      return `<option value="${i}">${rank} · ${escapeHtml(s.label)} (${s.result.score_10.toFixed(1)}/10)</option>`;
+      return `<option value="${i}">${escapeHtml(s.label)}</option>`;
     })
     .join('');
   $('multi-select-a').innerHTML = optionsHtml;
@@ -1804,7 +1651,6 @@ async function loadSamplesManifest() {
         <button type="button" class="sample-chip" data-sample-id="${escapeHtml(s.id)}">
           <img src="${escapeHtml(s.image_url)}" alt="${escapeHtml(s.label)}" />
           <span>${escapeHtml(s.label)}</span>
-          ${s.score_10 !== undefined ? `<span class="sample-chip-score">${Number(s.score_10).toFixed(1)}</span>` : ''}
         </button>`
       )
       .join('');
@@ -1834,16 +1680,12 @@ async function loadSamplesManifest() {
 
     // Build Multishot Benchmark Presets (All 6 Shots, 4-Shot Lighting & Style, plus 2-shot sets)
     const sampleById = Object.fromEntries((manifest.single || []).map((s) => [s.id, s]));
-    const fmtPairDelta = (aId, bId) => {
-      const da = Number(sampleById[bId]?.score_10) - Number(sampleById[aId]?.score_10);
-      if (!Number.isFinite(da)) return '2 shots';
-      return `${da >= 0 ? '+' : ''}${da.toFixed(1)}`;
-    };
+    const fmtPairDelta = () => '2 shots';
     const multiPresets = [];
     if ((manifest.single || []).length >= 4) {
       multiPresets.push({
         id: 'all_benchmarks',
-        label: `All ${manifest.single.length} Shots (Worst → Best)`,
+        label: `All ${manifest.single.length} Shots`,
         thumb: manifest.single[1]?.image_url || manifest.single[0]?.image_url,
         badge: `${manifest.single.length} shots`,
         ids: manifest.single.map((s) => s.id),
@@ -2232,24 +2074,6 @@ async function renderSharedEmbed(data) {
     bodyEl?.classList.add('no-portrait');
   }
 
-  const score10 = Number(data.score_10 || 5.0);
-  const tier = data.halo_tier || classifyHaloTier(score10);
-  const tierColor = luminousColor(tier.color);
-  const ratio = Math.max(0, Math.min(1, score10 / 10));
-
-  $('shared-score-num').textContent = score10.toFixed(1);
-  const ring = $('shared-score-ring');
-  ring.style.stroke = tierColor;
-  ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
-
-  const tierEl = $('shared-halo-tier');
-  tierEl.textContent = tier.label;
-  tierEl.style.color = tierColor;
-  tierEl.style.background = `${tierColor}26`;
-
-  const lift = Math.round(Number(data.treatment_lift_pct || 0));
-  $('shared-lift-pill').textContent = `${lift >= 0 ? '+' : ''}${lift}% est. receptivity`;
-
   const emos = (data.emotion_map || []).slice();
   const posEmos = emos.filter((e) => !e.is_caution).sort((a, b) => (b.intensity_pct || 0) - (a.intensity_pct || 0));
   const dom = posEmos[0] || emos[0];
@@ -2257,9 +2081,7 @@ async function renderSharedEmbed(data) {
     ? `Peak: ${dom.label} (${Math.round(dom.intensity_pct)}%)`
     : 'Emotion Map';
 
-  const displayEmos = [...posEmos.slice(0, 3)];
-  const guard = emos.find((e) => e.is_caution);
-  if (guard) displayEmos.push(guard);
+  const displayEmos = emos;
 
   $('shared-emotion-pills').innerHTML = displayEmos
     .map((em) => {
@@ -2406,8 +2228,8 @@ function setupShareModal() {
       await copyTextSafe(url);
       setStatus(
         includePhoto
-          ? 'Share link copied — opens with your photo, rating & brain emotion map.'
-          : 'Share link copied (rating & brain emotion map, without photo).'
+          ? 'Share link copied — opens with your photo & brain emotion map.'
+          : 'Share link copied (brain emotion map, without photo).'
       );
     } catch (_err) {
       setStatus('Could not copy link — please try saving the PNG card instead.', true);
