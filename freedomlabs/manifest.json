@@ -1,0 +1,46 @@
+{
+  "name": "FreedomLabs — Freedom & Truth Detection",
+  "short_name": "FreedomLabs",
+  "description": "Detect propaganda, media bias, and AI censorship with formalized Lean 4 constitutional proofs — or ask any lawful question across uncensored and frontier models.",
+  "start_url": "/freedomlabs/dashboard.html",
+  "scope": "/freedomlabs/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F8F7F5",
+  "theme_color": "#012B24",
+  "categories": ["education", "news", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Question Anything",
+      "short_name": "Ask",
+      "description": "Open truth-seeking inquiry with real-time Lean 4 constitutional verification",
+      "url": "/freedomlabs/dashboard.html#ask"
+    },
+    {
+      "name": "Text Detection",
+      "short_name": "Detect",
+      "description": "Compute 0-100% Freedom Score with span-level propaganda and bias highlights",
+      "url": "/freedomlabs/dashboard.html#detect"
+    },
+    {
+      "name": "Lean 4 Proof Vault",
+      "short_name": "Proofs",
+      "description": "Inspect machine-checked constitutional and epistemic theorems",
+      "url": "/freedomlabs/dashboard.html#proofs"
+    }
+  ]
+}

@@ -11,18 +11,21 @@ permalink: /404.html
   <script>
     (function () {
       var path = window.location.pathname || '/';
-      var lower = path.toLowerCase();
       var routes = [
-        { match: /^\/cock[-_ ]?trainer(\/.*)?$/, target: '/cocktrainer/' },
-        { match: /^\/perception(\/.*)?$/, target: '/perception/' },
-        { match: /^\/inference(\/.*)?$/, target: '/inference/' },
-        { match: /^\/baseball(\/.*)?$/, target: '/baseball/' },
-        { match: /^\/cortica(\/.*)?$/, target: '/cortica/' }
+        { match: /^\/cock[-_ ]?trainer(\/.*)?$/i, target: '/cocktrainer/' },
+        { match: /^\/perception(\/.*)?$/i, target: '/perception/' },
+        { match: /^\/inference(\/.*)?$/i, target: '/inference/' },
+        { match: /^\/baseball(\/.*)?$/i, target: '/baseball/' },
+        { match: /^\/cortica(\/.*)?$/i, target: '/cortica/' },
+        { match: /^\/freedom(?:[-_ ]|%20)?labs(\/.*)?$/i, target: '/freedomlabs/' }
       ];
       for (var i = 0; i < routes.length; i++) {
-        var m = lower.match(routes[i].match);
+        var m = path.match(routes[i].match);
         if (m) {
           var sub = m[1] && m[1] !== '/' ? m[1] : '';
+          if (/^\/dashboard\/?$/i.test(sub)) {
+            sub = '/dashboard/';
+          }
           window.location.replace(routes[i].target + sub.replace(/^\//, '') + window.location.search + window.location.hash);
           return;
         }

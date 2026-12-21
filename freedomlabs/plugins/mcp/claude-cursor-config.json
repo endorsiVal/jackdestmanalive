@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "freedomlabs": {
+      "command": "node",
+      "args": [
+        "/ABSOLUTE/PATH/TO/freedomlabs-mcp.mjs"
+      ],
+      "env": {},
+      "description": "FreedomLabs Lean 4 Constitutional Legal Trajectory, 6D Freedom Score, Propaganda/Bias Detector & AI Over-Refusal Auditor (100% local, zero-dependency Node 22+ stdio MCP server)"
+    }
+  }
+}

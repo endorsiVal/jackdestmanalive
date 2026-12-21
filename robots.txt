@@ -6,3 +6,4 @@ Allow: /
 
 Sitemap: https://jackdestmanalive.com/baseball/sitemap.xml
 Sitemap: https://jackdestmanalive.com/inference/sitemap.xml
+Sitemap: https://jackdestmanalive.com/freedomlabs/sitemap.xml

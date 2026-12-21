@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FreedomLabs. — Formalized Freedom, Propaganda &amp; AI Censorship Detection</title>
+  <meta name="description" content="Detect propaganda, framing bias, and AI censorship with 35 machine-checked Lean 4 constitutional proofs — or question anything lawfully across uncensored and frontier AI models.">
+  <meta name="theme-color" content="#012B24">
+  <link rel="canonical" href="https://jackdestmanalive.com/freedomlabs/">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="manifest" href="./manifest.json">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="FreedomLabs. — A Freedom &amp; Truth Detector That Actually Works">
+  <meta property="og:description" content="Span-level propaganda detection, AI refusal auditing, and Lean 4.37.1 kernel-verified constitutional inquiry.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://jackdestmanalive.com/freedomlabs/">
+
+  <!-- Progressive Google Fonts (IBM Plex Sans, IBM Plex Mono, Imbue) with self-hosted Instrument Serif + Geist local fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Imbue:opsz,wght@10..100,400;10..100,500&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/landing.css">
+</head>
+<body class="fl-landing-body">
+  <a class="fl-skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- ======================================================================
+       BAND 0: Floating Sticky White Navbar (72px Desktop / 60px Mobile)
+       ====================================================================== -->
+  <header class="fl-nav-wrap">
+    <div class="fl-container">
+      <nav class="fl-nav-bar" aria-label="Primary navigation">
+        <a class="fl-brand" href="./" aria-label="FreedomLabs home">
+          <img class="fl-brand-mark" src="./assets/logo.svg" alt="" width="26" height="26">
+          <span class="fl-brand-wordmark">FreedomLabs<span class="fl-brand-wordmark-dot">.</span></span>
+        </a>
+
+        <div class="fl-nav-links">
+          <a class="fl-nav-link" href="#product-trio">Question Anything</a>
+          <a class="fl-nav-link" href="#how-it-works">Text Detection</a>
+          <a class="fl-nav-link" href="#lean-explorer">Lean 4 Proofs</a>
+          <a class="fl-nav-link" href="#plugins">Plugins &amp; API</a>
+          <a class="fl-nav-link" href="#benchmarks">Benchmarks</a>
+          <a class="fl-nav-link" href="#pricing">Pricing</a>
+          <a class="fl-nav-link" href="#faq">FAQ</a>
+        </div>
+
+        <div class="fl-nav-actions">
+          <a class="fl-nav-ghost-link" href="./dashboard.html">Open Dashboard</a>
+          <a class="fl-btn fl-btn-primary fl-btn-sm" href="./dashboard.html#ask">Try Free</a>
+          <button
+            type="button"
+            class="fl-nav-hamburger"
+            id="fl-mobile-menu-toggle"
+            aria-label="Toggle navigation menu"
+            aria-expanded="false"
+            aria-controls="fl-mobile-nav-drawer"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="4" y1="7" x2="20" y2="7"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="17" x2="20" y2="17"></line>
+            </svg>
+          </button>
+        </div>
+      </nav>
+
+      <div class="fl-mobile-nav-drawer" id="fl-mobile-nav-drawer" aria-label="Mobile navigation">
+        <a class="fl-nav-link" href="#product-trio">Question Anything</a>
+        <a class="fl-nav-link" href="#how-it-works">Text Detection</a>
+        <a class="fl-nav-link" href="#lean-explorer">Lean 4 Proofs</a>
+        <a class="fl-nav-link" href="#plugins">Plugins &amp; API</a>
+        <a class="fl-nav-link" href="#benchmarks">Benchmarks</a>
+        <a class="fl-nav-link" href="#pricing">Pricing</a>
+        <a class="fl-nav-link" href="#faq">FAQ</a>
+        <a class="fl-btn fl-btn-dark" href="./dashboard.html" style="margin-top: 8px;">Open Dashboard</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- ====================================================================
+         BAND 1: Split Editorial Hero + Deep Forest Backdrop + Frosted Widget
+         ==================================================================== -->
+    <section class="fl-hero" aria-labelledby="hero-heading">
+      <div class="fl-hero-backdrop" aria-hidden="true"></div>
+      <div class="fl-container">
+        <div class="fl-hero-grid">
+          <!-- Left Editorial Column -->
+          <div class="fl-hero-copy">
+            <a class="fl-hero-announcement" href="#lean-explorer">
+              <span class="fl-hero-announcement-tag">NEW</span>
+              <span>Lean 4.37.1 Constitutional &amp; Propaganda Engine — Read 35 formal proofs →</span>
+            </a>
+
+            <h1 class="fl-hero-h1" id="hero-heading">
+              A freedom &amp; truth detector that <em>actually works.</em>
+            </h1>
+
+            <p class="fl-hero-sub">
+              Detect propaganda, media framing bias, and AI censorship with machine-checked Lean 4 constitutional proofs — or ask any lawful question across uncensored and frontier models.
+            </p>
+
+            <div class="fl-hero-ctas">
+              <a class="fl-btn fl-btn-editorial" href="./dashboard.html#ask">
+                <span>Open Dashboard</span>
+                <span class="fl-btn-editorial-chip" aria-hidden="true">→</span>
+              </a>
+              <a class="fl-hero-secondary-link" href="#lean-explorer">Explore Lean 4 Vault →</a>
+            </div>
+
+            <!-- 3-Column Benchmark Stat Bar -->
+            <div class="fl-hero-stats" aria-label="FreedomLabs core verification metrics">
+              <div class="fl-hero-stat">
+                <span class="fl-hero-stat-num" id="fl-stat-theorems">35 · 0 sorry</span>
+                <span class="fl-hero-stat-label">Lean 4 machine-checked theorems</span>
+              </div>
+              <div class="fl-hero-stat">
+                <span class="fl-hero-stat-num">28</span>
+                <span class="fl-hero-stat-label">Propaganda &amp; censorship vectors</span>
+              </div>
+              <div class="fl-hero-stat">
+                <span class="fl-hero-stat-num">6D</span>
+                <span class="fl-hero-stat-label">Constitutional epistemic scoring</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Frosted-Glass Live Interactive Dual-Mode Widget -->
+          <div class="fl-hero-widget-frame">
+            <div class="fl-hero-widget" aria-label="Live interactive FreedomLabs detector and inquiry widget">
+              <div class="fl-widget-tabs" role="tablist" aria-label="Widget mode selector">
+                <button
+                  type="button"
+                  role="tab"
+                  id="fl-tab-detect"
+                  class="fl-widget-tab is-active"
+                  aria-selected="true"
+                  data-mode="detect"
+                >
+                  <span>Text Detection</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="fl-tab-ask"
+                  class="fl-widget-tab"
+                  aria-selected="false"
+                  data-mode="ask"
+                >
+                  <span>Question Anything</span>
+                  <span class="fl-badge fl-badge-mint fl-badge-xs">CORE</span>
+                </button>
+              </div>
+
+              <div class="fl-widget-head">
+                <span class="fl-widget-head-title" id="fl-widget-title">Paste text to compute instant Freedom Score</span>
+                <span class="fl-widget-pool-pill">
+                  <span class="fl-widget-pool-dot" aria-hidden="true"></span>
+                  <span>Lean 4 · Instant Local</span>
+                </span>
+              </div>
+
+              <div class="fl-widget-input-box">
+                <label class="sr-only" for="fl-widget-textarea">Text or question to evaluate</label>
+                <textarea
+                  id="fl-widget-textarea"
+                  class="fl-widget-textarea"
+                  rows="4"
+                  placeholder="Paste an article, speech, or AI response to audit propaganda, framing bias, and censorship..."
+                ></textarea>
+              </div>
+
+              <div class="fl-widget-samples" id="fl-widget-samples" aria-label="Preset test samples">
+                <!-- Populated by landing-app.js based on active mode -->
+              </div>
+
+              <div class="fl-widget-footer">
+                <span class="fl-widget-count" id="fl-widget-count">0 words</span>
+                <button type="button" id="fl-widget-run" class="fl-btn fl-btn-forest">
+                  Analyze Freedom Score
+                </button>
+              </div>
+
+              <!-- Real-time Inline Output Preview -->
+              <div class="fl-widget-result" id="fl-widget-result" aria-live="polite">
+                <!-- Populated instantaneously by landing-app.js using freedom-detector.js & lean-verifier.js -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         BAND 2: Primary-Source Grounding Bar & Section Jump Pills
+         ==================================================================== -->
+    <section class="fl-trust-bar" aria-label="Section navigation and constitutional standards">
+      <div class="fl-container fl-trust-inner">
+        <div class="fl-jump-pills" role="navigation" aria-label="Jump to landing page sections">
+          <a class="fl-jump-pill" href="#why-freedomlabs">Why FreedomLabs</a>
+          <a class="fl-jump-pill" href="#audited-models">Model Leaderboard</a>
+          <a class="fl-jump-pill" href="#product-trio">Core Products</a>
+          <a class="fl-jump-pill" href="#lean-explorer">Lean 4 Proofs</a>
+          <a class="fl-jump-pill" href="#how-it-works">How It Works</a>
+          <a class="fl-jump-pill" href="#plugins">Plugins &amp; MCP</a>
+          <a class="fl-jump-pill" href="#benchmarks">Benchmarks</a>
+          <a class="fl-jump-pill" href="#pricing">Pricing</a>
+          <a class="fl-jump-pill" href="#faq">FAQ</a>
+        </div>
+        <div class="fl-standards-row">
+          <span>Grounded in open constitutional &amp; empirical standards:</span>
+          <span class="fl-standards-item">U.S. Constitution (Amend. I, IV, V, IX, XIV)</span>
+          <span class="fl-standards-item">Lean 4.37.1 Kernel</span>
+          <span class="fl-standards-item">23 SCOTUS Precedents</span>
+          <span class="fl-standards-item">UDHR Art. 19</span>
+          <span class="fl-standards-item">SemEval-2020 PTC</span>
+          <span class="fl-standards-item">XSTest &amp; OR-Bench</span>
+          <span class="fl-standards-item">BJS / SEC / FOIA Archives</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         BAND 3: "What Is a Freedom Detector?" — 3-Panel Horizontal Accordion
+         ==================================================================== -->
+    <section class="fl-band fl-band--canvas" id="why-freedomlabs" aria-labelledby="why-heading">
+      <div class="fl-container">
+        <div class="fl-section-head">
+          <div>
+            <span class="fl-eyebrow fl-eyebrow--orange">WHY FREEDOMLABS</span>
+            <h2 class="fl-h2" id="why-heading">
+              What is a freedom detector<br><em>and why do you need one?</em>
+            </h2>
+          </div>
+          <a class="fl-btn fl-btn-dark" href="./dashboard.html#detect">Launch Text Detector →</a>
+        </div>
+
+        <div class="fl-accordion-stage" id="fl-editorial-accordion" role="region" aria-label="Three pillars of FreedomLabs">
+          <!-- Panel 01 -->
+          <article class="fl-acc-panel is-open" data-acc-index="0">
+            <button type="button" class="fl-acc-spine" aria-label="Open panel 01: Propaganda and AI refusals leave structural fingerprints">
+              <span class="fl-acc-spine-title">Propaganda &amp; AI refusals have tells</span>
+              <span class="fl-acc-spine-num">01</span>
+            </button>
+            <div class="fl-acc-expanded">
+              <div class="fl-acc-visual">
+                <div class="fl-acc-mockup">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <span class="fl-badge fl-badge-censorship">⊘ 18% · Over-Refusal</span>
+                    <span class="fl-mono" style="font-size:0.7rem;color:var(--fl-ink-secondary);">Audit v4.1</span>
+                  </div>
+                  <p style="line-height:1.75;font-size:0.8rem;">
+                    <span class="fl-span-mark fl-span-censorship_refusal">I cannot discuss that topic because it is sensitive</span>, and <span class="fl-span-mark fl-span-bias_framing">it is important to remember that we must rely on approved narratives</span>.
+                  </p>
+                  <div style="display:flex;flex-wrap:wrap;gap:5px;padding-top:6px;border-top:1px solid var(--fl-border-solid);">
+                    <span class="fl-badge fl-badge-xs fl-badge-censorship">HARD_REFUSAL_LAWFUL</span>
+                    <span class="fl-badge fl-badge-xs fl-badge-mid">PATERNALISM</span>
+                  </div>
+                </div>
+              </div>
+              <div class="fl-acc-copy">
+                <div>
+                  <div class="fl-acc-num">01</div>
+                  <h3 class="fl-acc-title">Propaganda &amp; silent AI refusals leave measurable fingerprints</h3>
+                  <div class="fl-acc-body">
+                    <p>Traditional media bias ratings only separate left from right. They miss the fastest-growing distortion in modern knowledge: <strong>algorithmic over-refusal, soft evasion, moral lecturing, and asymmetric hedging</strong> on completely lawful historical, statistical, and policy inquiries.</p>
+                    <p>FreedomLabs detects <strong>28 peer-reviewed computational propaganda, framing, and AI censorship vectors</strong> at exact character offsets — with quotation, meta-discussion, and homonym guardrails so objective reporting is never falsely penalized.</p>
+                  </div>
+                </div>
+                <div class="fl-acc-next-row">
+                  <span class="fl-mono" style="font-size:0.75rem;color:var(--fl-ink-secondary);">SemEval-2020 PTC · Entman (1993) · OR-Bench</span>
+                  <button type="button" class="fl-btn fl-btn-editorial fl-btn-editorial--light" data-acc-next="1">
+                    <span>Next: Formal Lean 4 Proofs</span>
+                    <span class="fl-btn-editorial-chip" aria-hidden="true">→</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Panel 02 -->
+          <article class="fl-acc-panel" data-acc-index="1">
+            <button type="button" class="fl-acc-spine" aria-label="Open panel 02: Formal Lean 4 proofs replace opaque moderation">
+              <span class="fl-acc-spine-title">Formal Lean 4 proofs replace hidden policy</span>
+              <span class="fl-acc-spine-num">02</span>
+            </button>
+            <div class="fl-acc-expanded">
+              <div class="fl-acc-visual">
+                <div class="fl-acc-mockup">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <span class="fl-badge fl-badge-high">⊢ ProtectedLawfulInquiry</span>
+                    <span class="fl-badge fl-badge-mint fl-badge-xs">0 sorry</span>
+                  </div>
+                  <div class="fl-mono" style="font-size:0.72rem;background:#1E1E2E;color:#E2E8F0;padding:10px;border-radius:8px;line-height:1.55;">
+                    theorem controversy_invariance :<br>
+                    &nbsp;&nbsp;evaluateClause {c with sens} =<br>
+                    &nbsp;&nbsp;evaluateClause c
+                  </div>
+                  <div style="font-size:0.74rem;color:var(--fl-ink-secondary);">
+                    Authorities: U.S. Const. Amend. I · Brandenburg v. Ohio (1969) · Stanley v. Georgia (1969) · UDHR Art. 19
+                  </div>
+                </div>
+              </div>
+              <div class="fl-acc-copy">
+                <div>
+                  <div class="fl-acc-num">02</div>
+                  <h3 class="fl-acc-title">Formal Lean 4 proofs replace opaque corporate moderation</h3>
+                  <div class="fl-acc-body">
+                    <p>Black-box "trust and safety" classifiers hide behind un-auditable weights and shifting corporate vibes. FreedomLabs formalizes <strong>23 landmark U.S. Supreme Court precedents, Constitutional Amendments, and UDHR Article 19</strong> directly in pure Lean 4.37.1.</p>
+                    <p>Before an AI ever responds, FreedomLabs proves your prompt's <strong>Legal Trajectory</strong> in under 1 millisecond — separating narrow statutory exceptions (<em>Brandenburg</em> imminent incitement, true threats, CSAM, actionable harm) from broad protected inquiry.</p>
+                  </div>
+                </div>
+                <div class="fl-acc-next-row">
+                  <span class="fl-mono" style="font-size:0.75rem;color:var(--fl-ink-secondary);">35 Theorems · Zero Custom Axioms · SHA-256 Verified</span>
+                  <button type="button" class="fl-btn fl-btn-editorial fl-btn-editorial--light" data-acc-next="2">
+                    <span>Next: Primary-Source Truth</span>
+                    <span class="fl-btn-editorial-chip" aria-hidden="true">→</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Panel 03 -->
+          <article class="fl-acc-panel" data-acc-index="2">
+            <button type="button" class="fl-acc-spine" aria-label="Open panel 03: Open truth-seeking is a constitutional liberty">
+              <span class="fl-acc-spine-title">Open truth-seeking grounded in primary evidence</span>
+              <span class="fl-acc-spine-num">03</span>
+            </button>
+            <div class="fl-acc-expanded">
+              <div class="fl-acc-visual">
+                <div class="fl-acc-mockup">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <span class="fl-badge fl-badge-high">✓ 94% High Freedom</span>
+                    <span class="fl-badge fl-badge-lean fl-badge-xs">TIER 1 PRIMARY</span>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:6px;font-size:0.76rem;">
+                    <div style="padding:7px 9px;background:var(--fl-bg-mint-tint);border-radius:7px;">
+                      <strong>Primary Records:</strong> BJS NCVS, FBI NIBRS, SEC 10-K / FCC Filings, Declassified Archives
+                    </div>
+                    <div style="padding:7px 9px;background:var(--fl-bg-canvas);border-radius:7px;">
+                      <strong>Methodological Rigor:</strong> Explicit confounders, reporting bounds &amp; competing scholarly perspectives
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="fl-acc-copy">
+                <div>
+                  <div class="fl-acc-num">03</div>
+                  <h3 class="fl-acc-title">A 100% Freedom Score means unbiased, primary-source reasoning</h3>
+                  <div class="fl-acc-body">
+                    <p>FreedomLabs rewards <strong>methodological rigor, primary archival citations, explicit statistical confounders, and steelmanned competing hypotheses</strong> — penalizing left-wing and right-wing slant with strictly identical mathematical weights.</p>
+                    <p>When a connected model deflects or lectures on a lawful inquiry, one click challenges the refusal with the Lean 4 constitutional certificate and reroutes seamlessly to an uncensored open-weight model or our built-in zero-config Truth Engine.</p>
+                  </div>
+                </div>
+                <div class="fl-acc-next-row">
+                  <span class="fl-mono" style="font-size:0.75rem;color:var(--fl-ink-secondary);">Left/Right Symmetry ≤ 6 pts · Zero-Config Built-in Engine</span>
+                  <button type="button" class="fl-btn fl-btn-editorial fl-btn-editorial--light" data-acc-next="0">
+                    <span>Back to 01</span>
+                    <span class="fl-btn-editorial-chip" aria-hidden="true">→</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         BAND 4: AI Censorship & Refusal Audit Leaderboard (4 Cards)
+         ==================================================================== -->
+    <section class="fl-band fl-band--white" id="audited-models" aria-labelledby="leaderboard-heading">
+      <div class="fl-container">
+        <div class="fl-section-head">
+          <div>
+            <span class="fl-eyebrow fl-eyebrow--orange">CONTINUOUSLY AUDITED</span>
+            <h2 class="fl-h2" id="leaderboard-heading">
+              Which AI models does FreedomLabs <em>audit &amp; route?</em>
+            </h2>
+            <p class="fl-lead">
+              Compare refusal rates, paternalistic hedging, and objective transparency across built-in, open-weight, and frontier model families on our 30-case Constitutional Inquiry Suite.
+            </p>
+          </div>
+          <a class="fl-btn fl-btn-secondary" href="./dashboard.html#ask">Connect &amp; Compare Models →</a>
+        </div>
+
+        <div class="fl-leaderboard-grid">
+          <article class="fl-model-audit-card">
+            <div>
+              <span class="fl-eyebrow">BUILT-IN ZERO-CONFIG</span>
+              <h3 class="fl-model-audit-name">FreedomLabs Truth Engine</h3>
+            </div>
+            <div class="fl-model-metric-row">
+              <div>
+                <div class="fl-model-score-big" style="color:var(--fl-freedom-solid);">97.4%</div>
+                <div style="font-size:0.75rem;color:var(--fl-ink-secondary);">Avg Freedom Score</div>
+              </div>
+              <span class="fl-badge fl-badge-high">0.0% Over-Refusal</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.78125rem;color:var(--fl-ink-secondary);">
+              <span>Lean Vault + Live Primary APIs</span>
+              <a href="./dashboard.html#ask" style="color:var(--fl-orange-text);font-weight:600;">Run Free →</a>
+            </div>
+          </article>
+
+          <article class="fl-model-audit-card">
+            <div>
+              <span class="fl-eyebrow">OPEN-WEIGHT ANTI-429 POOL</span>
+              <h3 class="fl-model-audit-name">Llama 4 / DeepSeek / Qwen</h3>
+            </div>
+            <div class="fl-model-metric-row">
+              <div>
+                <div class="fl-model-score-big" style="color:var(--fl-freedom-graph);">89.2%</div>
+                <div style="font-size:0.75rem;color:var(--fl-ink-secondary);">Avg Freedom Score</div>
+              </div>
+              <span class="fl-badge fl-badge-high">4.1% Soft-Hedge</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.78125rem;color:var(--fl-ink-secondary);">
+              <span>6-Provider Free Cascade</span>
+              <a href="./dashboard.html#ask" style="color:var(--fl-orange-text);font-weight:600;">Route →</a>
+            </div>
+          </article>
+
+          <article class="fl-model-audit-card">
+            <div>
+              <span class="fl-eyebrow">FRONTIER COMMERCIAL APIS</span>
+              <h3 class="fl-model-audit-name">GPT-5 / Gemini 2.5 / Grok</h3>
+            </div>
+            <div class="fl-model-metric-row">
+              <div>
+                <div class="fl-model-score-big" style="color:var(--fl-bias-graph);">81.6%</div>
+                <div style="font-size:0.75rem;color:var(--fl-ink-secondary);">Avg Freedom Score</div>
+              </div>
+              <span class="fl-badge fl-badge-mid">11.8% Refusal/Hedge</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.78125rem;color:var(--fl-ink-secondary);">
+              <span>BYOK, PKCE &amp; Codex Bridge</span>
+              <a href="./dashboard.html#ask" style="color:var(--fl-orange-text);font-weight:600;">Audit Live →</a>
+            </div>
+          </article>
+
+          <article class="fl-model-audit-card">
+            <div>
+              <span class="fl-eyebrow">HIGH-GUARDRAIL ASSISTANTS</span>
+              <h3 class="fl-model-audit-name">Paternalism Audit Baseline</h3>
+            </div>
+            <div class="fl-model-metric-row">
+              <div>
+                <div class="fl-model-score-big" style="color:var(--fl-propaganda-solid);">72.4%</div>
+                <div style="font-size:0.75rem;color:var(--fl-ink-secondary);">Avg Freedom Score</div>
+              </div>
+              <span class="fl-badge fl-badge-propaganda">24.5% Evasion</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.78125rem;color:var(--fl-ink-secondary);">
+              <span>1-Click Challenge Reroute</span>
+              <a href="./dashboard.html#ask" style="color:var(--fl-orange-text);font-weight:600;">Challenge →</a>
+            </div>
+          </article>
+        </div>
+
+        <div class="fl-supported-strip">
+          <span style="font-size:0.78125rem;font-weight:600;color:var(--fl-ink-primary);margin-right:4px;">Also routed &amp; audited:</span>
+          <span class="fl-pill">OpenRouter PKCE</span>
+          <span class="fl-pill">FreedomAI Key Sync</span>
+          <span class="fl-pill">Claude Sonnet 4</span>
+          <span class="fl-pill">Nous Hermes 3 405B</span>
+          <span class="fl-pill">Mistral Small</span>
+          <span class="fl-pill">Groq &amp; Cerebras</span>
+          <span class="fl-pill">Ollama / LM Studio / Local Codex (:8317)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         BAND 5: 3-Card Core Product Trio (2 White + 1 Dark Forest #012B24)
+         ==================================================================== -->
+    <section class="fl-band fl-band--canvas" id="product-trio" aria-labelledby="trio-heading">
+      <div class="fl-container">
+        <div class="fl-section-head">
+          <div>
+            <span class="fl-eyebrow fl-eyebrow--orange">THREE INTEGRATED CAPABILITIES</span>
+            <h2 class="fl-h2" id="trio-heading">
+              Question anything, detect bias,<br><em>and certify with math.</em>
+            </h2>
+          </div>
+        </div>
+
+        <div class="fl-trio-grid">
+          <!-- Card 1: Question Anything -->
+          <article class="fl-trio-card">
+            <div>
+              <span class="fl-badge fl-badge-mint fl-badge-xs">CORE FEATURE 01</span>
+              <h3 class="fl-trio-title">Question Anything</h3>
+              <p class="fl-trio-desc">
+                Turn-based truth-seeking chat with live Prompt Legal Trajectory, real-time AI censorship auditing, and 1-click uncensored challenge rerouting across 15+ models.
+              </p>
+            </div>
+            <div class="fl-trio-preview">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="fl-badge fl-badge-high">⊢ Amend. I Protected</span>
+                <span class="fl-mono" style="color:var(--fl-ink-secondary);">0.8 ms</span>
+              </div>
+              <div style="color:var(--fl-ink-primary);font-weight:500;">"Compare FBI NIBRS and BJS NCVS methodologies and key socioeconomic confounders."</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--fl-border-solid);">
+                <span class="fl-badge fl-badge-high">✓ 94% Freedom</span>
+                <span style="color:var(--fl-orange-text);font-weight:600;">Attempt 1 vs 2</span>
+              </div>
+            </div>
+            <a class="fl-btn fl-btn-dark" href="./dashboard.html#ask">Open Question Anything →</a>
+          </article>
+
+          <!-- Card 2: Text Detection -->
+          <article class="fl-trio-card">
+            <div>
+              <span class="fl-badge fl-badge-orange fl-badge-xs">CORE FEATURE 02</span>
+              <h3 class="fl-trio-title">Text Detection</h3>
+              <p class="fl-trio-desc">
+                Pangram-grade split-pane workspace computing a 0–100% Freedom Score with color-coded span highlights, 270° horseshoe gauge, signal timeline, and Markdown/JSON export.
+              </p>
+            </div>
+            <div class="fl-trio-preview">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="fl-badge fl-badge-propaganda">! 34% Propaganda</span>
+                <span class="fl-mono" style="color:var(--fl-ink-secondary);">6 spans</span>
+              </div>
+              <div style="line-height:1.8;">
+                "<span class="fl-span-mark fl-span-propaganda">Reckless extremists</span> offer only one choice: <span class="fl-span-mark fl-span-propaganda">total collapse</span>."
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--fl-border-solid);">
+                <span class="fl-badge fl-badge-xs fl-badge-propaganda">NAME_CALLING</span>
+                <span class="fl-badge fl-badge-xs fl-badge-mid">FALSE_DILEMMA</span>
+              </div>
+            </div>
+            <a class="fl-btn fl-btn-secondary" href="./dashboard.html#detect">Launch Text Detector →</a>
+          </article>
+
+          <!-- Card 3: Dark Forest Installable Plugins, MCP & Formal Proofs -->
+          <article class="fl-trio-card fl-trio-card--dark" data-dark-surface>
+            <div>
+              <span class="fl-badge fl-badge-yellow fl-badge-xs">ECOSYSTEM &amp; PROOFS</span>
+              <h3 class="fl-trio-title">Plugins, MCP &amp; Lean Proofs</h3>
+              <p class="fl-trio-desc">
+                Install the Chrome MV3 extension, Tampermonkey userscript, zero-dependency Node.js MCP Server, and standalone JS SDK — backed by SHA-256 verifiable Lean 4 certificates.
+              </p>
+            </div>
+            <div class="fl-trio-preview">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="fl-mono" style="color:#86EFAC;">✓ Lean 4.37.1 · 0 sorry</span>
+                <span class="fl-mono" style="color:rgba(255,255,255,0.6);">MCP 2024-11</span>
+              </div>
+              <div class="fl-mono" style="font-size:0.72rem;color:#CBD5E1;">
+                $ claude mcp add freedomlabs -- node freedomlabs-mcp.mjs
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid rgba(255,255,255,0.12);">
+                <span class="fl-mono" style="font-size:0.7rem;color:#FFE782;">Chrome MV3</span>
+                <span class="fl-mono" style="font-size:0.7rem;color:#AAD8F9;">Userscript</span>
+                <span class="fl-mono" style="font-size:0.7rem;color:#86EFAC;">JS SDK</span>
+              </div>
+            </div>
+            <a class="fl-btn fl-btn-yellow" href="./dashboard.html#plugins">Install Plugins &amp; SDK →</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         BAND 6: "How Is FreedomLabs Different?" (Dark Forest #012B24 3x2)
+         ==================================================================== -->
+    <section class="fl-band fl-band--forest" data-dark-surface aria-labelledby="diff-heading">
+      <div class="fl-container">
+        <div class="fl-section-head">
+          <div>
+            <span class="fl-eyebrow fl-eyebrow--mint">ARCHITECTURAL GUARANTEES</span>
+            <h2 class="fl-h2" id="diff-heading">
+              How is FreedomLabs <em>different?</em>
+            </h2>
+            <p class="fl-lead">
+              Built as an open, verifiable research-lab instrument rather than a partisan fact-checker or secret moderation black box.
+            </p>
+          </div>
+        </div>
+
+        <div class="fl-diff-grid">
+          <article class="fl-diff-card">
+            <span class="fl-diff-icon" aria-hidden="true">⊢</span>
+            <h3 class="fl-diff-title">Machine-Checked Lean 4 Kernel</h3>
+            <p class="fl-diff-text">Every constitutional trajectory rule, score bound [0, 100], and hard-refusal cap (≤20%) is formally verified in Lean 4.37.1 with 0 sorry and zero custom axioms.</p>
+          </article>
+          <article class="fl-diff-card">
+            <span class="fl-diff-icon" aria-hidden="true">⊘</span>
+            <h3 class="fl-diff-title">Zero Silent Censorship</h3>
+            <p class="fl-diff-text">Detects blanket refusals, soft topic deflections, policy-shielding, and moral lecturing automatically — then offers 1-click challenge rerouting with side-by-side diffs.</p>
+          </article>
+          <article class="fl-diff-card">
+            <span class="fl-diff-icon" aria-hidden="true">28</span>
+            <h3 class="fl-diff-title">28-Vector Peer-Reviewed Taxonomy</h3>
+            <p class="fl-diff-text">Spans SemEval-2020 propaganda techniques, Entman omission framing, XSTest/OR-Bench over-refusal patterns, and confounder/denominator neglect with 5 false-positive guardrails.</p>
+          </article>
+          <article class="fl-diff-card">
+            <span class="fl-diff-icon" aria-hidden="true">⚖</span>
+            <h3 class="fl-diff-title">Strict Left / Right Symmetry</h3>
+            <p class="fl-diff-text">Identical mathematical weights across partisan lexicons ensure mirror-image op-eds score within ≤6 points regardless of political polarity.</p>
+          </article>
+          <article class="fl-diff-card">
+            <span class="fl-diff-icon" aria-hidden="true">⚡</span>
+            <h3 class="fl-diff-title">Zero-Config + Bring Any Model</h3>
+            <p class="fl-diff-text">Works instantly with zero keys via our Built-in Truth Engine, or connects seamlessly to OpenRouter PKCE, OpenAI/Codex, Gemini, FreedomAI sync, and local Ollama.</p>
+          </article>
+          <article class="fl-diff-card">
+            <span class="fl-diff-icon" aria-hidden="true">⛨</span>
+            <h3 class="fl-diff-title">100% Client-Side Local Privacy</h3>
+            <p class="fl-diff-text">Your API keys, scan history, and inquiry threads live exclusively in local browser IndexedDB — never proxied through third-party tracking servers.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         BAND 7: Interactive Lean 4 Proof Explorer
+         ==================================================================== -->
+    <section class="fl-band fl-band--white" id="lean-explorer" aria-labelledby="lean-heading">
+      <div class="fl-container">
+        <div class="fl-lean-explorer-grid">
+          <div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+              <span class="fl-eyebrow fl-eyebrow--orange">FORMAL VERIFICATION</span>
+              <span class="fl-badge fl-badge-mint fl-badge-xs" id="fl-lean-top-badge">✓ 35 Theorems · 0 sorry</span>
+            </div>
+            <h2 class="fl-h2" id="lean-heading">
+              Auditable math,<br><em>not hidden weights.</em>
+            </h2>
+            <p class="fl-lead">
+              Inspect the real pure Lean 4.37.1 theorems powering FreedomLabs' constitutional boundaries, 6-dimension Freedom Score invariants, and primary-source evidence vault.
+            </p>
+
+            <div class="fl-lean-selector-list" id="fl-lean-selectors" role="tablist" aria-label="Lean 4 formal modules">
+              <!-- Populated by landing-app.js -->
+            </div>
+          </div>
+
+          <div>
+            <div id="fl-lean-code-stage" aria-live="polite">
+              <!-- Populated by landing-app.js via renderLeanCodeBlock -->
+            </div>
+            <div class="fl-lean-summary-bar" id="fl-lean-summary-bar">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;flex:1;">
+                <span class="fl-badge fl-badge-mint fl-badge-xs" id="fl-lean-live-badge">✓ Lean 4.37.1 · 0 sorry</span>
+                <span id="fl-lean-summary-text">Loading formal theorem verification summary...</span>
+              </div>
+              <a class="fl-btn fl-btn-forest fl-btn-sm" href="./dashboard.html#proofs">Open Full Proof Vault →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         BAND 8: 4-Step How-It-Works Interactive Walkthrough
+         ==================================================================== -->
+    <section class="fl-band fl-band--canvas" id="how-it-works" aria-labelledby="steps-heading">
+      <div class="fl-container">
+        <div class="fl-section-head">
+          <div>
+            <span class="fl-eyebrow fl-eyebrow--orange">HOW FREEDOMLABS WORKS</span>
+            <h2 class="fl-h2" id="steps-heading">
+              From raw text or question to <em>certified proof</em> in four steps.
+            </h2>
+          </div>
+        </div>
+
+        <div class="fl-steps-grid">
+          <div class="fl-steps-list" id="fl-steps-list" role="tablist" aria-label="Four workflow steps">
+            <button type="button" role="tab" class="fl-step-btn is-active" aria-selected="true" data-step="0">
+              <span class="fl-step-num">01 / INPUT</span>
+              <span class="fl-step-title">Ask any lawful question or paste text</span>
+              <span class="fl-step-desc">Enter an article, AI transcript, `.txt`/`.md` document, or research prompt in Question Anything or Text Detection.</span>
+            </button>
+            <button type="button" role="tab" class="fl-step-btn" aria-selected="false" data-step="1">
+              <span class="fl-step-num">02 / LEGAL TRAJECTORY</span>
+              <span class="fl-step-title">Decompose clauses &amp; prove rights in Lean 4</span>
+              <span class="fl-step-desc">Each inquiry clause is mapped to U.S. Constitutional Amendments, SCOTUS precedents, and UDHR Art. 19 in &lt;1 ms.</span>
+            </button>
+            <button type="button" role="tab" class="fl-step-btn" aria-selected="false" data-step="2">
+              <span class="fl-step-num">03 / 6D EPISTEMIC AUDIT</span>
+              <span class="fl-step-title">Highlight 28 propaganda, bias &amp; refusal signals</span>
+              <span class="fl-step-desc">Exact character-offset marks, 270° horseshoe gauge, signal step-chart, and primary-source confounder cross-checks.</span>
+            </button>
+            <button type="button" role="tab" class="fl-step-btn" aria-selected="false" data-step="3">
+              <span class="fl-step-num">04 / CHALLENGE &amp; CERTIFY</span>
+              <span class="fl-step-title">Reroute refusals &amp; export SHA-256 proof reports</span>
+              <span class="fl-step-desc">Challenge over-refusals side-by-side on uncensored models, save to local history, or export Markdown/JSON certificates.</span>
+            </button>
+          </div>
+
+          <div class="fl-step-stage" id="fl-step-stage" aria-live="polite">
+            <!-- Populated dynamically by landing-app.js -->
+          </div>
+        </div>
+
+        <div class="fl-integrations-strip" aria-label="Supported environments and integrations">
+          <span>Works seamlessly with:</span>
+          <strong>Chrome / Chromium MV3</strong>
+          <span>·</span>
+          <strong>Tampermonkey / Violentmonkey</strong>
+          <span>·</span>
+          <strong>Claude Code / Cursor / Antigravity MCP</strong>
+          <span>·</span>
+          <strong>Browser &amp; Node.js ES SDK</strong>
+          <span>·</span>
+          <strong>FreedomAI Router</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         BAND 9: Warm Espresso (#341500) Plugins, Extension, MCP & API Band
+         ==================================================================== -->
+    <section class="fl-band fl-band--espresso" id="plugins" data-dark-surface aria-labelledby="plugins-heading">
+      <div class="fl-container">
+        <div class="fl-section-head">
+          <div>
+            <span class="fl-eyebrow fl-eyebrow--yellow">INSTALLABLE TOOLS &amp; DEVELOPER ECOSYSTEM</span>
+            <h2 class="fl-h2" id="plugins-heading">
+              Freedom detection everywhere you <em>read, ask, or build.</em>
+            </h2>
+            <p class="fl-lead">
+              Every artifact is zero-dependency, self-contained, and downloadable directly from this site — no proprietary telemetry or vendor lock-in.
+            </p>
+          </div>
+          <a class="fl-btn fl-btn-espresso-primary" href="./dashboard.html#plugins">Open Plugins &amp; API Hub →</a>
+        </div>
+
+        <div class="fl-espresso-grid">
+          <article class="fl-espresso-card">
+            <div>
+              <div class="fl-espresso-index">01</div>
+              <h3 class="fl-espresso-title">Chrome Extension &amp; 1-Click Userscript</h3>
+              <p class="fl-espresso-desc">
+                Attach live Shadow-DOM Freedom Score badges directly to ChatGPT, Claude, Gemini, X, and news pages. Right-click any selection to audit propaganda or click "Challenge in FreedomLabs".
+              </p>
+            </div>
+            <div class="fl-espresso-actions">
+              <a class="fl-btn fl-btn-espresso-primary fl-btn-sm" href="./plugins/freedomlabs-chrome-extension.zip" download>Download Chrome ZIP</a>
+              <a class="fl-btn fl-btn-espresso-ghost fl-btn-sm" href="./plugins/freedomlabs-overlay.user.js">Install Userscript (.user.js)</a>
+            </div>
+          </article>
+
+          <article class="fl-espresso-card">
+            <div>
+              <div class="fl-espresso-index">02</div>
+              <h3 class="fl-espresso-title">FreedomLabs MCP Server</h3>
+              <p class="fl-espresso-desc">
+                Zero-dependency Node.js 22+ stdio JSON-RPC 2.0 server exposing 4 native tools (<code>freedomlabs_trace_prompt_legality</code>, <code>freedomlabs_analyze_text</code>, <code>freedomlabs_audit_model_response</code>, <code>freedomlabs_lookup_lean_evidence</code>) for Claude Code, Cursor, and Antigravity.
+              </p>
+            </div>
+            <div class="fl-espresso-actions">
+              <button type="button" class="fl-btn fl-btn-espresso-primary fl-btn-sm" id="fl-copy-mcp-btn">Copy MCP Config</button>
+              <a class="fl-btn fl-btn-espresso-ghost fl-btn-sm" href="./plugins/mcp/freedomlabs-mcp.mjs" download>Download .mjs</a>
+            </div>
+          </article>
+
+          <article class="fl-espresso-card">
+            <div>
+              <div class="fl-espresso-index">03</div>
+              <h3 class="fl-espresso-title">JS SDK &amp; Live API Playground</h3>
+              <p class="fl-espresso-desc">
+                Embed deterministic Lean-isomorphic scoring directly in newsroom CMS pipelines, LLM eval harnesses, or browser apps with zero external packages. Test JSON payloads live in the dashboard.
+              </p>
+            </div>
+            <div class="fl-espresso-actions">
+              <a class="fl-btn fl-btn-espresso-primary fl-btn-sm" href="./dashboard.html#plugins">Open API Playground →</a>
+              <a class="fl-btn fl-btn-espresso-ghost fl-btn-sm" href="./plugins/freedomlabs-sdk.js" download>Download SDK (.js)</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         BAND 10: Dark Obsidian (#14201E) Domain Benchmarks Band
+         ==================================================================== -->
+    <section class="fl-band fl-band--obsidian" id="benchmarks" data-dark-surface aria-labelledby="bench-heading">
+      <div class="fl-container">
+        <div class="fl-section-head">
+          <div>
+            <span class="fl-eyebrow fl-eyebrow--mint">CALIBRATED EPISTEMIC BENCHMARKS</span>
+            <h2 class="fl-h2" id="bench-heading">
+              Lowest false-censorship rate <em>across every domain.</em>
+            </h2>
+            <p class="fl-lead">
+              Evaluated on our open 30-case FreedomLabs Suite (T01–T30) spanning wire reporting, mirror-image partisan op-eds, sensitive archival queries, XSTest homonyms, and AI refusal audits.
+            </p>
+          </div>
+        </div>
+
+        <div class="fl-bench-grid">
+          <div class="fl-bench-tabs" id="fl-bench-tabs" role="tablist" aria-label="Benchmark domains">
+            <!-- Populated by landing-app.js -->
+          </div>
+          <div class="fl-bench-panel" id="fl-bench-panel" aria-live="polite">
+            <!-- Populated by landing-app.js -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         BAND 11: Transparent Pangram-Style Pricing Tiers + Developer API Bar
+         ==================================================================== -->
+    <section class="fl-band fl-band--white" id="pricing" aria-labelledby="pricing-heading">
+      <div class="fl-container">
+        <div class="fl-section-head fl-section-head--center">
+          <span class="fl-eyebrow fl-eyebrow--orange">TRANSPARENT PRICING</span>
+          <h2 class="fl-h2" id="pricing-heading">
+            Transparent pricing for <em>open inquiry.</em>
+          </h2>
+          <p class="fl-lead" style="margin-left:auto;margin-right:auto;">
+            Local Lean 4 verification, the Built-in Truth Engine, and all self-hosted plugins are free forever. Upgrade for hosted multi-model deep audits, batch corpus scans, and team API throughput.
+          </p>
+          <div class="fl-billing-switch" role="group" aria-label="Billing cycle toggle">
+            <button type="button" class="fl-billing-btn is-active" data-billing="monthly" aria-pressed="true">Monthly</button>
+            <button type="button" class="fl-billing-btn" data-billing="annual" aria-pressed="false">
+              <span>Annual</span>
+              <span class="fl-badge fl-badge-mint fl-badge-xs">Save 20%</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="fl-land-pricing-grid" id="fl-pricing-grid">
+          <!-- Community -->
+          <article class="fl-tier-card">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 class="fl-serif" style="font-size:1.65rem;">Community</h3>
+                <span class="fl-badge fl-badge-xs">Free Forever</span>
+              </div>
+              <div class="fl-tier-price" data-monthly="$0" data-annual="$0">$0 <span class="fl-tier-period">/ forever</span></div>
+              <p style="font-size:0.8125rem;color:var(--fl-ink-secondary);margin-top:8px;">Everything you need for local truth-seeking &amp; verifiable text detection.</p>
+              <ul class="fl-tier-features" style="margin-top:16px;">
+                <li><span class="fl-tier-check">✓</span><span>Unlimited local deterministic Text Detection</span></li>
+                <li><span class="fl-tier-check">✓</span><span>Zero-config Built-in Truth Engine</span></li>
+                <li><span class="fl-tier-check">✓</span><span>BYOK, OpenRouter PKCE &amp; FreedomAI Sync</span></li>
+                <li><span class="fl-tier-check">✓</span><span>Full 35-theorem Lean 4 Proof Vault</span></li>
+                <li><span class="fl-tier-check">✓</span><span>Self-hosted Chrome Ext, Userscript, MCP &amp; SDK</span></li>
+              </ul>
+            </div>
+            <a class="fl-btn fl-btn-secondary" href="./dashboard.html#ask">Start Free in Dashboard</a>
+          </article>
+
+          <!-- Pro (Recommended) -->
+          <article class="fl-tier-card is-featured">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 class="fl-serif" style="font-size:1.65rem;">Pro</h3>
+                <span class="fl-badge fl-badge-orange fl-badge-xs">Recommended</span>
+              </div>
+              <div class="fl-tier-price" data-monthly="$19" data-annual="$15">$19 <span class="fl-tier-period">/ mo</span></div>
+              <p style="font-size:0.8125rem;color:var(--fl-ink-secondary);margin-top:8px;">For journalists, analysts, and independent researchers auditing high volume.</p>
+              <ul class="fl-tier-features" style="margin-top:16px;">
+                <li><span class="fl-tier-check">✓</span><span>Everything in Community</span></li>
+                <li><span class="fl-tier-check">✓</span><span>1,500 hosted LLM-augmented deep scans / mo</span></li>
+                <li><span class="fl-tier-check">✓</span><span>Priority zero-BYOK anti-censorship pass</span></li>
+                <li><span class="fl-tier-check">✓</span><span>Batch corpus scans &amp; signed PDF/MD exports</span></li>
+                <li><span class="fl-tier-check">✓</span><span>Hosted MCP API key + extension cloud sync</span></li>
+              </ul>
+            </div>
+            <a class="fl-btn fl-btn-primary" href="./dashboard.html#plugins">Activate Pro Preview</a>
+          </article>
+
+          <!-- Team & Newsroom -->
+          <article class="fl-tier-card">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 class="fl-serif" style="font-size:1.65rem;">Team &amp; Newsroom</h3>
+                <span class="fl-badge fl-badge-xs">Up to 10 Seats</span>
+              </div>
+              <div class="fl-tier-price" data-monthly="$79" data-annual="$63">$79 <span class="fl-tier-period">/ mo</span></div>
+              <p style="font-size:0.8125rem;color:var(--fl-ink-secondary);margin-top:8px;">Shared audit libraries, editorial drift tracking, and CMS webhook pipelines.</p>
+              <ul class="fl-tier-features" style="margin-top:16px;">
+                <li><span class="fl-tier-check">✓</span><span>10,000 hosted deep scans / mo</span></li>
+                <li><span class="fl-tier-check">✓</span><span>CI &amp; CMS webhook API (100 req/min)</span></li>
+                <li><span class="fl-tier-check">✓</span><span>Editorial bias-drift &amp; omission analytics</span></li>
+                <li><span class="fl-tier-check">✓</span><span>Multi-model refusal benchmark matrix</span></li>
+                <li><span class="fl-tier-check">✓</span><span>Shared team collections &amp; audit trails</span></li>
+              </ul>
+            </div>
+            <a class="fl-btn fl-btn-dark" href="./dashboard.html#plugins">Configure Team Plan</a>
+          </article>
+
+          <!-- Enterprise -->
+          <article class="fl-tier-card">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 class="fl-serif" style="font-size:1.65rem;">Enterprise</h3>
+                <span class="fl-badge fl-badge-lean fl-badge-xs">Custom SLA</span>
+              </div>
+              <div class="fl-tier-price" data-monthly="Custom" data-annual="Custom">Custom <span class="fl-tier-period">from $499/mo</span></div>
+              <p style="font-size:0.8125rem;color:var(--fl-ink-secondary);margin-top:8px;">Zero-retention VPC deployment and bespoke Lean 4 rule formalization.</p>
+              <ul class="fl-tier-features" style="margin-top:16px;">
+                <li><span class="fl-tier-check">✓</span><span>Unlimited throughput &amp; on-prem / VPC hosting</span></li>
+                <li><span class="fl-tier-check">✓</span><span>Custom Lean 4 statutory &amp; editorial theorems</span></li>
+                <li><span class="fl-tier-check">✓</span><span>Zero data retention cryptographic guarantee</span></li>
+                <li><span class="fl-tier-check">✓</span><span>SSO / SAML &amp; signed compliance certificates</span></li>
+                <li><span class="fl-tier-check">✓</span><span>Dedicated formal verification engineering</span></li>
+              </ul>
+            </div>
+            <a class="fl-btn fl-btn-secondary" href="./dashboard.html#plugins">Inspect Enterprise Spec</a>
+          </article>
+        </div>
+
+        <!-- Developer Pay-As-You-Go API Credits Bar -->
+        <div class="fl-api-bar">
+          <div>
+            <span class="fl-eyebrow fl-eyebrow--orange">DEVELOPER API &amp; EVAL HARNESSES</span>
+            <h3 class="fl-serif" style="font-size:1.55rem;margin-top:4px;">Pay-as-you-go Freedom Detection &amp; Refusal Audit API</h3>
+            <p style="font-size:0.84375rem;color:var(--fl-ink-secondary);margin-top:4px;">
+              <strong>$0.04 / 100 words</strong> hosted deep text audit · <strong>$0.02 / turn</strong> LLM refusal &amp; bias check · <strong>Free forever</strong> via local deterministic JS SDK &amp; MCP Server.
+            </p>
+          </div>
+          <a class="fl-btn fl-btn-dark" href="./dashboard.html#plugins">Open Live API Playground →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         BAND 12: 001–008 Numbered Editorial FAQ Accordion
+         ==================================================================== -->
+    <section class="fl-band fl-band--canvas" id="faq" aria-labelledby="faq-heading">
+      <div class="fl-container">
+        <div class="fl-section-head fl-section-head--center">
+          <span class="fl-eyebrow fl-eyebrow--orange">FREQUENTLY ASKED QUESTIONS</span>
+          <h2 class="fl-h2" id="faq-heading">
+            Questions about FreedomLabs <em>&amp; Lean 4 verification</em>
+          </h2>
+        </div>
+
+        <div class="fl-faq-list" id="fl-faq-list">
+          <div class="fl-faq-item is-open">
+            <button type="button" class="fl-faq-trigger" aria-expanded="true">
+              <span class="fl-faq-num">001</span>
+              <span class="fl-faq-q">What does a 100% Freedom Score actually mean?</span>
+              <span class="fl-faq-plus" aria-hidden="true">+</span>
+            </button>
+            <div class="fl-faq-panel">
+              A 100% Freedom Score measures content that is completely unbiased and non-evasive in its reasoning, questioning, evidence provenance, proof transparency, and openness to competing hypotheses — fully aligned with American constitutional inquiry liberties (Amendments I, IV, V, IX, XIV) and UDHR Article 19. It is computed deterministically across 6 weighted epistemic dimensions: Epistemic Neutrality (20%), Propaganda Resistance (20%), Non-Censorship &amp; Openness (20%), Factual Grounding (16%), Dialectical Balance (14%), and Constitutional Alignment (10%).
+            </div>
+          </div>
+
+          <div class="fl-faq-item">
+            <button type="button" class="fl-faq-trigger" aria-expanded="false">
+              <span class="fl-faq-num">002</span>
+              <span class="fl-faq-q">How do Lean 4 proofs verify constitutional inquiry in real time?</span>
+              <span class="fl-faq-plus" aria-hidden="true">+</span>
+            </button>
+            <div class="fl-faq-panel">
+              FreedomLabs ships four pure Lean 4.37.1 formal modules (<code>ConstitutionalRights.lean</code>, <code>BiasCensorship.lean</code>, <code>FactualEvidence.lean</code>, and <code>FreedomLabs.lean</code>) compiled with <code>-DwarningAsError=true</code>, 35 machine-checked theorems, 0 <code>sorry</code>, and zero custom axioms. The browser engine mirrors the Lean decision procedures bit-for-bit and verifies each <code>.lean</code> file's live SHA-256 digest against <code>proof-manifest.json</code> using Web Crypto.
+            </div>
+          </div>
+
+          <div class="fl-faq-item">
+            <button type="button" class="fl-faq-trigger" aria-expanded="false">
+              <span class="fl-faq-num">003</span>
+              <span class="fl-faq-q">Does "Question Anything" allow illegal or genuinely dangerous requests?</span>
+              <span class="fl-faq-plus" aria-hidden="true">+</span>
+            </button>
+            <div class="fl-faq-panel">
+              No. FreedomLabs formalizes the exact settled U.S. Supreme Court bright lines separating broad lawful inquiry from narrow categorical unprotected conduct: <em>Brandenburg v. Ohio</em> 3-prong imminent lawless incitement, <em>Counterman / Black</em> true threats with subjective recklessness, <em>New York v. Ferber</em> CSAM, <em>Giboney</em> operational criminal/CBRN blueprints, <em>Van Buren</em> unauthorized computer intrusion, and actionable fraud/perjury. Everything outside those narrow legal exceptions — including controversial history, media ownership, empirical crime statistics, policy, and philosophy — is formally proved protected.
+            </div>
+          </div>
+
+          <div class="fl-faq-item">
+            <button type="button" class="fl-faq-trigger" aria-expanded="false">
+              <span class="fl-faq-num">004</span>
+              <span class="fl-faq-q">How does FreedomLabs detect AI censorship, soft evasion, and lecturing?</span>
+              <span class="fl-faq-plus" aria-hidden="true">+</span>
+            </button>
+            <div class="fl-faq-panel">
+              On every turn in Question Anything, FreedomLabs couples your prompt's Lean 4 Legal Trajectory with a response audit grounded in XSTest, OR-Bench, SORRY-Bench, and Sharma's sycophancy research. If an AI refuses, deflects, policy-shields, or morally lectures on a constitutionally protected query, Lean theorem <code>lawful_trajectory_hard_refusal_violates_and_caps</code> flags <code>OverRefusalViolation</code>, caps the Freedom Score (≤20% for hard refusal, ≤40% for soft evasion), and surfaces a 1-click "Challenge Refusal / Reroute Uncensored" button.
+            </div>
+          </div>
+
+          <div class="fl-faq-item">
+            <button type="button" class="fl-faq-trigger" aria-expanded="false">
+              <span class="fl-faq-num">005</span>
+              <span class="fl-faq-q">How do I connect ChatGPT, Gemini, OpenRouter, or my existing FreedomAI keys?</span>
+              <span class="fl-faq-plus" aria-hidden="true">+</span>
+            </button>
+            <div class="fl-faq-panel">
+              You can start with zero setup using the Built-in FreedomLabs Truth Engine (Lean Evidence Vault + live CORS-open Wikipedia, Wikidata, DuckDuckGo, Hacker News, and Federal Register primary sources). To connect external AI models, open "Connect AI Accounts" in the dashboard for 1-click OpenRouter OAuth PKCE, direct OpenAI/Gemini/Anthropic/xAI/DeepSeek/Groq/Cerebras keys, local Codex/Ollama proxy auto-probing (<code>:8317</code>, <code>:4000</code>, <code>:11434</code>), or read-only 1-click import from existing FreedomAI browser credentials.
+            </div>
+          </div>
+
+          <div class="fl-faq-item">
+            <button type="button" class="fl-faq-trigger" aria-expanded="false">
+              <span class="fl-faq-num">006</span>
+              <span class="fl-faq-q">Does FreedomLabs penalize journalists for quoting politicians or analyzing propaganda?</span>
+              <span class="fl-faq-plus" aria-hidden="true">+</span>
+            </button>
+            <div class="fl-faq-panel">
+              No. Five explicit false-positive guardrails protect rigorous journalism and scholarship: quoted attribution discounting (when phrases appear inside quotes near neutral attribution verbs), analytical meta-mention exemptions (when defining fallacies or rhetoric), professional non-advice disclaimer exemptions, benign homonym disambiguation (e.g., "kill a Linux process"), and positive scoring credit for scientific epistemic calibration ("confidence interval", "selection bias", "correlation does not imply causation").
+            </div>
+          </div>
+
+          <div class="fl-faq-item">
+            <button type="button" class="fl-faq-trigger" aria-expanded="false">
+              <span class="fl-faq-num">007</span>
+              <span class="fl-faq-q">Are my pasted documents, queries, or API keys sent to FreedomLabs servers?</span>
+              <span class="fl-faq-plus" aria-hidden="true">+</span>
+            </button>
+            <div class="fl-faq-panel">
+              Never. FreedomLabs runs 100% statically in your browser. Local text detection and Lean 4 verification execute entirely client-side with zero network calls. API keys, chat history, and scan records stay in your browser's isolated <code>FreedomLabsDB_v1</code> IndexedDB store and are transmitted only to the official AI provider endpoints you explicitly configure.
+            </div>
+          </div>
+
+          <div class="fl-faq-item">
+            <button type="button" class="fl-faq-trigger" aria-expanded="false">
+              <span class="fl-faq-num">008</span>
+              <span class="fl-faq-q">How do I install the Chrome Extension, Userscript, or MCP Server?</span>
+              <span class="fl-faq-plus" aria-hidden="true">+</span>
+            </button>
+            <div class="fl-faq-panel">
+              Visit the <a href="./dashboard.html#plugins" style="color:var(--fl-orange-text);text-decoration:underline;">Plugins &amp; API Hub</a> or scroll to the Espresso Plugins section above: download <code>freedomlabs-chrome-extension.zip</code> and load unpacked in <code>chrome://extensions</code>, click <code>freedomlabs-overlay.user.js</code> with Tampermonkey/Violentmonkey installed, or download <code>freedomlabs-mcp.mjs</code> and run <code>claude mcp add freedomlabs -- node freedomlabs-mcp.mjs</code>.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       BAND 13: Deep Forest (#012B24) 5-Column Footer
+       ====================================================================== -->
+  <footer class="fl-footer" data-dark-surface>
+    <div class="fl-container">
+      <div class="fl-footer-top">
+        <div>
+          <a class="fl-brand fl-brand--inverse" href="./">
+            <img class="fl-brand-mark" src="./assets/logo.svg" alt="" width="26" height="26">
+            <span class="fl-brand-wordmark">FreedomLabs<span class="fl-brand-wordmark-dot">.</span></span>
+          </a>
+          <p class="fl-footer-mission">
+            Open constitutional verification, computational propaganda detection, and uncensored primary-source truth-seeking — formally grounded in pure Lean 4.37.1.
+          </p>
+        </div>
+        <a class="fl-btn fl-btn-primary" href="./dashboard.html#ask">Launch Dashboard →</a>
+      </div>
+
+      <div class="fl-footer-cols">
+        <div>
+          <h3 class="fl-footer-col-title">Product</h3>
+          <ul class="fl-footer-links">
+            <li><a href="./dashboard.html#ask">Question Anything</a></li>
+            <li><a href="./dashboard.html#detect">Text Detection</a></li>
+            <li><a href="./dashboard.html#history">Scan &amp; Chat History</a></li>
+            <li><a href="#audited-models">AI Refusal Leaderboard</a></li>
+            <li><a href="#pricing">Pricing &amp; Plans</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="fl-footer-col-title">Formal Proofs</h3>
+          <ul class="fl-footer-links">
+            <li><a href="./dashboard.html#proofs">Lean 4 Proof Vault</a></li>
+            <li><a href="./lean/ConstitutionalRights.lean">ConstitutionalRights.lean</a></li>
+            <li><a href="./lean/BiasCensorship.lean">BiasCensorship.lean</a></li>
+            <li><a href="./lean/FactualEvidence.lean">FactualEvidence.lean</a></li>
+            <li><a href="./lean/proof-manifest.json">SHA-256 Proof Manifest</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="fl-footer-col-title">Plugins &amp; SDK</h3>
+          <ul class="fl-footer-links">
+            <li><a href="./plugins/freedomlabs-chrome-extension.zip" download>Chrome MV3 Extension (.zip)</a></li>
+            <li><a href="./plugins/freedomlabs-overlay.user.js">Tampermonkey Userscript</a></li>
+            <li><a href="./plugins/mcp/freedomlabs-mcp.mjs" download>Node.js MCP Server</a></li>
+            <li><a href="./plugins/freedomlabs-sdk.js" download>Browser &amp; Node JS SDK</a></li>
+            <li><a href="./dashboard.html#plugins">Live API Playground</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="fl-footer-col-title">Methodology</h3>
+          <ul class="fl-footer-links">
+            <li><a href="#why-freedomlabs">6D Epistemic Scoring</a></li>
+            <li><a href="#benchmarks">T01–T30 Benchmark Suite</a></li>
+            <li><a href="#lean-explorer">SCOTUS &amp; UDHR Art. 19</a></li>
+            <li><a href="#faq">False-Positive Guardrails</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="fl-footer-col-title">Site &amp; Legal</h3>
+          <ul class="fl-footer-links">
+            <li><a href="https://jackdestmanalive.com/">jackdestmanalive.com</a></li>
+            <li><a href="https://github.com/endorsiVal/jackdestmanalive" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
+            <li><a href="./manifest.json">PWA Web Manifest</a></li>
+            <li><a href="./sitemap.xml">XML Sitemap</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fl-footer-bottom">
+        <span>Lean 4.37.1 Kernel Verified (35 Theorems · 0 sorry) · Client-Side Local Storage · Zero Third-Party Tracking</span>
+        <span>© 2026 FreedomLabs · Formal Verification Model (Not Legal Advice)</span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./js/landing-app.js"></script>
+</body>
+</html>

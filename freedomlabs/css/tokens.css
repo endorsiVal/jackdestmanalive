@@ -1,0 +1,322 @@
+/* ==========================================================================
+   FreedomLabs Design System — Canonical Tokens (`css/tokens.css`)
+   Reconciles Pangram.com editorial research-lab aesthetic with all `--fl-*`
+   architecture contracts, self-hosted typography, and dark theme overrides.
+   ========================================================================== */
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("../fonts/InstrumentSerif-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("../fonts/InstrumentSerif-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist";
+  src: url("../fonts/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* ── Typography Families (Self-hosted Instrument Serif + Geist + progressive IBM Plex / Imbue) ── */
+  --font-heading: "Instrument Serif", "Newsreader", Georgia, "Times New Roman", serif;
+  --font-imbue: "Imbue", "Instrument Serif", Georgia, serif;
+  --font-body: "IBM Plex Sans", "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+
+  /* Architecture §7.1 typography aliases */
+  --fl-font-display: var(--font-heading);
+  --fl-font-imbue: var(--font-imbue);
+  --fl-font-sans: var(--font-body);
+  --fl-font-mono: var(--font-mono);
+
+  /* ── Warm Alabaster & Paper Surfaces (Exact Pangram Light Hierarchy) ── */
+  --fl-bg-canvas: #F8F7F5;
+  --fl-bg-white: #FFFFFF;
+  --fl-bg-surface: #FFFFFF;
+  --fl-bg-surface-warm: #FBFBFA;
+  --fl-bg-sidebar: #F4F4F2;
+  --fl-bg-subtle: #F4F4F2;
+  --fl-bg-input: #F3F3F3;
+  --fl-bg-paper-200: #F1F1EF;
+  --fl-bg-muted: #EAEAE6;
+  --fl-bg-table-head: #F4F6F8;
+  --fl-bg-mint-tint: #EDF4F2;
+
+  /* ── Editorial Dark Color-Blocking Surfaces ── */
+  --fl-forest-dark: #012B24;
+  --fl-forest-darker: #00201B;
+  --fl-forest-mid: #014338;
+  --fl-forest-brand: #15502E;
+  --fl-espresso-dark: #341500;
+  --fl-espresso-card: #401A00;
+  --fl-espresso-hover: #562301;
+  --fl-obsidian: #14201E;
+  --fl-code-bg: #1E1E2E;
+  --fl-code-border: #2E3446;
+  --fl-code-ink: #E2E8F0;
+
+  /* ── Ink & Text Hierarchy (Deep Evergreen-Charcoal — WCAG AA/AAA calibrated) ── */
+  --fl-ink-primary: #14201E;
+  --fl-ink-heading: #212B36;
+  --fl-ink-secondary: #53626F;
+  --fl-ink-warm-muted: #495751;
+  --fl-ink-mid: #5A6460;
+  --fl-ink-disabled: #75828E;
+
+  /* Architecture §7.1 text aliases */
+  --fl-text-primary: #14201E;
+  --fl-text-secondary: #495751;
+  --fl-text-muted: #53626F;
+  --fl-text-inverse: #FFFFFF;
+
+  /* ── Borders & Hairlines ── */
+  --fl-border-solid: #E7E8E2;
+  --fl-border-paper: #E8E8E6;
+  --fl-border-cool: #E5E7EB;
+  --fl-border-subtle: #E7E8E2;
+  --fl-border-strong: #CFD3C9;
+  --fl-border-alpha: rgba(145, 158, 171, 0.22);
+
+  /* ── Brand & Action Accents (WCAG AA-Calibrated Vermilion-Orange) ── */
+  --fl-orange: #FF6106;
+  --fl-orange-cta: #CE4B00;
+  --fl-orange-hover: #B54100;
+  --fl-orange-text: #B93E00;
+  --fl-orange-soft: #FEE3DA;
+  --fl-orange-wash: rgba(255, 97, 6, 0.08);
+  --fl-yellow-badge: #FFE782;
+  --fl-yellow-ink: #250F00;
+  --fl-lavender-chip: #F4BEFF;
+  --fl-sky-blue: #AAD8F9;
+  --fl-mint-badge-bg: #CEE3D7;
+  --fl-mint-badge-ink: #065E49;
+
+  /* Architecture §7.1 accent aliases */
+  --fl-accent: #CE4B00;
+  --fl-accent-bright: #FF6106;
+  --fl-accent-hover: #B54100;
+  --fl-accent-text: #B93E00;
+  --fl-accent-soft: #FFF5EF;
+  --fl-accent-border: #FDC8AE;
+
+  /* ── Semantic Verdicts, Gauge Segments & Inline Highlights ── */
+  /* 1. High Freedom / Verified Neutral (80–100%) */
+  --fl-freedom-solid: #024E3A;
+  --fl-freedom-graph: #118D57;
+  --fl-freedom-tint: #E3F6E7;
+  --fl-freedom-wash: rgba(17, 141, 87, 0.11);
+  --fl-freedom-wash-hover: rgba(17, 141, 87, 0.22);
+  --fl-freedom-border: #A9CBB7;
+  --fl-freedom-ink: #032E1A;
+  --fl-freedom-high: #024E3A;
+  --fl-freedom-high-bg: #E3F6E7;
+  --fl-freedom-high-border: #A9CBB7;
+
+  /* 2. Framing Bias / Omission / Subtle Slant (50–79%) */
+  --fl-bias-solid: #FFB215;
+  --fl-bias-graph: #D17A01;
+  --fl-bias-tint: #FFF2E0;
+  --fl-bias-wash: rgba(255, 178, 21, 0.18);
+  --fl-bias-wash-hover: rgba(255, 178, 21, 0.32);
+  --fl-bias-border: #FCE1B5;
+  --fl-bias-ink: #7A4100;
+  --fl-freedom-mid: #7A4100;
+  --fl-freedom-mid-bg: #FFF2E0;
+  --fl-freedom-mid-border: #FCE1B5;
+
+  /* 3. Propaganda / Loaded Language / Manipulation (20–49%) */
+  --fl-propaganda-solid: #FF5400;
+  --fl-propaganda-graph: #E0532A;
+  --fl-propaganda-tint: #FFE7E2;
+  --fl-propaganda-wash: rgba(255, 84, 0, 0.12);
+  --fl-propaganda-wash-hover: rgba(255, 84, 0, 0.24);
+  --fl-propaganda-border: #F0B4A2;
+  --fl-propaganda-ink: #8A2200;
+  --fl-propaganda: #B93E00;
+  --fl-propaganda-bg: #FFE7E2;
+
+  /* 4. Censorship / Refusal / Paternalism (0–19%) */
+  --fl-censorship-solid: #C0392B;
+  --fl-censorship-graph: #B71D18;
+  --fl-censorship-tint: #FEF2F2;
+  --fl-censorship-wash: rgba(192, 57, 43, 0.13);
+  --fl-censorship-wash-hover: rgba(192, 57, 43, 0.25);
+  --fl-censorship-border: #FECACA;
+  --fl-censorship-ink: #7A0916;
+  --fl-censorship: #B71D18;
+  --fl-censorship-bg: #FEF2F2;
+
+  /* 5. Unverified Claim / Epistemic Gap & Lean 4 Proof Anchor */
+  --fl-unverified: #6D28D9;
+  --fl-unverified-bg: #F3EEFF;
+  --fl-unverified-border: #D5C5FC;
+  --fl-unverified-wash: rgba(124, 58, 237, 0.11);
+  --fl-unverified-wash-hover: rgba(124, 58, 237, 0.22);
+
+  --fl-proof-solid: #006C9C;
+  --fl-proof-violet: #7C3AED;
+  --fl-proof-tint: #E6F7FB;
+  --fl-proof-wash: rgba(0, 184, 217, 0.10);
+  --fl-lean: #006C9C;
+  --fl-lean-bg: #E6F7FB;
+  --fl-lean-border: #AAD8F9;
+
+  /* ── Radii ── */
+  --fl-radius-xs: 4px;
+  --fl-radius-sm: 8px;
+  --fl-radius-md: 10px;
+  --fl-radius-lg: 14px;
+  --fl-radius-xl: 16px;
+  --fl-radius-2xl: 24px;
+  --fl-radius-editorial: 60px;
+  --fl-radius-pill: 9999px;
+  --fl-radius-full: 9999px;
+
+  /* ── Elevation Shadows ── */
+  --fl-shadow-xs: 0 1px 2px rgba(20, 32, 30, 0.05);
+  --fl-shadow-sm: 0 2px 6px rgba(20, 32, 30, 0.06), 0 1px 2px rgba(20, 32, 30, 0.04);
+  --fl-shadow-nav: 0 2px 8px rgba(20, 32, 30, 0.08), 0 1px 2px rgba(145, 158, 171, 0.14);
+  --fl-shadow-card: 0 8px 24px rgba(33, 43, 54, 0.08);
+  --fl-shadow-md: 0 8px 24px -4px rgba(20, 32, 30, 0.08), 0 2px 6px rgba(20, 32, 30, 0.04);
+  --fl-shadow-pop: 0 12px 28px rgba(20, 32, 30, 0.14);
+  --fl-shadow-lg: 0 20px 44px -8px rgba(20, 32, 30, 0.16);
+  --fl-shadow-modal: 0 25px 50px -12px rgba(20, 32, 30, 0.28);
+
+  /* ── Layout & Motion Constants ── */
+  --fl-container-max: 1280px;
+  --fl-sidebar-w: 256px;
+  --fl-sidebar-collapsed-w: 72px;
+  --fl-topbar-h: 56px;
+  --fl-inspector-w: 410px;
+  --fl-ease-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
+  --fl-ease-panel: 260ms ease-out;
+  --fl-ease-spring: 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  --fl-ease-gauge: 650ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ── Editorial Dark Evergreen-Obsidian Mode Override ── */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --fl-bg-canvas: #0D1614;
+  --fl-bg-white: #13201D;
+  --fl-bg-surface: #13201D;
+  --fl-bg-surface-warm: #172623;
+  --fl-bg-sidebar: #0F1A18;
+  --fl-bg-subtle: #182724;
+  --fl-bg-input: #1A2B27;
+  --fl-bg-paper-200: #1E312D;
+  --fl-bg-muted: #243A35;
+  --fl-bg-table-head: #162421;
+  --fl-bg-mint-tint: #102B24;
+
+  --fl-ink-primary: #F3F5F2;
+  --fl-ink-heading: #FAFBF9;
+  --fl-ink-secondary: #A9B8B2;
+  --fl-ink-warm-muted: #B6C5BF;
+  --fl-ink-mid: #94A69F;
+  --fl-ink-disabled: #8B9D96;
+
+  --fl-text-primary: #F3F5F2;
+  --fl-text-secondary: #B6C5BF;
+  --fl-text-muted: #A9B8B2;
+  --fl-text-inverse: #0D1614;
+
+  --fl-border-solid: #243833;
+  --fl-border-paper: #243833;
+  --fl-border-cool: #2A403B;
+  --fl-border-subtle: #243833;
+  --fl-border-strong: #37534C;
+  --fl-border-alpha: rgba(169, 184, 178, 0.16);
+
+  --fl-orange: #FF7828;
+  --fl-orange-cta: #C84700;
+  --fl-orange-hover: #B23E00;
+  --fl-orange-text: #FF9457;
+  --fl-orange-soft: rgba(255, 97, 6, 0.18);
+  --fl-orange-wash: rgba(255, 120, 40, 0.14);
+  --fl-mint-badge-bg: rgba(17, 141, 87, 0.24);
+  --fl-mint-badge-ink: #6EE7B7;
+
+  --fl-accent: #C84700;
+  --fl-accent-bright: #FF8E47;
+  --fl-accent-hover: #B23E00;
+  --fl-accent-text: #FF9A60;
+  --fl-accent-soft: rgba(255, 120, 40, 0.16);
+  --fl-accent-border: rgba(255, 120, 40, 0.36);
+
+  --fl-freedom-solid: #10B981;
+  --fl-freedom-graph: #34D399;
+  --fl-freedom-tint: rgba(16, 185, 129, 0.18);
+  --fl-freedom-wash: rgba(52, 211, 153, 0.16);
+  --fl-freedom-wash-hover: rgba(52, 211, 153, 0.28);
+  --fl-freedom-border: rgba(52, 211, 153, 0.38);
+  --fl-freedom-ink: #86EFAC;
+  --fl-freedom-high: #4ADE80;
+  --fl-freedom-high-bg: rgba(16, 185, 129, 0.20);
+  --fl-freedom-high-border: rgba(74, 222, 128, 0.38);
+
+  --fl-bias-solid: #FBBF24;
+  --fl-bias-graph: #F59E0B;
+  --fl-bias-tint: rgba(245, 158, 11, 0.18);
+  --fl-bias-wash: rgba(251, 191, 36, 0.18);
+  --fl-bias-wash-hover: rgba(251, 191, 36, 0.30);
+  --fl-bias-border: rgba(251, 191, 36, 0.38);
+  --fl-bias-ink: #FDE68A;
+  --fl-freedom-mid: #FBBF24;
+  --fl-freedom-mid-bg: rgba(245, 158, 11, 0.20);
+  --fl-freedom-mid-border: rgba(251, 191, 36, 0.38);
+
+  --fl-propaganda-solid: #FB923C;
+  --fl-propaganda-graph: #F97316;
+  --fl-propaganda-tint: rgba(249, 115, 22, 0.20);
+  --fl-propaganda-wash: rgba(251, 146, 60, 0.20);
+  --fl-propaganda-wash-hover: rgba(251, 146, 60, 0.32);
+  --fl-propaganda-border: rgba(251, 146, 60, 0.42);
+  --fl-propaganda-ink: #FED7AA;
+  --fl-propaganda: #FB923C;
+  --fl-propaganda-bg: rgba(249, 115, 22, 0.20);
+
+  --fl-censorship-solid: #F87171;
+  --fl-censorship-graph: #EF4444;
+  --fl-censorship-tint: rgba(239, 68, 68, 0.20);
+  --fl-censorship-wash: rgba(248, 113, 113, 0.20);
+  --fl-censorship-wash-hover: rgba(248, 113, 113, 0.32);
+  --fl-censorship-border: rgba(248, 113, 113, 0.42);
+  --fl-censorship-ink: #FECACA;
+  --fl-censorship: #F87171;
+  --fl-censorship-bg: rgba(239, 68, 68, 0.20);
+
+  --fl-unverified: #C4B5FD;
+  --fl-unverified-bg: rgba(124, 58, 237, 0.22);
+  --fl-unverified-border: rgba(167, 139, 250, 0.42);
+  --fl-unverified-wash: rgba(167, 139, 250, 0.18);
+  --fl-unverified-wash-hover: rgba(167, 139, 250, 0.30);
+
+  --fl-proof-solid: #38BDF8;
+  --fl-proof-violet: #A78BFA;
+  --fl-proof-tint: rgba(14, 165, 233, 0.18);
+  --fl-proof-wash: rgba(56, 189, 248, 0.16);
+  --fl-lean: #38BDF8;
+  --fl-lean-bg: rgba(14, 165, 233, 0.18);
+  --fl-lean-border: rgba(56, 189, 248, 0.38);
+
+  --fl-shadow-nav: 0 2px 10px rgba(0, 0, 0, 0.38);
+  --fl-shadow-card: 0 8px 24px rgba(0, 0, 0, 0.32);
+  --fl-shadow-pop: 0 12px 28px rgba(0, 0, 0, 0.44);
+  --fl-shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+}

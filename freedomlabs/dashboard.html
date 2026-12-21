@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FreedomLabs Dashboard — Question Anything &amp; Text Detection</title>
+  <meta name="description" content="FreedomLabs interactive workspace: Question Anything with real-time Lean 4 constitutional proof trajectories and live AI censorship auditing, plus Pangram-style span-level Text Detection." />
+  <link rel="canonical" href="https://jackdestmanalive.com/freedomlabs/dashboard.html" />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <!-- Progressive Google Fonts (IBM Plex Sans, IBM Plex Mono, Imbue) with self-hosted Instrument Serif + Geist local fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Imbue:opsz,wght@10..100,400;10..100,500&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/dashboard.css" />
+  <style id="fl-dashboard-chrome-extras">
+    /* Ensure HTML hidden attribute always wins over flex button styles */
+    [hidden] { display: none !important; }
+
+    /* Scoped utility additions for topbar popovers, compare mode, & inline detail helpers */
+    .fl-popover-anchor { position: relative; display: inline-flex; align-items: center; }
+    .fl-popover-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 280px;
+      max-width: min(360px, 90vw);
+      max-height: 420px;
+      overflow-y: auto;
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid var(--fl-border-solid);
+      background: var(--fl-bg-white);
+      box-shadow: var(--fl-shadow-pop);
+      z-index: 80;
+    }
+    .fl-popover-group-label {
+      padding: 6px 10px 4px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--fl-ink-secondary);
+    }
+    .fl-popover-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--fl-ink-primary);
+      text-align: left;
+      font-size: 0.8125rem;
+      transition: background-color var(--fl-ease-fast);
+    }
+    .fl-popover-item:hover { background: var(--fl-bg-canvas); }
+    .fl-popover-item.is-selected { background: var(--fl-orange-wash); color: var(--fl-orange-text); }
+    .fl-popover-item-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .fl-popover-item-sub { font-size: 0.72rem; color: var(--fl-ink-secondary); line-height: 1.35; }
+    .fl-popover-sep { height: 1px; background: var(--fl-border-solid); margin: 5px 6px; }
+    .fl-topbar-new-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 0;
+      background: var(--fl-orange-cta);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color var(--fl-ease-fast);
+    }
+    .fl-topbar-new-btn:hover { background: var(--fl-accent-hover); }
+
+    /* Mobile hamburger & topbar flex integrity */
+    .fl-mobile-menu-btn {
+      flex-shrink: 0;
+      min-width: 40px;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+    }
+    .fl-mobile-menu-btn svg {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+    }
+    .fl-topbar-left { flex: 1; min-width: 0; }
+    .fl-topbar-right { flex-shrink: 0; }
+    .fl-topbar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Clean ellipsis inside citation chips without slicing the trailing arrow */
+    .fl-citation-chip { max-width: 260px; overflow: hidden; }
+    .fl-cite-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .fl-cite-arrow { flex-shrink: 0; }
+
+    /* Symmetrical 2x2 plugin cards & overflow guard for code blocks */
+    @media (min-width: 768px) {
+      .fl-plugin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .fl-plugin-card,
+    .fl-playground > *,
+    .fl-proofs-grid > *,
+    .fl-code-block,
+    .fl-lean-viewer {
+      min-width: 0;
+      max-width: 100%;
+    }
+    .fl-code-header {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .fl-code-filename {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* History toolbar right-aligned search + sort row */
+    .fl-history-search-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+      flex-wrap: nowrap;
+    }
+    @media (max-width: 639px) {
+      .fl-history-search-group {
+        width: 100%;
+        margin-left: 0;
+        flex-wrap: wrap;
+      }
+    }
+
+    /* Span stepper bar in Text Detection inspector */
+    .fl-span-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--fl-border-solid);
+      background: var(--fl-bg-white);
+      font-size: 0.78125rem;
+    }
+
+    .fl-compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 820px) { .fl-compare-grid { grid-template-columns: 1fr; } }
+    .fl-kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 720px) { .fl-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .fl-kpi-card {
+      padding: 14px 16px;
+      border-radius: var(--fl-radius-xl);
+      border: 1px solid var(--fl-border-solid);
+      background: var(--fl-bg-surface-warm);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .fl-kpi-label { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fl-ink-secondary); }
+    .fl-kpi-value { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--fl-ink-primary); line-height: 1.1; }
+    .fl-boot-loading {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--fl-ink-secondary);
+      font-size: 0.875rem;
+    }
+    .fl-spinner {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2.5px solid var(--fl-border-solid);
+      border-top-color: var(--fl-orange-cta);
+      animation: fl-spin 0.8s linear infinite;
+    }
+    @keyframes fl-spin { to { transform: rotate(360deg); } }
+    .fl-lean-line { display: flex; gap: 12px; padding: 1px 14px; font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.65; }
+    .fl-lean-line.is-target-line { background: rgba(255, 97, 6, 0.22); border-left: 3px solid var(--fl-orange); }
+    .fl-lean-lineno { width: 34px; text-align: right; color: #94A3B8; user-select: none; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .fl-lean-code { white-space: pre-wrap; word-break: break-word; color: #E2E8F0; }
+    .fl-hash-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; max-width: 100%; }
+    .fl-hash-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--fl-border-solid);
+      background: var(--fl-bg-white);
+      font-size: 0.75rem;
+      color: var(--fl-ink-primary);
+      max-width: 100%;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .fl-hash-chip strong,
+    .fl-hash-chip code {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .fl-hash-chip.is-active { border-color: var(--fl-orange); background: var(--fl-accent-soft); }
+    #fl-preflight-badge {
+      max-width: 100%;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .fl-toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 4px 10px;
+      border-radius: var(--fl-radius-pill);
+      border: 1px solid var(--fl-border-solid);
+      background: var(--fl-bg-canvas);
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--fl-ink-primary);
+      cursor: pointer;
+    }
+    .fl-toggle-pill input { accent-color: var(--fl-orange-cta); margin: 0; }
+    .fl-stream-cursor {
+      display: inline-block;
+      width: 7px;
+      height: 15px;
+      background: var(--fl-orange);
+      border-radius: 2px;
+      vertical-align: middle;
+      margin-left: 3px;
+      animation: fl-blink 0.9s steps(2) infinite;
+    }
+    @keyframes fl-blink { 50% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .fl-spinner, .fl-stream-cursor { animation: none; }
+    }
+
+    /* Touch target polish */
+    .fl-sidebar-meta-row button {
+      min-height: 36px;
+      padding: 6px 8px;
+    }
+
+    /* Mobile 375px topbar discipline: zero crushed hamburger, zero off-screen Connect AI */
+    @media (max-width: 639px) {
+      .fl-topbar { padding: 0 10px; gap: 6px; }
+      .fl-topbar-left { gap: 6px; }
+      .fl-topbar-right { gap: 6px; }
+      #fl-examples-wrap,
+      .fl-topbar-export-btn { display: none !important; }
+      body[data-active-view]:not([data-active-view="ask"]) #fl-model-pill-wrap { display: none !important; }
+      .fl-model-pill { max-width: 92px; padding: 0 8px; height: 34px; font-size: 0.72rem; }
+      .fl-connect-pill { padding: 0 10px; height: 34px; font-size: 0.75rem; flex-shrink: 0; white-space: nowrap; }
+      .fl-topbar-title { font-size: 0.875rem; }
+      .fl-citation-chip { max-width: 100%; }
+      .fl-composer-actions { max-width: 100%; }
+      #fl-preflight-badge { max-width: 100%; flex: 1 1 auto; }
+    }
+    @media (max-width: 440px) {
+      .fl-model-pill .fl-nav-label { display: none; }
+      .fl-model-pill { max-width: none; padding: 0 8px; }
+    }
+  </style>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('freedomlabs_v1_theme');
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (_e) {}
+    })();
+  </script>
+</head>
+<body class="fl-dashboard-body" data-active-view="ask">
+  <a href="#fl-main-viewport" class="fl-skip-link">Skip to main content</a>
+
+  <div class="fl-app-shell" id="fl-app-shell">
+    <!-- Mobile Drawer Backdrop -->
+    <div class="fl-drawer-backdrop" id="fl-drawer-backdrop" aria-hidden="true"></div>
+
+    <!-- Persistent Collapsible Left Sidebar (240px / 72px) -->
+    <aside class="fl-sidebar" id="fl-sidebar" aria-label="Primary workspace navigation">
+      <div class="fl-sidebar-header">
+        <a href="./index.html" class="fl-brand" title="FreedomLabs Home">
+          <img src="./assets/logo.svg" alt="" width="26" height="26" class="fl-brand-mark" />
+          <span class="fl-brand-wordmark">FreedomLabs<span class="fl-brand-wordmark-dot">.</span></span>
+        </a>
+        <button
+          type="button"
+          class="fl-sidebar-collapse-btn"
+          id="fl-sidebar-collapse"
+          aria-label="Collapse sidebar"
+          aria-expanded="true"
+          title="Collapse sidebar"
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M10 3.5L5.5 8L10 12.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="fl-sidebar-scroll">
+        <nav class="fl-sidebar-nav" aria-label="Dashboard sections">
+          <a href="#ask" class="fl-nav-item is-active" data-view="ask" aria-current="page" title="Question Anything">
+            <span class="fl-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h7A2.5 2.5 0 0 1 16 5.5v5A2.5 2.5 0 0 1 13.5 13H9l-3.5 3v-3H6.5A2.5 2.5 0 0 1 4 10.5v-5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M8 7.5h4M8 10h2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="fl-nav-label">Question Anything</span>
+            <span
+              role="button"
+              tabindex="0"
+              class="fl-nav-plus-chip"
+              id="fl-quick-new-ask"
+              title="Start new inquiry"
+              aria-label="Start new inquiry"
+            >+</span>
+          </a>
+
+          <a href="#detect" class="fl-nav-item" data-view="detect" title="Text Detection">
+            <span class="fl-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <rect x="3.5" y="3" width="13" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M6.5 7h7M6.5 10h7M6.5 13h4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="fl-nav-label">Text Detection</span>
+          </a>
+
+          <a href="#proofs" class="fl-nav-item" data-view="proofs" title="Lean 4 Proof Vault">
+            <span class="fl-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <path d="M10 2.5L16.5 5v4.8c0 3.7-2.6 6.4-6.5 7.7-3.9-1.3-6.5-4-6.5-7.7V5L10 2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M7.5 10.2l1.8 1.8 3.5-3.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="fl-nav-label">Lean Proof Vault</span>
+            <span class="fl-nav-badge">LEAN 4</span>
+          </a>
+
+          <a href="#plugins" class="fl-nav-item" data-view="plugins" title="Plugins &amp; API">
+            <span class="fl-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <path d="M7.5 4.5v3M12.5 4.5v3M5.5 7.5h9v2.2a4.5 4.5 0 0 1-9 0V7.5ZM10 14.2V17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="fl-nav-label">Plugins &amp; API</span>
+          </a>
+
+          <div class="fl-sidebar-section-label">HISTORY</div>
+
+          <a href="#history" class="fl-nav-item" data-view="history" title="Scan History">
+            <span class="fl-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="10" r="6.8" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M10 6.5v3.8l2.5 1.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="fl-nav-label">Scan History</span>
+            <span class="fl-nav-count fl-nav-badge" id="fl-history-count">0</span>
+          </a>
+        </nav>
+
+        <div class="fl-recent-list" id="fl-sidebar-recent" role="list" aria-label="Recent checks and chats"></div>
+      </div>
+
+      <div class="fl-sidebar-footer">
+        <button
+          type="button"
+          class="fl-router-status-card"
+          id="fl-sidebar-router-card"
+          title="Connect AI Accounts &amp; Model Router"
+        >
+          <span class="fl-router-status-icon" aria-hidden="true">⚡</span>
+          <span class="fl-router-status-copy">
+            <span class="fl-router-status-title" id="fl-sidebar-model-name">Truth Engine</span>
+            <span class="fl-router-status-sub" id="fl-sidebar-model-sub">Zero-Config · Built-in Lean 4</span>
+          </span>
+        </button>
+
+        <div class="fl-sidebar-meta-row">
+          <button type="button" id="fl-sidebar-connect-btn">Connect AI Accounts</button>
+          <button
+            type="button"
+            id="fl-theme-toggle"
+            aria-label="Toggle dark theme"
+            title="Toggle light/dark theme"
+          >
+            <span id="fl-theme-label">Dark</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Workspace Column -->
+    <div class="fl-shell-main">
+      <!-- 56px Utility Topbar -->
+      <header class="fl-topbar" id="fl-topbar">
+        <div class="fl-topbar-left">
+          <button
+            type="button"
+            class="fl-mobile-menu-btn"
+            id="fl-mobile-menu-btn"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+          >
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="fl-btn fl-btn-ghost fl-btn-sm"
+            id="fl-topbar-back"
+            hidden
+          >
+            &larr; Back
+          </button>
+
+          <h1 class="fl-topbar-title" id="fl-topbar-title">Question Anything</h1>
+
+          <button
+            type="button"
+            class="fl-topbar-new-btn"
+            id="fl-topbar-new-btn"
+            title="Start new inquiry or text scan"
+            aria-label="Start new inquiry or text scan"
+          >
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+              <path d="M7 2.5v9M2.5 7h9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="fl-topbar-right">
+          <!-- Quick Model Selector Pill -->
+          <div class="fl-popover-anchor" id="fl-model-pill-wrap">
+            <button
+              type="button"
+              class="fl-model-pill"
+              id="fl-model-pill"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+            >
+              <span class="fl-status-dot" id="fl-topbar-model-dot" aria-hidden="true"></span>
+              <span class="fl-nav-label" id="fl-topbar-model-label">Truth Engine</span>
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="fl-popover-menu" id="fl-model-popover" role="listbox" hidden></div>
+          </div>
+
+          <!-- Curated Examples Menu -->
+          <div class="fl-popover-anchor" id="fl-examples-wrap">
+            <button
+              type="button"
+              class="fl-btn fl-btn-ghost fl-btn-sm"
+              id="fl-examples-btn"
+              aria-haspopup="menu"
+              aria-expanded="false"
+            >
+              <span>Examples</span>
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="fl-popover-menu" id="fl-examples-popover" role="menu" hidden></div>
+          </div>
+
+          <!-- Connect AI Golden Utility Pill -->
+          <button
+            type="button"
+            class="fl-connect-pill"
+            id="fl-topbar-connect-btn"
+          >
+            <span aria-hidden="true">⚡</span>
+            <span id="fl-topbar-connect-label">Connect AI</span>
+          </button>
+
+          <!-- Export / Share Action -->
+          <button
+            type="button"
+            class="fl-btn fl-btn-secondary fl-btn-sm fl-topbar-export-btn"
+            id="fl-topbar-export-btn"
+            title="Export active report or copy shareable link"
+          >
+            Export / Share
+          </button>
+        </div>
+      </header>
+
+      <!-- Active View Mount Container -->
+      <main class="fl-main-viewport" id="fl-main-viewport" tabindex="-1">
+        <div class="fl-boot-loading" id="fl-boot-loading">
+          <div class="fl-spinner" aria-hidden="true"></div>
+          <p>Initializing FreedomLabs Lean 4 workspace…</p>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="sr-only" id="fl-sr-announcer" aria-live="polite"></div>
+
+  <script type="module" src="./js/dashboard-app.js"></script>
+</body>
+</html>
