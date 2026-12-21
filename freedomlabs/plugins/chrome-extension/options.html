@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FreedomLabs Chrome Extension v2 — Settings &amp; API Configuration</title>
+  <style>
+    :root {
+      --fl-canvas: #F8F7F5;
+      --fl-paper: #FFFDF8;
+      --fl-white: #FFFFFF;
+      --fl-forest: #012B24;
+      --fl-forest-mid: #014338;
+      --fl-orange: #CE4B00;
+      --fl-orange-hover: #B23E00;
+      --fl-border: #DDD9CF;
+      --fl-border-soft: #EAE6DC;
+      --fl-ink: #14201E;
+      --fl-muted: #52615A;
+      --fl-verified: #15803D;
+      --fl-misinfo: #B91C1C;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--fl-canvas);
+      color: var(--fl-ink);
+      font-family: -apple-system, BlinkMacSystemFont, "IBM Plex Sans", "Inter", "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
+    header {
+      background: var(--fl-forest);
+      color: #F8F7F5;
+      padding: 18px 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .header-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand small {
+      display: block;
+      font-size: 12px;
+      color: rgba(248, 247, 245, 0.74);
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    main {
+      max-width: 920px;
+      margin: 22px auto 48px;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .card {
+      background: var(--fl-white);
+      border: 1px solid var(--fl-border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: 0 2px 10px rgba(40, 40, 35, 0.04);
+    }
+    .card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--fl-border-soft);
+    }
+    .card-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--fl-forest);
+    }
+    .tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #EDF5F3;
+      color: var(--fl-forest);
+    }
+    .tag-optional {
+      background: #FDF7EA;
+      color: #7D510D;
+      border: 1px solid #E8CFA0;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 14px 20px;
+      align-items: end;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+    .field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--fl-ink);
+    }
+    .field input[type="text"],
+    .field input[type="password"],
+    .field input[type="number"],
+    .field select {
+      width: 100%;
+      border: 1px solid var(--fl-border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-family: inherit;
+      font-size: 13px;
+      background: var(--fl-paper);
+      color: var(--fl-ink);
+      outline: none;
+    }
+    .field input:focus,
+    .field select:focus {
+      border-color: var(--fl-orange);
+      background: #FFFFFF;
+    }
+    .check-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px 14px;
+      margin-top: 8px;
+    }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 9px 11px;
+      border: 1px solid var(--fl-border-soft);
+      border-radius: 10px;
+      background: var(--fl-paper);
+      cursor: pointer;
+    }
+    .check-item input {
+      margin-top: 3px;
+      accent-color: var(--fl-orange);
+      cursor: pointer;
+    }
+    .check-item strong {
+      display: block;
+      font-size: 12.5px;
+    }
+    .check-item span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--fl-muted);
+    }
+    .notice {
+      background: #FAF8F2;
+      border: 1px solid #E5DFD0;
+      border-left: 3px solid var(--fl-orange);
+      border-radius: 9px;
+      padding: 10px 13px;
+      font-size: 12.5px;
+      color: #3D3B35;
+      margin-bottom: 14px;
+    }
+    .row-inline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .row-inline input:not([type="checkbox"]) { flex: 1; min-width: 180px; }
+    .row-inline input[type="checkbox"] {
+      flex: 0 0 auto;
+      min-width: 0;
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      accent-color: var(--fl-orange);
+      cursor: pointer;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #F1EFE9;
+      border: 1px solid var(--fl-border);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .chip button {
+      border: none;
+      background: transparent;
+      color: var(--fl-muted);
+      cursor: pointer;
+      font-weight: 800;
+      padding: 0 2px;
+    }
+    .chip button:hover { color: var(--fl-misinfo); }
+    .btn {
+      border-radius: 9px;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--fl-orange); color: #FFFFFF; }
+    .btn-primary:hover { background: var(--fl-orange-hover); }
+    .btn-forest { background: var(--fl-forest); color: #F8F7F5; }
+    .btn-forest:hover { background: var(--fl-forest-mid); }
+    .btn-secondary { background: var(--fl-white); color: var(--fl-ink); border-color: var(--fl-border); }
+    .btn-secondary:hover { border-color: var(--fl-forest); }
+    .btn-danger { background: #FEF2F2; color: #991B1B; border-color: #F5B7B7; }
+    .btn-danger:hover { background: #FEE2E2; }
+    .status-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      border: 1px solid var(--fl-border);
+      background: var(--fl-paper);
+    }
+    .status-ok { border-color: #A9D6B8; background: #ECFDF3; color: #14532D; }
+    .status-err { border-color: #F5B7B7; background: #FEF2F2; color: #991B1B; }
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi-card {
+      background: var(--fl-paper);
+      border: 1px solid var(--fl-border-soft);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .kpi-card strong {
+      display: block;
+      font-size: 19px;
+      color: var(--fl-forest);
+    }
+    .kpi-card span {
+      font-size: 11px;
+      color: var(--fl-muted);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    .save-bar {
+      position: sticky;
+      bottom: 14px;
+      background: var(--fl-forest);
+      color: #F8F7F5;
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 12px 32px rgba(1, 43, 36, 0.28);
+    }
+    .save-status { font-size: 12.5px; color: rgba(248, 247, 245, 0.85); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <img src="icon.svg" alt="FreedomLabs">
+        <div>
+          <h1>FreedomLabs Extension v2 — Settings</h1>
+          <small>Zero-config Local Forensic AI + 45-Record Lean 4 Vault + Optional Pangram 4.1 &amp; BYOK Verification</small>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a class="btn btn-secondary" href="https://jackdestmanalive.com/freedomlabs/extension.html" target="_blank" rel="noopener noreferrer">Extension Hub ↗</a>
+        <a class="btn btn-primary" href="https://jackdestmanalive.com/freedomlabs/dashboard.html#plugins" target="_blank" rel="noopener noreferrer">Open Dashboard →</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Section 1: Scanning & Highlight Layers -->
+    <section class="card">
+      <div class="card-head">
+        <h2>1. Scanning &amp; Inline Highlight Layers</h2>
+        <span class="tag">Zero DOM Mutation · CSS.highlights</span>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="autoScanMode">Auto-Scan Mode</label>
+          <select id="autoScanMode">
+            <option value="all">All Articles, Social Feeds &amp; AI Chats (Recommended)</option>
+            <option value="social-and-ai">Social Feeds (X, Reddit, LinkedIn, Substack) &amp; AI Chats Only</option>
+            <option value="manual">Manual Only (Click Toolbar / Context Menu)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Master Controls</label>
+          <div class="row-inline" style="padding-top: 6px;">
+            <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;cursor:pointer;">
+              <input type="checkbox" id="enabledGlobal" checked> Enable Extension Globally
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;cursor:pointer;">
+              <input type="checkbox" id="tier2LiveEnabled" checked> Live Tier-2 Open APIs (0 keys)
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="check-grid">
+        <label class="check-item">
+          <input type="checkbox" id="showAIUnderlines" checked>
+          <div><strong>AI-Generated &amp; AI-Assisted Highlights</strong><span>Warm ochre/amber AI washes &amp; dashed co-exist underlines</span></div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="showVerifiedGreen" checked>
+          <div><strong>Verified Accurate Proofs (Emerald)</strong><span>Primary-source backed empirical claims with clickable links</span></div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="showMisinfoRed" checked>
+          <div><strong>Misinformation &amp; Disputed Warnings (Crimson)</strong><span>Contradicted claims with empirical corrections &amp; proof links</span></div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="showBiasAmber" checked>
+          <div><strong>Propaganda, Bias &amp; Over-Refusals (Vermilion)</strong><span>SemEval-2020 techniques, framing slant &amp; Lean 4 over-refusal audit</span></div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="showNeedsContext" checked>
+          <div><strong>Needs Context / Unverified (Indigo)</strong><span>Dotted highlights for claims needing primary-source lookup</span></div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="showInlinePills" checked>
+          <div><strong>Floating Corner Telemetry Pills</strong><span>Viewport-synced Shadow DOM pills on posts &amp; articles</span></div>
+        </label>
+      </div>
+    </section>
+
+    <!-- Section 2: Site Allowlist / Blocklist & Privacy -->
+    <section class="card">
+      <div class="card-head">
+        <h2>2. Privacy, Site Blocklist &amp; Excluded Domains</h2>
+        <span class="tag">100% Local Storage</span>
+      </div>
+      <div class="grid-2" style="align-items: start;">
+        <div class="field">
+          <label for="addExcludedInput">Add Excluded Domain (Never Scanned or Logged)</label>
+          <div class="row-inline">
+            <input type="text" id="addExcludedInput" placeholder="e.g. mybank.com or intranet.local">
+            <button type="button" class="btn btn-secondary" id="addExcludedBtn">Add Domain</button>
+          </div>
+          <div id="excludedChips" class="chips"></div>
+        </div>
+        <div class="field">
+          <label for="addDisabledInput">Paused Hosts (Overlay Disabled on Site)</label>
+          <div class="row-inline">
+            <input type="text" id="addDisabledInput" placeholder="e.g. docs.google.com">
+            <button type="button" class="btn btn-secondary" id="addDisabledBtn">Pause Host</button>
+          </div>
+          <div id="disabledChips" class="chips"></div>
+        </div>
+      </div>
+      <div style="margin-top: 12px;">
+        <label style="display:inline-flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;">
+          <input type="checkbox" id="recordIncognito">
+          Record local browsing telemetry in Incognito windows (off by default for privacy)
+        </label>
+      </div>
+    </section>
+
+    <!-- Section 3: Optional Live Pangram 4.1 API -->
+    <section class="card">
+      <div class="card-head">
+        <h2>3. Optional Pangram 4.1 Live AI Detection API</h2>
+        <span class="tag tag-optional">Optional Upgrade · Local Mode Works With 0 Keys</span>
+      </div>
+      <div class="notice">
+        <strong>Privacy &amp; Budget Disclosure:</strong> FreedomLabs works out of the box with zero API keys using our local forensic stylometric engine. If you enter a personal Pangram API key below, visible prose chunks (&ge; 50 words) matching your trigger mode are sent from the isolated MV3 Service Worker to <code>text.external-api.pangram.com</code> with strict SHA-256 caching (7 days) and daily budget caps. Your API key is stored only in local browser storage and never synced.
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="pangramKey">Pangram API Key (<code>x-api-key</code>)</label>
+          <div class="row-inline">
+            <input type="password" id="pangramKey" autocomplete="off" placeholder="Enter your Pangram API key (optional)">
+            <button type="button" class="btn btn-secondary" id="togglePangramKeyBtn">Show</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="pangramTriggerMode">Trigger Mode</label>
+          <select id="pangramTriggerMode">
+            <option value="on-demand-plus-suspect">Hybrid: Manual + Local Suspect (&ge; 35% AI, &ge; 50w)</option>
+            <option value="manual">Manual Only (Click "Verify with Pangram 4.1" in Pop-Out)</option>
+            <option value="always">Auto-Scan All Eligible Blocks (&ge; 50w, subject to daily cap)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="pangramModel">Model Selector</label>
+          <select id="pangramModel">
+            <option value="pangram-4">pangram-4 (Latest Pangram 4.x / 4.1)</option>
+            <option value="default">default (Account Default)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="pangramDailyBudgetCents">Daily Spend Cap (USD Cents — e.g. 100 = $1.00/day)</label>
+          <input type="number" id="pangramDailyBudgetCents" min="10" max="10000" step="10" value="100">
+        </div>
+        <div class="field">
+          <label for="pangramDailyLimit">Daily Max Requests Cap</label>
+          <input type="number" id="pangramDailyLimit" min="1" max="2000" step="1" value="50">
+        </div>
+        <div class="field">
+          <label for="pangramBaseUrl">Pangram Endpoint Base URL</label>
+          <input type="text" id="pangramBaseUrl" value="https://text.external-api.pangram.com">
+        </div>
+      </div>
+      <div class="row-inline" style="margin-top: 12px;">
+        <button type="button" class="btn btn-forest" id="testPangramBtn">Test Key &amp; Check Live /balance</button>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
+          <input type="checkbox" id="pangramPublicDashboardLink"> Request shareable Pangram dashboard links
+        </label>
+      </div>
+      <div id="pangramStatusBox" class="status-box hidden"></div>
+    </section>
+
+    <!-- Section 4: Optional Tier-3 Fact-Check & BYOK LLM -->
+    <section class="card">
+      <div class="card-head">
+        <h2>4. Optional Tier-3 ClaimReview &amp; BYOK LLM Verification</h2>
+        <span class="tag tag-optional">Optional BYOK</span>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="googleFactCheckKey">Google Fact Check Tools API Key (<code>ClaimReview</code>)</label>
+          <input type="password" id="googleFactCheckKey" autocomplete="off" placeholder="AIza... (optional)">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-weight:500;margin-top:4px;cursor:pointer;">
+            <input type="checkbox" id="tier3ClaimReviewEnabled"> Enable live Google ClaimReview lookup
+          </label>
+        </div>
+        <div class="field">
+          <label for="tier3LlmProvider">BYOK LLM Provider (Allowlist-Cited Only)</label>
+          <select id="tier3LlmProvider">
+            <option value="openrouter">OpenRouter</option>
+            <option value="openai">OpenAI</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="custom">Custom / FreedomAI Local Bridge</option>
+          </select>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-weight:500;margin-top:4px;cursor:pointer;">
+            <input type="checkbox" id="tier3LlmEnabled"> Enable BYOK LLM Tier-3 claim verification
+          </label>
+        </div>
+        <div class="field">
+          <label for="openrouterKey">OpenRouter API Key</label>
+          <input type="password" id="openrouterKey" autocomplete="off" placeholder="sk-or-... (optional)">
+        </div>
+        <div class="field">
+          <label for="openaiKey">OpenAI API Key</label>
+          <input type="password" id="openaiKey" autocomplete="off" placeholder="sk-... (optional)">
+        </div>
+        <div class="field">
+          <label for="geminiKey">Google Gemini API Key</label>
+          <input type="password" id="geminiKey" autocomplete="off" placeholder="AIza... (optional)">
+        </div>
+        <div class="field">
+          <label for="tier3LlmModel">Model Override (Optional)</label>
+          <input type="text" id="tier3LlmModel" placeholder="e.g. openai/gpt-4o-mini or gemini-2.0-flash">
+        </div>
+        <div class="field">
+          <label for="customBaseUrl">Custom / FreedomAI Base URL</label>
+          <input type="text" id="customBaseUrl" placeholder="http://127.0.0.1:8080/v1">
+        </div>
+        <div class="field">
+          <label for="customModel">Custom Model Name</label>
+          <input type="text" id="customModel" placeholder="e.g. llama-3.3-70b">
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Local Telemetry & Export -->
+    <section class="card">
+      <div class="card-head">
+        <h2>5. Local Telemetry Storage &amp; Portable Exports</h2>
+        <span class="tag">6 MB Soft Quota Guard</span>
+      </div>
+      <div class="kpi-strip" id="telemetryKpis"></div>
+      <div class="row-inline">
+        <button type="button" class="btn btn-forest" id="syncDashboardBtn">Sync Telemetry to FreedomLabs Dashboard →</button>
+        <button type="button" class="btn btn-secondary" id="exportJsonBtn">Export JSON</button>
+        <button type="button" class="btn btn-secondary" id="exportCsvBtn">Export Domain CSV</button>
+        <button type="button" class="btn btn-secondary" id="exportMdBtn">Export Markdown</button>
+        <button type="button" class="btn btn-danger" id="clearTelemetryBtn">Clear Local Telemetry</button>
+      </div>
+      <div id="telemetryStatusBox" class="status-box hidden"></div>
+    </section>
+
+    <div class="save-bar">
+      <span class="save-status" id="saveStatusText">Settings stored locally in chrome.storage.local (never uploaded).</span>
+      <button type="button" class="btn btn-primary" id="saveAllBtn">Save All Settings</button>
+    </div>
+  </main>
+
+  <script src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+{
+  "schemaVersion": "2.0",
+  "name": "FreedomLabs Chrome Extension",
+  "version": "2.0.0",
+  "releaseDate": "2026-12-21",
+  "minimumChromeVersion": "116",
+  "zipFilename": "freedomlabs-chrome-extension.zip",
+  "zipRelativePath": "./plugins/freedomlabs-chrome-extension.zip",
+  "zipBytes": 291038,
+  "zipHumanSize": "284.2 KB",
+  "zipSha256": "696f16f590c1a0da17c2f97128b859f6543875d767e8a1457484dd802ae2cc7b",
+  "fileCount": 19,
+  "engines": {
+    "leanVersion": "4.37.1",
+    "theoremCount": 35,
+    "sorryCount": 0,
+    "propagandaTechniques": 28,
+    "tier1VaultRecords": 45,
+    "aiLocalModel": "fl-forensic-v2.0",
+    "pangramApiModel": "pangram-4.1"
+  },
+  "files": [
+    {
+      "path": "ai-detector.js",
+      "bytes": 92689,
+      "sha256": "6ca526fad841278d207e80f8a86df24f550a509eaf3999bd1f05cf036d7f5c46"
+    },
+    {
+      "path": "analyzer-core.js",
+      "bytes": 283907,
+      "sha256": "8b69b6d77ad360e9f4bfbeca219b03fd7829ec37d4a60f40dc0889c487ddb2ac"
+    },
+    {
+      "path": "background.js",
+      "bytes": 92275,
+      "sha256": "e813a393976dcd9bb01fee457810412a1c97dac87bc1fe6e138e2f8f63e3438a"
+    },
+    {
+      "path": "content-dashboard-bridge.js",
+      "bytes": 7499,
+      "sha256": "d492ad0f72952214dee7ae6ed43dedaf90c51a472c32527057f54ebeaea89c85"
+    },
+    {
+      "path": "content.js",
+      "bytes": 145940,
+      "sha256": "4f25983cf366bfc4d4334f9ec26470b0d1b01285d98b2ccc2ac8c1b9ee272e10"
+    },
+    {
+      "path": "fact-checker.js",
+      "bytes": 199877,
+      "sha256": "d0ed03d4379cb1cc376d092551d783a0bf8958346ad8e75daa5d89d79878a68e"
+    },
+    {
+      "path": "icon-128.png",
+      "bytes": 13349,
+      "sha256": "55549ad409892dab6e0df6cb59d871575a841f0efda11cc95b4aa01e18d4d535"
+    },
+    {
+      "path": "icon-16.png",
+      "bytes": 876,
+      "sha256": "41576cb8eabb366aa48c2f50af0afb82f11f51ed710db12c1e332cd2c6a1d98e"
+    },
+    {
+      "path": "icon-48.png",
+      "bytes": 3950,
+      "sha256": "e834f2417abe428b045818c703f6888faecddcb1c775dd9dcc0a6e6696de3c67"
+    },
+    {
+      "path": "icon.svg",
+      "bytes": 993,
+      "sha256": "d610d6690ef0bec3ec97754dd6d80d02716ba823c2ac989071fb6a86c22331a1"
+    },
+    {
+      "path": "manifest.json",
+      "bytes": 2393,
+      "sha256": "f10b6a861576b5924de43efafeca130e358cb4b671c76e2de50a5077da37d542"
+    },
+    {
+      "path": "options.html",
+      "bytes": 20427,
+      "sha256": "0b4c74077546a9b7ae6d4787332f610a7937046e546776c609cd3abedf7d1e42"
+    },
+    {
+      "path": "options.js",
+      "bytes": 16360,
+      "sha256": "0b4cd7396015ed015c86070fa610feb2499367ecad10841c17c7317f77dd9148"
+    },
+    {
+      "path": "overlay.css",
+      "bytes": 25893,
+      "sha256": "edef5631405f151a3f894727ca2581a8858ae9d24df6e456a0e78a848284d10e"
+    },
+    {
+      "path": "popup.html",
+      "bytes": 11433,
+      "sha256": "90e17c39ffdabdabbdc96ef9255000c9d11ba752bbbe1e81e35c807500968925"
+    },
+    {
+      "path": "popup.js",
+      "bytes": 23922,
+      "sha256": "0ae32a0516968540276d62b644b64600f8f66f99e303427b673053240beccd7a"
+    },
+    {
+      "path": "sidepanel.html",
+      "bytes": 9358,
+      "sha256": "66ac879f3d1dd0692130defe21a27148d822499b51fe168fcad4ffee2034905a"
+    },
+    {
+      "path": "sidepanel.js",
+      "bytes": 20594,
+      "sha256": "5126d3ba137eb7ffe97e77fc8311b57141bd573057950c1fae0d766b6ef5b0dd"
+    },
+    {
+      "path": "telemetry-store.js",
+      "bytes": 58683,
+      "sha256": "08640de4990619591f915b851a145b78776b869a5db69e1b722206541241478f"
+    }
+  ]
+}

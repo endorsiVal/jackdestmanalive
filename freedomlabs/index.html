@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-fl-no-scan="1" data-fl-no-autoscan="1">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="./css/base.css">
   <link rel="stylesheet" href="./css/landing.css">
 </head>
-<body class="fl-landing-body">
+<body class="fl-landing-body" data-fl-no-scan="1" data-fl-no-autoscan="1">
   <a class="fl-skip-link" href="#main-content">Skip to main content</a>
 
   <!-- ======================================================================
@@ -36,13 +36,14 @@
       <nav class="fl-nav-bar" aria-label="Primary navigation">
         <a class="fl-brand" href="./" aria-label="FreedomLabs home">
           <img class="fl-brand-mark" src="./assets/logo.svg" alt="" width="26" height="26">
-          <span class="fl-brand-wordmark">FreedomLabs<span class="fl-brand-wordmark-dot">.</span></span>
+          <span class="fl-brand-wordmark">FreedomLabs<span class="fl-brand-wordmark-dot" aria-hidden="true">.</span></span>
         </a>
 
         <div class="fl-nav-links">
           <a class="fl-nav-link" href="#product-trio">Question Anything</a>
           <a class="fl-nav-link" href="#how-it-works">Text Detection</a>
           <a class="fl-nav-link" href="#lean-explorer">Lean 4 Proofs</a>
+          <a class="fl-nav-link fl-nav-link--ext" href="./extension.html">Chrome Extension <span class="fl-badge fl-badge-mint fl-badge-xs">v2</span></a>
           <a class="fl-nav-link" href="#plugins">Plugins &amp; API</a>
           <a class="fl-nav-link" href="#benchmarks">Benchmarks</a>
           <a class="fl-nav-link" href="#pricing">Pricing</a>
@@ -73,6 +74,7 @@
         <a class="fl-nav-link" href="#product-trio">Question Anything</a>
         <a class="fl-nav-link" href="#how-it-works">Text Detection</a>
         <a class="fl-nav-link" href="#lean-explorer">Lean 4 Proofs</a>
+        <a class="fl-nav-link fl-nav-link--ext" href="./extension.html">Chrome Extension <span class="fl-badge fl-badge-mint fl-badge-xs">v2</span></a>
         <a class="fl-nav-link" href="#plugins">Plugins &amp; API</a>
         <a class="fl-nav-link" href="#benchmarks">Benchmarks</a>
         <a class="fl-nav-link" href="#pricing">Pricing</a>
@@ -110,7 +112,23 @@
                 <span>Open Dashboard</span>
                 <span class="fl-btn-editorial-chip" aria-hidden="true">→</span>
               </a>
-              <a class="fl-hero-secondary-link" href="#lean-explorer">Explore Lean 4 Vault →</a>
+              <a class="fl-btn fl-btn-secondary fl-hero-ext-btn" href="./extension.html">
+                <span>Chrome Extension</span>
+                <span class="fl-badge fl-badge-mint fl-badge-xs">v2.0</span>
+              </a>
+              <a class="fl-hero-secondary-link" href="#lean-explorer">Lean 4 Vault →</a>
+            </div>
+
+            <!-- Compact Chrome Extension v2.0 Spotlight Strip -->
+            <div class="fl-hero-ext-strip" role="region" aria-label="Chrome Extension v2.0 release highlights">
+              <div class="fl-hero-ext-strip-copy">
+                <span class="fl-badge fl-badge-orange fl-badge-xs">EXTENSION v2.0</span>
+                <span>Live Pangram AI highlights, fact-check proof pop-outs, misinfo warnings &amp; local telemetry on any webpage.</span>
+              </div>
+              <div class="fl-hero-ext-strip-links">
+                <a class="fl-hero-ext-link" href="./extension.html">Live Simulator &amp; Guide →</a>
+                <a class="fl-hero-ext-link fl-hero-ext-link--dl" href="./plugins/freedomlabs-chrome-extension.zip" download="freedomlabs-chrome-extension.zip">Download .zip</a>
+              </div>
             </div>
 
             <!-- 3-Column Benchmark Stat Bar -->
@@ -207,6 +225,7 @@
           <a class="fl-jump-pill" href="#product-trio">Core Products</a>
           <a class="fl-jump-pill" href="#lean-explorer">Lean 4 Proofs</a>
           <a class="fl-jump-pill" href="#how-it-works">How It Works</a>
+          <a class="fl-jump-pill fl-jump-pill--ext" href="./extension.html">Chrome Extension v2</a>
           <a class="fl-jump-pill" href="#plugins">Plugins &amp; MCP</a>
           <a class="fl-jump-pill" href="#benchmarks">Benchmarks</a>
           <a class="fl-jump-pill" href="#pricing">Pricing</a>
@@ -540,30 +559,36 @@
             <a class="fl-btn fl-btn-secondary" href="./dashboard.html#detect">Launch Text Detector →</a>
           </article>
 
-          <!-- Card 3: Dark Forest Installable Plugins, MCP & Formal Proofs -->
+          <!-- Card 3: Dark Forest Chrome Extension v2.0, MCP & Formal Proofs -->
           <article class="fl-trio-card fl-trio-card--dark" data-dark-surface>
             <div>
-              <span class="fl-badge fl-badge-yellow fl-badge-xs">ECOSYSTEM &amp; PROOFS</span>
-              <h3 class="fl-trio-title">Plugins, MCP &amp; Lean Proofs</h3>
+              <span class="fl-badge fl-badge-yellow fl-badge-xs">CHROME EXTENSION v2.0 · ECOSYSTEM</span>
+              <h3 class="fl-trio-title">Chrome Extension v2 &amp; Proofs</h3>
               <p class="fl-trio-desc">
-                Install the Chrome MV3 extension, Tampermonkey userscript, zero-dependency Node.js MCP Server, and standalone JS SDK — backed by SHA-256 verifiable Lean 4 certificates.
+                Zero-DOM-mutation Pangram AI highlighting, primary-source fact-check proof pop-outs, misinformation &amp; bias warnings, and local browsing telemetry on any webpage — plus MCP Server &amp; JS SDK.
               </p>
             </div>
             <div class="fl-trio-preview">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span class="fl-mono" style="color:#86EFAC;">✓ Lean 4.37.1 · 0 sorry</span>
-                <span class="fl-mono" style="color:rgba(255,255,255,0.6);">MCP 2024-11</span>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="fl-mono" style="color:#86EFAC;">✓ MV3 v2.0 · CSS.highlights</span>
+                <span class="fl-mono" style="color:rgba(255,255,255,0.75);">0 DOM Mutation</span>
               </div>
-              <div class="fl-mono" style="font-size:0.72rem;color:#CBD5E1;">
-                $ claude mcp add freedomlabs -- node freedomlabs-mcp.mjs
+              <div class="fl-trio-ext-signals">
+                <span class="fl-trio-sig fl-trio-sig--ai">✦ AI 94%</span>
+                <span class="fl-trio-sig fl-trio-sig--proof">✓ Proof ↗</span>
+                <span class="fl-trio-sig fl-trio-sig--warn">⚠ Misinfo</span>
+                <span class="fl-trio-sig fl-trio-sig--hud">HUD · Ledger</span>
               </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid rgba(255,255,255,0.12);">
-                <span class="fl-mono" style="font-size:0.7rem;color:#FFE782;">Chrome MV3</span>
-                <span class="fl-mono" style="font-size:0.7rem;color:#AAD8F9;">Userscript</span>
-                <span class="fl-mono" style="font-size:0.7rem;color:#86EFAC;">JS SDK</span>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px solid rgba(255,255,255,0.12);">
+                <span class="fl-mono" style="font-size:0.7rem;color:#FFE782;">Pangram 4.1 + Local</span>
+                <span class="fl-mono" style="font-size:0.7rem;color:#AAD8F9;">45-Record Vault</span>
+                <span class="fl-mono" style="font-size:0.7rem;color:#86EFAC;">MCP &amp; SDK</span>
               </div>
             </div>
-            <a class="fl-btn fl-btn-yellow" href="./dashboard.html#plugins">Install Plugins &amp; SDK →</a>
+            <div class="fl-trio-actions">
+              <a class="fl-btn fl-btn-yellow fl-btn-sm" href="./extension.html">Live Simulator &amp; Guide →</a>
+              <a class="fl-btn fl-btn-dark-ghost fl-btn-sm" href="./plugins/freedomlabs-chrome-extension.zip" download="freedomlabs-chrome-extension.zip">Download .zip</a>
+            </div>
           </article>
         </div>
       </div>
@@ -737,17 +762,21 @@
         </div>
 
         <div class="fl-espresso-grid">
-          <article class="fl-espresso-card">
+          <article class="fl-espresso-card fl-espresso-card--featured">
             <div>
-              <div class="fl-espresso-index">01</div>
-              <h3 class="fl-espresso-title">Chrome Extension &amp; 1-Click Userscript</h3>
+              <div class="fl-espresso-card-head">
+                <div class="fl-espresso-index">01</div>
+                <span class="fl-badge fl-badge-mint fl-badge-xs">v2.0 · MV3</span>
+              </div>
+              <h3 class="fl-espresso-title">Chrome Extension v2.0 &amp; Live Simulator</h3>
               <p class="fl-espresso-desc">
-                Attach live Shadow-DOM Freedom Score badges directly to ChatGPT, Claude, Gemini, X, and news pages. Right-click any selection to audit propaganda or click "Challenge in FreedomLabs".
+                Zero-DOM-mutation <code>CSS.highlights</code> across X, Reddit, News, Wikipedia, ChatGPT, Claude &amp; Gemini: live Pangram AI highlighting, fact-check proof pop-outs, misinformation &amp; bias warnings, and a local Telemetry HUD &amp; Side Panel.
               </p>
             </div>
             <div class="fl-espresso-actions">
-              <a class="fl-btn fl-btn-espresso-primary fl-btn-sm" href="./plugins/freedomlabs-chrome-extension.zip" download>Download Chrome ZIP</a>
-              <a class="fl-btn fl-btn-espresso-ghost fl-btn-sm" href="./plugins/freedomlabs-overlay.user.js">Install Userscript (.user.js)</a>
+              <a class="fl-btn fl-btn-espresso-primary fl-btn-sm" href="./plugins/freedomlabs-chrome-extension.zip" download="freedomlabs-chrome-extension.zip">Download Extension (.zip)</a>
+              <a class="fl-btn fl-btn-espresso-ghost fl-btn-sm" href="./extension.html">Live Simulator &amp; Guide →</a>
+              <a class="fl-btn fl-btn-espresso-ghost fl-btn-sm" href="./plugins/freedomlabs-overlay.user.js">Userscript (.user.js)</a>
             </div>
           </article>
 
@@ -1025,7 +1054,7 @@
               <span class="fl-faq-plus" aria-hidden="true">+</span>
             </button>
             <div class="fl-faq-panel">
-              Visit the <a href="./dashboard.html#plugins" style="color:var(--fl-orange-text);text-decoration:underline;">Plugins &amp; API Hub</a> or scroll to the Espresso Plugins section above: download <code>freedomlabs-chrome-extension.zip</code> and load unpacked in <code>chrome://extensions</code>, click <code>freedomlabs-overlay.user.js</code> with Tampermonkey/Violentmonkey installed, or download <code>freedomlabs-mcp.mjs</code> and run <code>claude mcp add freedomlabs -- node freedomlabs-mcp.mjs</code>.
+              Try the interactive <a href="./extension.html" style="color:var(--fl-orange-text);text-decoration:underline;">Chrome Extension v2 Live Simulator &amp; 30-Second Install Guide</a> or visit the <a href="./dashboard.html#plugins" style="color:var(--fl-orange-text);text-decoration:underline;">Plugins &amp; API Hub</a>: download <code>freedomlabs-chrome-extension.zip</code> and load unpacked in <code>chrome://extensions</code>, click <code>freedomlabs-overlay.user.js</code> with Tampermonkey/Violentmonkey installed, or download <code>freedomlabs-mcp.mjs</code> and run <code>claude mcp add freedomlabs -- node freedomlabs-mcp.mjs</code>.
             </div>
           </div>
         </div>
@@ -1042,13 +1071,16 @@
         <div>
           <a class="fl-brand fl-brand--inverse" href="./">
             <img class="fl-brand-mark" src="./assets/logo.svg" alt="" width="26" height="26">
-            <span class="fl-brand-wordmark">FreedomLabs<span class="fl-brand-wordmark-dot">.</span></span>
+            <span class="fl-brand-wordmark">FreedomLabs<span class="fl-brand-wordmark-dot" aria-hidden="true">.</span></span>
           </a>
           <p class="fl-footer-mission">
             Open constitutional verification, computational propaganda detection, and uncensored primary-source truth-seeking — formally grounded in pure Lean 4.37.1.
           </p>
         </div>
-        <a class="fl-btn fl-btn-primary" href="./dashboard.html#ask">Launch Dashboard →</a>
+        <div class="fl-footer-top-actions">
+          <a class="fl-btn fl-btn-dark-ghost" href="./extension.html">Chrome Extension v2 →</a>
+          <a class="fl-btn fl-btn-primary" href="./dashboard.html#ask">Launch Dashboard →</a>
+        </div>
       </div>
 
       <div class="fl-footer-cols">
@@ -1075,7 +1107,8 @@
         <div>
           <h3 class="fl-footer-col-title">Plugins &amp; SDK</h3>
           <ul class="fl-footer-links">
-            <li><a href="./plugins/freedomlabs-chrome-extension.zip" download>Chrome MV3 Extension (.zip)</a></li>
+            <li><a href="./extension.html">Chrome Extension v2 &amp; Live Simulator</a></li>
+            <li><a href="./plugins/freedomlabs-chrome-extension.zip" download="freedomlabs-chrome-extension.zip">Download Chrome Extension v2 (.zip)</a></li>
             <li><a href="./plugins/freedomlabs-overlay.user.js">Tampermonkey Userscript</a></li>
             <li><a href="./plugins/mcp/freedomlabs-mcp.mjs" download>Node.js MCP Server</a></li>
             <li><a href="./plugins/freedomlabs-sdk.js" download>Browser &amp; Node JS SDK</a></li>

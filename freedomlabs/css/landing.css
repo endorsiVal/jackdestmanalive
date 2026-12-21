@@ -1766,3 +1766,255 @@ section[id] {
     justify-content: space-between;
   }
 }
+
+/* ── Additive Chrome Extension v2.0 Navbar, Hero, Trio, Espresso & Footer Styles ── */
+.fl-nav-links {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.fl-nav-link,
+.fl-nav-ghost-link {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.fl-nav-link--ext {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.fl-nav-link--ext .fl-badge {
+  line-height: 1.15;
+}
+
+.fl-mobile-nav-drawer .fl-nav-link--ext {
+  justify-content: flex-start;
+  width: fit-content;
+}
+
+@media (min-width: 1249px) {
+  .fl-nav-bar {
+    padding: 0 14px;
+    gap: 10px;
+  }
+
+  .fl-nav-links {
+    gap: 1px;
+  }
+
+  .fl-nav-link {
+    padding: 7px 7px;
+    font-size: 0.8125rem;
+  }
+
+  .fl-nav-ghost-link {
+    padding: 7px 8px;
+    font-size: 0.8125rem;
+  }
+
+  .fl-nav-actions {
+    gap: 7px;
+  }
+}
+
+@media (max-width: 1248px) {
+  .fl-nav-links {
+    display: none;
+  }
+
+  .fl-nav-hamburger {
+    display: inline-flex;
+  }
+}
+
+.fl-hero-ext-btn {
+  min-height: 48px;
+  padding: 0 15px;
+  border-radius: var(--fl-radius-md);
+  font-weight: 600;
+  color: var(--fl-ink-primary);
+  box-shadow: var(--fl-shadow-xs);
+}
+
+.fl-hero-ext-btn:hover {
+  border-color: var(--fl-forest-brand);
+  background: var(--fl-bg-mint-tint);
+  color: var(--fl-freedom-ink);
+}
+
+.fl-hero-ext-strip {
+  margin-top: 16px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--fl-border-solid);
+  background: var(--fl-bg-white);
+  box-shadow: var(--fl-shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 520px;
+}
+
+.fl-hero-ext-strip-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--fl-ink-warm-muted);
+}
+
+.fl-hero-ext-strip-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.fl-hero-ext-link {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--fl-orange-text);
+  transition: color var(--fl-ease-fast);
+}
+
+.fl-hero-ext-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fl-hero-ext-link--dl {
+  color: var(--fl-freedom-solid);
+}
+
+.fl-hero-stats {
+  margin-top: 30px;
+}
+
+.fl-jump-pill--ext {
+  border-color: var(--fl-freedom-border);
+  background: var(--fl-bg-mint-tint);
+  color: var(--fl-freedom-ink);
+  font-weight: 600;
+}
+
+.fl-jump-pill--ext:hover {
+  border-color: var(--fl-forest-brand);
+  background: var(--fl-freedom-tint);
+  color: var(--fl-freedom-ink);
+}
+
+.fl-trio-ext-signals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fl-trio-sig {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.fl-trio-sig--ai {
+  background: rgba(217, 159, 46, 0.24);
+  color: #FDE68A;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+}
+
+.fl-trio-sig--proof {
+  background: rgba(34, 197, 94, 0.20);
+  color: #86EFAC;
+  border: 1px solid rgba(74, 222, 128, 0.35);
+}
+
+.fl-trio-sig--warn {
+  background: rgba(239, 68, 68, 0.24);
+  color: #FECACA;
+  border: 1px solid rgba(248, 113, 113, 0.38);
+}
+
+.fl-trio-sig--hud {
+  background: rgba(56, 189, 248, 0.18);
+  color: #BAE6FD;
+  border: 1px solid rgba(125, 211, 252, 0.32);
+}
+
+.fl-trio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.fl-trio-actions > .fl-btn {
+  flex: 1 1 auto;
+}
+
+.fl-btn-dark-ghost {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.24);
+  font-weight: 500;
+}
+
+.fl-btn-dark-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.40);
+}
+
+.fl-espresso-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fl-espresso-card--featured {
+  border-color: rgba(255, 231, 130, 0.32);
+}
+
+.fl-footer-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 639px) {
+  .fl-hero-ext-strip {
+    max-width: 100%;
+    padding: 10px 12px;
+  }
+
+  .fl-hero-ctas {
+    gap: 10px;
+  }
+
+  .fl-hero-ext-btn {
+    min-height: 44px;
+  }
+
+  .fl-footer-top-actions {
+    width: 100%;
+  }
+}
+
+/* ── WCAG AA+ Contrast Refinements (Wave 4 Hillclimb) ── */
+.fl-tier-check {
+  color: var(--fl-freedom-ink, #024E3A);
+}
+
+.fl-nav-bar .fl-brand-wordmark-dot {
+  color: var(--fl-orange-cta);
+}
+
+

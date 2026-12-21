@@ -1,22 +1,34 @@
 {
   "manifest_version": 3,
-  "name": "FreedomLabs — Freedom, Bias & Censorship Detector",
+  "name": "FreedomLabs — AI Detector, Live Fact-Checker & Truth Telemetry",
   "short_name": "FreedomLabs",
-  "version": "1.0.0",
-  "description": "Real-time 0–100% Freedom Score, SemEval-2020 propaganda & bias detection, AI over-refusal auditing, and Lean 4 Constitutional Legal Trajectory.",
-  "homepage_url": "https://jackdestmanalive.com/freedomlabs/",
+  "version": "2.0.0",
+  "minimum_chrome_version": "116",
+  "description": "Real-time inline AI detection (Local Forensic + Pangram 4.1), primary-source fact-check proof pop-outs, propaganda & censorship warnings, and Lean 4.37.1 telemetry on any webpage.",
+  "homepage_url": "https://jackdestmanalive.com/freedomlabs/extension.html",
   "permissions": [
     "activeTab",
     "contextMenus",
-    "storage"
+    "storage",
+    "sidePanel"
   ],
   "host_permissions": [
-    "https://chatgpt.com/*",
-    "https://chat.openai.com/*",
-    "https://claude.ai/*",
-    "https://gemini.google.com/*",
-    "https://x.com/*",
-    "https://twitter.com/*"
+    "https://en.wikipedia.org/*",
+    "https://www.wikidata.org/*",
+    "https://api.crossref.org/*",
+    "https://api.openalex.org/*",
+    "https://www.federalregister.gov/*"
+  ],
+  "optional_host_permissions": [
+    "https://text.external-api.pangram.com/*",
+    "https://text.api.pangram.com/*",
+    "https://factchecktools.googleapis.com/*",
+    "https://openrouter.ai/*",
+    "https://api.openai.com/*",
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.anthropic.com/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
   ],
   "icons": {
     "16": "icon-16.png",
@@ -28,28 +40,40 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "FreedomLabs — Freedom, Bias & Censorship Detector",
+    "default_title": "FreedomLabs v2 — AI Detection, Fact-Check & Telemetry",
     "default_icon": {
       "16": "icon-16.png",
       "48": "icon-48.png",
       "128": "icon-128.png"
     }
   },
+  "options_page": "options.html",
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
   "content_scripts": [
     {
       "matches": [
-        "https://chatgpt.com/*",
-        "https://chat.openai.com/*",
-        "https://claude.ai/*",
-        "https://gemini.google.com/*",
-        "https://x.com/*",
-        "https://twitter.com/*",
         "https://*/*",
         "http://*/*"
       ],
       "js": [
         "analyzer-core.js",
+        "ai-detector.js",
+        "fact-checker.js",
+        "telemetry-store.js",
         "content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://jackdestmanalive.com/freedomlabs/*",
+        "http://localhost/freedomlabs/*",
+        "http://127.0.0.1/freedomlabs/*"
+      ],
+      "js": [
+        "content-dashboard-bridge.js"
       ],
       "run_at": "document_idle"
     }
@@ -61,7 +85,8 @@
         "icon.svg"
       ],
       "matches": [
-        "<all_urls>"
+        "https://*/*",
+        "http://*/*"
       ]
     }
   ]
