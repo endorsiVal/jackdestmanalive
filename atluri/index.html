@@ -2,800 +2,127 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>The Atluri Family Archive</title>
-<meta name="description" content="An interactive family tree for the Atluri family of Prasadampadu, Andhra Pradesh, with the Kotturu and Jasti lines on the mother's side." />
-<!-- Family page with living relatives: keep it out of search engines. Remove this line to make it searchable. -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Family Tree · The Atluri Family</title>
+<meta name="description" content="The Atluri family tree: Atluri, Kotturu and Jasti, from Andhra Pradesh to the United States." />
+<!-- Family page with living relatives: keep it out of search engines. -->
 <meta name="robots" content="noindex, nofollow" />
-<meta property="og:title" content="The Atluri Family Archive" />
-<meta property="og:description" content="Atluri · Kotturu · Jasti — an interactive family tree from Andhra Pradesh to the United States." />
-<meta property="og:type" content="website" />
+<meta property="og:title" content="Family Tree · The Atluri Family" />
+<meta property="og:description" content="Atluri · Kotturu · Jasti. A family tree across time and place." />
 <meta property="og:url" content="https://jackdestmanalive.com/atluri/" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8C%B3%3C/text%3E%3C/svg%3E" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Cpath d=%22M50 92A42 42 0 0 1 8 50h84a42 42 0 0 1-42 42z%22 fill=%22%23C5B69E%22/%3E%3Cpath d=%22M8 50a42 42 0 0 1 42-42v42z%22 fill=%22%23B4D6B2%22/%3E%3Cpath d=%22M50 8a42 42 0 0 1 42 42H50z%22 fill=%22%23A7C0D0%22/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&family=Noto+Sans+Telugu:wght@500&display=swap" rel="stylesheet" />
-<style>
-  :root {
-    --ink: #1f1a14;
-    --ink-soft: #5b5145;
-    --paper: #f6efe2;
-    --paper-2: #efe4d0;
-    --card: #fffaf1;
-    --line: #d9c9ac;
-    --gold: #a8772b;
-    --gold-soft: #e9d3a6;
-    --paternal: #8a3b2a;
-    --maternal: #2f5d62;
-    --verified: #2e6b3f;
-    --family: #a8772b;
-    --context: #6a5a8c;
-    --unknown: #9a8f80;
-    --shadow: 0 10px 30px rgba(60, 40, 10, .12);
-    --serif: "Cormorant Garamond", Georgia, serif;
-    --sans: "Inter", system-ui, -apple-system, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    margin: 0; font-family: var(--sans); color: var(--ink); background: var(--paper);
-    background-image:
-      radial-gradient(circle at 15% 10%, rgba(168,119,43,.10), transparent 40%),
-      radial-gradient(circle at 85% 80%, rgba(47,93,98,.08), transparent 45%);
-    line-height: 1.55;
-  }
-  a { color: var(--maternal); }
-  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
-
-  /* ---------- Nav ---------- */
-  nav.top {
-    position: sticky; top: 0; z-index: 40; backdrop-filter: blur(10px);
-    background: rgba(246,239,226,.85); border-bottom: 1px solid var(--line);
-  }
-  nav.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 58px; gap: 16px; }
-  .brand { font-family: var(--serif); font-size: 22px; font-weight: 700; letter-spacing: .5px; text-decoration: none; color: var(--ink); }
-  .brand span { color: var(--gold); }
-  nav.top ul { list-style: none; display: flex; gap: 22px; margin: 0; padding: 0; font-size: 14px; }
-  nav.top ul a { color: var(--ink-soft); text-decoration: none; }
-  nav.top ul a:hover { color: var(--ink); }
-  @media (max-width: 760px) { nav.top ul { display: none; } }
-
-  /* ---------- Hero ---------- */
-  header.hero { padding: 80px 0 50px; text-align: center; position: relative; }
-  .eyebrow { text-transform: uppercase; letter-spacing: 4px; font-size: 12px; color: var(--gold); font-weight: 600; }
-  .hero h1 { font-family: var(--serif); font-size: clamp(44px, 7vw, 86px); line-height: 1; margin: 14px 0 6px; font-weight: 600; }
-  .hero .telugu { font-family: "Noto Sans Telugu", sans-serif; font-size: 22px; color: var(--ink-soft); margin-bottom: 18px; }
-  .hero p.lede { max-width: 720px; margin: 0 auto; font-size: 18px; color: var(--ink-soft); }
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; max-width: 820px; margin: 40px auto 0; }
-  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 10px; box-shadow: var(--shadow); }
-  .stat b { display: block; font-family: var(--serif); font-size: 38px; line-height: 1; color: var(--gold); }
-  .stat small { color: var(--ink-soft); font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; }
-  @media (max-width: 640px) { .stats { grid-template-columns: repeat(2, 1fr); } }
-  .lines { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 26px; }
-  .pill { font-size: 13px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); }
-  .pill i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 0; }
-
-  /* ---------- Sections ---------- */
-  section { padding: 60px 0; }
-  .sec-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 26px; flex-wrap: wrap; }
-  .sec-head h2 { font-family: var(--serif); font-size: 44px; margin: 4px 0 0; font-weight: 600; line-height: 1.05; }
-  .sec-head p { margin: 0; color: var(--ink-soft); max-width: 520px; }
-
-  /* ---------- Tree ---------- */
-  .tree-shell { display: grid; grid-template-columns: 1fr 340px; gap: 18px; }
-  @media (max-width: 980px) { .tree-shell { grid-template-columns: 1fr; } }
-  .tree-box { background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
-  .tree-toolbar { display: flex; gap: 8px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; background: var(--paper-2); }
-  .tree-toolbar label { font-size: 13px; color: var(--ink-soft); }
-  .btn { font: 500 13px var(--sans); border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 7px 12px; border-radius: 9px; cursor: pointer; }
-  .btn:hover { border-color: var(--gold); }
-  .btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-  .btn.on { background: var(--gold); color: #fff; border-color: var(--gold); }
-  select.btn { padding-right: 26px; }
-  .tree-toolbar .spacer { flex: 1; }
-  .tree-viewport { height: 640px; overflow: hidden; cursor: grab; touch-action: none; position: relative; }
-  .tree-viewport.dragging { cursor: grabbing; }
-  .tree-viewport svg { display: block; }
-  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink-soft); padding: 10px 14px; border-top: 1px solid var(--line); }
-  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
-
-  .node rect.card { fill: #fffdf8; stroke: var(--line); stroke-width: 1.2; transition: stroke .15s; }
-  .node:hover rect.card { stroke: var(--gold); stroke-width: 2; }
-  .node.selected rect.card { stroke: var(--ink); stroke-width: 2.4; }
-  .node.unknown rect.card { fill: rgba(255,253,248,.6); stroke-dasharray: 5 4; }
-  .node text.name { font: 600 13.5px var(--sans); fill: var(--ink); }
-  .node text.meta { font: 400 11px var(--sans); fill: var(--ink-soft); }
-  .node.unknown text.name { fill: var(--unknown); font-weight: 500; font-style: italic; }
-  .node { cursor: pointer; }
-  path.link { fill: none; stroke: var(--line); stroke-width: 1.6; }
-  .gen-label { font: 600 10px var(--sans); letter-spacing: 2px; fill: var(--gold); text-transform: uppercase; }
-
-  /* ---------- Detail panel ---------- */
-  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 22px; align-self: start; position: sticky; top: 76px; }
-  .panel .rel { font-size: 12px; text-transform: uppercase; letter-spacing: 2px; color: var(--gold); font-weight: 600; }
-  .panel h3 { font-family: var(--serif); font-size: 32px; line-height: 1.05; margin: 6px 0 4px; }
-  .panel .tel { font-family: "Noto Sans Telugu", sans-serif; color: var(--ink-soft); font-size: 15px; }
-  .badge { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .5px; padding: 3px 9px; border-radius: 999px; color: #fff; margin: 10px 6px 0 0; }
-  .badge.verified { background: var(--verified); }
-  .badge.family { background: var(--family); }
-  .badge.context { background: var(--context); }
-  .badge.unknown { background: var(--unknown); }
-  .badge.living { background: transparent; color: var(--ink-soft); border: 1px solid var(--line); }
-  dl.facts { margin: 16px 0 0; display: grid; grid-template-columns: 92px 1fr; gap: 8px 12px; font-size: 14px; }
-  dl.facts dt { color: var(--ink-soft); }
-  dl.facts dd { margin: 0; }
-  .panel .note { font-size: 14px; color: var(--ink-soft); background: var(--paper); border-left: 3px solid var(--gold); padding: 10px 12px; border-radius: 0 8px 8px 0; margin-top: 16px; }
-  .panel h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 2px; color: var(--ink-soft); margin: 18px 0 8px; }
-  .panel ul.src { padding-left: 18px; margin: 0; font-size: 13px; }
-  .panel .actions { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
-
-  /* ---------- Unplaced tray ---------- */
-  .tray { margin-top: 18px; background: var(--card); border: 1px dashed var(--line); border-radius: 14px; padding: 14px 16px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
-  .tray b { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--ink-soft); }
-  .chip { border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 8px 12px; cursor: pointer; font-size: 14px; }
-  .chip:hover { border-color: var(--maternal); }
-  .chip small { display: block; color: var(--ink-soft); font-size: 11px; }
-
-  /* ---------- Places ---------- */
-  .places { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-  @media (max-width: 900px) { .places { grid-template-columns: 1fr; } }
-  .place { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; }
-  .place .map { height: 190px; border: 0; width: 100%; background: var(--paper-2); }
-  .place .body { padding: 18px 20px 20px; }
-  .place .era { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); font-weight: 600; }
-  .place h3 { font-family: var(--serif); font-size: 28px; margin: 4px 0 6px; }
-  .place p { margin: 0 0 10px; font-size: 14.5px; color: var(--ink-soft); }
-  .route { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 26px 0 0; font-family: var(--serif); font-size: 20px; color: var(--ink-soft); flex-wrap: wrap; }
-  .route .arrow { color: var(--gold); }
-
-  /* ---------- Timeline ---------- */
-  .timeline { position: relative; margin-left: 10px; }
-  .timeline::before { content: ""; position: absolute; left: 92px; top: 0; bottom: 0; width: 2px; background: var(--line); }
-  .ev { display: grid; grid-template-columns: 80px 1fr; gap: 34px; padding: 12px 0; position: relative; }
-  .ev .yr { font-family: var(--serif); font-size: 24px; font-weight: 700; text-align: right; color: var(--ink); }
-  .ev .dot { position: absolute; left: 86px; top: 22px; width: 14px; height: 14px; border-radius: 50%; background: var(--card); border: 3px solid var(--c, var(--gold)); }
-  .ev .txt { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
-  .ev .txt b { display: block; font-size: 15px; }
-  .ev .txt span { font-size: 14px; color: var(--ink-soft); }
-  .ev .txt em { font-style: normal; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--c, var(--gold)); font-weight: 600; }
-  .tl-filter { display: flex; gap: 8px; flex-wrap: wrap; }
-
-  /* ---------- Sources ---------- */
-  table.ledger { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); font-size: 14px; }
-  table.ledger th, table.ledger td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
-  table.ledger th { background: var(--paper-2); font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--ink-soft); }
-  table.ledger tr:last-child td { border-bottom: 0; }
-  .ledger-wrap { overflow-x: auto; }
-
-  /* ---------- Leads ---------- */
-  .leads { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-  @media (max-width: 800px) { .leads { grid-template-columns: 1fr; } }
-  .lead { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
-  .lead h3 { margin: 0 0 6px; font-size: 16px; }
-  .lead p { margin: 0; font-size: 14px; color: var(--ink-soft); }
-  .lead .tag { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--gold); font-weight: 600; }
-
-  .honest { background: #fff6e3; border: 1px solid var(--gold-soft); border-radius: 14px; padding: 16px 20px; font-size: 14.5px; color: var(--ink-soft); margin-bottom: 22px; }
-  .honest b { color: var(--ink); }
-
-  footer { border-top: 1px solid var(--line); padding: 30px 0 50px; color: var(--ink-soft); font-size: 13px; text-align: center; }
-
-  /* ---------- Modal ---------- */
-  dialog { border: 1px solid var(--line); border-radius: 18px; padding: 0; width: min(520px, 94vw); max-height: 90vh; overflow-y: auto; background: var(--card); color: var(--ink); box-shadow: 0 30px 80px rgba(0,0,0,.25); }
-  dialog::backdrop { background: rgba(31,26,20,.45); }
-  dialog form { padding: 20px 24px; }
-  dialog .actions { position: sticky; bottom: -20px; background: var(--card); padding: 12px 0 8px; }
-  dialog h3 { font-family: var(--serif); font-size: 30px; margin: 0 0 4px; }
-  dialog .sub { color: var(--ink-soft); font-size: 14px; margin: 0 0 16px; }
-  dialog label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--ink-soft); margin: 12px 0 4px; }
-  dialog input, dialog textarea, dialog select { width: 100%; font: 14px var(--sans); padding: 9px 11px; border-radius: 9px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
-  dialog textarea { min-height: 70px; resize: vertical; }
-  dialog .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
-  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(120px); background: var(--ink); color: var(--paper); padding: 10px 18px; border-radius: 10px; font-size: 14px; transition: transform .3s; z-index: 100; }
-  .toast.show { transform: translateX(-50%) translateY(0); }
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&family=Inter:wght@400;500;600&family=Noto+Sans+Telugu:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<link rel="stylesheet" href="app.css?v=2" />
 </head>
 <body>
+<div id="app">
+  <!-- Views -->
+  <main id="view-tree" class="view"><div id="treeStage" class="stage"><svg id="fan"></svg></div></main>
+  <main id="view-artifacts" class="view scroll"><div id="gallery"></div></main>
+  <main id="view-timeline" class="view scroll"><div id="timeline"></div></main>
+  <main id="view-places" class="view"><div id="map"></div></main>
+  <main id="view-summary" class="view scroll white"><div id="rail"></div><article id="summary"></article></main>
 
-<nav class="top">
-  <div class="wrap">
-    <a class="brand" href="#top">Atluri <span>Archive</span></a>
-    <ul>
-      <li><a href="#tree">Family Tree</a></li>
-      <li><a href="#places">Places</a></li>
-      <li><a href="#timeline">Timeline</a></li>
-      <li><a href="#sources">Sources</a></li>
-      <li><a href="#leads">Keep Digging</a></li>
-    </ul>
-  </div>
-</nav>
-
-<header class="hero" id="top">
-  <div class="wrap">
-    <div class="eyebrow">Family History · Andhra Pradesh → United States</div>
-    <h1>The Atluri Family</h1>
-    <div class="telugu">అట్లూరి కుటుంబం</div>
-    <p class="lede">A living family tree for Aarya Atluri, tracing the Atluri line of Prasadampadu near Vijayawada and the Kotturu and Jasti lines on the mother's side. Each name links to its sources, places and dates.</p>
-    <div class="stats">
-      <div class="stat"><b id="st-people">0</b><small>People</small></div>
-      <div class="stat"><b id="st-gens">0</b><small>Generations</small></div>
-      <div class="stat"><b id="st-places">0</b><small>Places</small></div>
-      <div class="stat"><b id="st-sources">0</b><small>Sources</small></div>
-    </div>
-    <div class="lines">
-      <span class="pill"><i style="background:var(--paternal)"></i>Atluri (paternal)</span>
-      <span class="pill"><i style="background:var(--maternal)"></i>Kotturu (maternal)</span>
-      <span class="pill"><i style="background:var(--maternal);opacity:.55"></i>Jasti (maternal kin)</span>
+  <!-- Floating chrome -->
+  <div class="chrome tl">
+    <button class="pill brand" id="brandBtn"><span>Family Tree</span><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 4l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
+    <div class="menu" id="brandMenu" hidden>
+      <div class="menu-h">The Atluri Family</div>
+      <button data-act="export">Export my additions</button>
+      <label>Import additions<input type="file" id="importFile" accept="application/json" hidden /></label>
+      <button data-act="about">About this archive</button>
+      <hr />
+      <button data-act="reset" class="danger">Clear my additions</button>
     </div>
   </div>
-</header>
+  <div class="chrome tc" id="ctxTop"></div>
+  <div class="chrome tr">
+    <button class="pill search" id="searchBtn"><svg width="13" height="13" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Search</span><kbd>⌘ K</kbd></button>
+    <button class="pill round" id="plusBtn" title="Add a relative"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+  </div>
+  <nav class="chrome bl pill tabs" id="tabs">
+    <button data-v="tree">Tree</button>
+    <button data-v="artifacts">Artifacts</button>
+    <button data-v="timeline">Timeline</button>
+    <button data-v="places">Places</button>
+    <button data-v="summary">Summary</button>
+  </nav>
+  <div class="chrome br" id="ctxBottom"></div>
 
-<section id="tree">
-  <div class="wrap">
-    <div class="sec-head">
-      <div>
-        <div class="eyebrow">Pedigree</div>
-        <h2>Family Tree</h2>
+  <!-- Drawer -->
+  <aside id="drawer" class="drawer" hidden></aside>
+  <div id="tip" class="tip" hidden></div>
+
+  <!-- Lightbox -->
+  <div id="lightbox" class="lightbox" hidden>
+    <div class="lb-top"><span id="lbCount"></span>
+      <div class="lb-btns">
+        <button class="lb-round" id="lbInfo" title="Annotations"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 7v4.5M8 4.6v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+        <button class="lb-round" id="lbSide" title="Toggle panel"><svg width="14" height="14" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10 2.5v11" stroke="currentColor" stroke-width="1.3"/></svg></button>
+        <button class="lb-round" id="lbClose" title="Close"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
       </div>
-      <p>Drag to pan and scroll or pinch to zoom. Click anyone to see their details. Dashed cards are ancestors nobody has documented yet; click one to add what the family knows.</p>
     </div>
-
-    <div class="tree-shell">
-      <div>
-        <div class="tree-box">
-          <div class="tree-toolbar">
-            <label for="depth">Generations</label>
-            <select id="depth" class="btn">
-              <option value="3">3</option>
-              <option value="4">4</option>
-              <option value="5" selected>5</option>
-              <option value="6">6</option>
-              <option value="7">7</option>
-            </select>
-            <button class="btn" id="zin" title="Zoom in">＋</button>
-            <button class="btn" id="zout" title="Zoom out">－</button>
-            <button class="btn" id="zfit">Fit</button>
-            <span class="spacer"></span>
-            <button class="btn" id="exportBtn" title="Download everything you've added as a JSON file">Export</button>
-            <label class="btn" style="margin:0" title="Load a previously exported JSON file">Import<input id="importFile" type="file" accept="application/json" hidden /></label>
-          </div>
-          <div class="tree-viewport" id="viewport"><svg id="svg"></svg></div>
-          <div class="legend">
-            <span style="--c:var(--verified)">Public record</span>
-            <span style="--c:var(--family)">Family testimony</span>
-            <span style="--c:var(--context)">Historical context</span>
-            <span style="--c:var(--unknown)">Not yet documented</span>
-          </div>
-        </div>
-        <div class="tray" id="tray"><b>Relatives to place</b></div>
+    <div class="lb-body">
+      <div class="lb-stage" id="lbStage">
+        <button class="lb-nav prev" id="lbPrev">‹</button>
+        <div class="lb-canvas" id="lbCanvas"></div>
+        <button class="lb-nav next" id="lbNext">›</button>
+        <div class="lb-caption" id="lbCaption"></div>
+        <div class="lb-zoom pill dark"><button id="lbZout">−</button><span id="lbZ">100%</span><button id="lbZin">+</button></div>
       </div>
-      <aside class="panel" id="panel"></aside>
+      <aside class="lb-inspector" id="lbInspector"></aside>
     </div>
   </div>
-</section>
 
-<section id="places" style="background:var(--paper-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
-  <div class="wrap">
-    <div class="sec-head">
-      <div>
-        <div class="eyebrow">Across Place</div>
-        <h2>Where the Family Comes From</h2>
+  <!-- Command palette -->
+  <div id="palette" class="palette" hidden>
+    <div class="pal-box">
+      <div class="pal-in"><svg width="15" height="15" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input id="palInput" placeholder="Search people, places, artifacts, events" autocomplete="off" /><kbd>esc</kbd></div>
+      <div id="palList" class="pal-list"></div>
+    </div>
+  </div>
+
+  <!-- Edit dialog -->
+  <dialog id="editDlg">
+    <form method="dialog" id="editForm">
+      <h3 id="dlgTitle">Add ancestor</h3>
+      <p class="sub" id="dlgSub"></p>
+      <div id="slotRow"><label for="f-slot">Who are you adding?</label><select id="f-slot"></select></div>
+      <label for="f-name">Full name</label><input id="f-name" required placeholder="e.g. Atluri Venkata Subbaiah" />
+      <label for="f-tel">Name in Telugu (optional)</label><input id="f-tel" placeholder="అట్లూరి …" />
+      <div class="row">
+        <div><label for="f-born">Born</label><input id="f-born" placeholder="year or date" /></div>
+        <div><label for="f-died">Died</label><input id="f-died" placeholder="year or date" /></div>
       </div>
-      <p>From an ancestral surname village in Palnadu, to Prasadampadu on the edge of Vijayawada, to a new home in the United States.</p>
-    </div>
-    <div class="places" id="placeGrid"></div>
-    <div class="route" id="route"></div>
-  </div>
-</section>
-
-<section id="timeline">
-  <div class="wrap">
-    <div class="sec-head">
-      <div>
-        <div class="eyebrow">Across Time</div>
-        <h2>Timeline</h2>
+      <label for="f-place">Place</label><input id="f-place" placeholder="village, mandal, district" />
+      <label for="f-conf">Source type</label>
+      <select id="f-conf"><option value="family">Family testimony (an elder told us)</option><option value="record">Record (document, register, certificate)</option></select>
+      <label for="f-src">Source / who said so</label><input id="f-src" placeholder="e.g. Grandfather, phone call Dec 2026" />
+      <label for="f-story">Story</label><textarea id="f-story" placeholder="Occupation, gotram, memories…"></textarea>
+      <div class="dlg-actions">
+        <button class="btn" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn" id="dlgClear" type="button">Remove</button>
+        <button class="btn primary" value="save">Save</button>
       </div>
-      <div class="tl-filter" id="tlFilter"></div>
-    </div>
-    <div class="timeline" id="tl"></div>
-  </div>
-</section>
+    </form>
+  </dialog>
 
-<section id="sources" style="background:var(--paper-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
-  <div class="wrap">
-    <div class="sec-head">
-      <div>
-        <div class="eyebrow">Evidence</div>
-        <h2>Sources &amp; Confidence</h2>
-      </div>
-      <p>Every fact on this site points back to a source and is labeled by how sure we are. Nothing is filled in by guesswork.</p>
-    </div>
-    <div class="honest">
-      <b>Where the research stands.</b> Online searches of public Andhra Pradesh and U.S. sources (Wikipedia and Census of India data, community surname registries, news and academic indexes) do <b>not</b> contain any record that names Atluri, Kotturu or Jasti ancestors in this family before the grandparents. Indian birth and death registration only became universal under the 1969 Registration of Births and Deaths Act, and most older family history lives in elders' memories, horoscopes, land records and temple or pilgrimage registers, none of which are searchable online. For that reason the tree stops at the people the family has confirmed. The <a href="#leads">Keep Digging</a> section lists where to look next.
-    </div>
-    <div class="ledger-wrap"><table class="ledger" id="ledger"></table></div>
-  </div>
-</section>
+  <dialog id="aboutDlg">
+    <form method="dialog">
+      <h3>About this archive</h3>
+      <p>This tree is built around <b>Aarya Atluri</b>. It covers the Atluri family of Prasadampadu, Vijayawada, the Kotturu family, and the Jasti family of Radhika's mother.</p>
+      <p>Every name comes from the family's own record or from a public source listed under each person. We searched public Andhra Pradesh and U.S. sources: census data, government orders, historical atlases, community surname registries, and news and academic indexes. None of them name ancestors older than the ones shown here, so the tree stops where the evidence does. We didn't invent any names.</p>
+      <p>To grow the tree, ask the eldest relatives, check Meebhoomi land records and IGRS deeds for Prasadampadu, and look for temple or pilgrimage registers. Then click a dashed wedge on the Tree to add what you find. Additions are saved in your browser. Use <i>Export</i> to share them so they can be added for everyone.</p>
+      <div class="dlg-actions"><button class="btn primary">Close</button></div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast"></div>
+</div>
 
-<section id="leads">
-  <div class="wrap">
-    <div class="sec-head">
-      <div>
-        <div class="eyebrow">Next Generations</div>
-        <h2>Keep Digging</h2>
-      </div>
-      <p>These are the records most likely to add generations to the Atluri, Kotturu and Jasti lines. When you find a name, click a dashed card in the tree and add it.</p>
-    </div>
-    <div class="leads" id="leadGrid"></div>
-  </div>
-</section>
-
-<footer>
-  <div class="wrap">
-    The Atluri Family Archive · Built with love for the family · Last updated <span id="updated"></span><br />
-    Living relatives are shown with minimal personal detail. Your edits are saved in this browser until you export them.
-  </div>
-</footer>
-
-<dialog id="editDlg">
-  <form method="dialog" id="editForm">
-    <h3 id="dlgTitle">Add ancestor</h3>
-    <p class="sub" id="dlgSub"></p>
-    <label for="f-name">Full name</label>
-    <input id="f-name" required placeholder="e.g. Atluri Venkata Subbaiah" />
-    <label for="f-tel">Name in Telugu (optional)</label>
-    <input id="f-tel" placeholder="అట్లూరి …" />
-    <div class="row">
-      <div><label for="f-born">Born</label><input id="f-born" placeholder="year or date" /></div>
-      <div><label for="f-died">Died</label><input id="f-died" placeholder="year or date" /></div>
-    </div>
-    <label for="f-place">Place</label>
-    <input id="f-place" placeholder="village, mandal, district" />
-    <label for="f-conf">Source type</label>
-    <select id="f-conf">
-      <option value="family">Family testimony (an elder told us)</option>
-      <option value="verified">Public record (document, register, certificate)</option>
-    </select>
-    <label for="f-src">Source / who said so</label>
-    <input id="f-src" placeholder="e.g. Grandfather, Dec 2026 phone call; 1-B land record" />
-    <label for="f-note">Notes</label>
-    <textarea id="f-note" placeholder="Occupation, gotram, stories…"></textarea>
-    <div class="actions">
-      <button class="btn" value="cancel" formnovalidate>Cancel</button>
-      <button class="btn" id="dlgClear" type="button" style="display:none">Clear</button>
-      <button class="btn primary" value="save" id="dlgSave">Save</button>
-    </div>
-  </form>
-</dialog>
-<div class="toast" id="toast"></div>
-
-<script>
-/* ======================================================================
-   FAMILY DATA
-   Pedigree slots use Ahnentafel numbering:
-     1 = Aarya, 2 = father, 3 = mother, 2n = father of n, 2n+1 = mother of n.
-   To extend the tree permanently, add entries to PEOPLE below.
-   ====================================================================== */
-const UPDATED = "December 23, 2026";
-
-const SOURCES = {
-  S1: { title: "Family testimony — Aarya Atluri", type: "family", detail: "Names, relationships and hometown provided directly by Aarya Atluri (December 2026)." },
-  S2: { title: "Wikipedia — Prasadampadu", type: "verified", detail: "Neighbourhood of Vijayawada, Vijayawada (rural) mandal, NTR district; population 13,941 (2011); PIN 521108; merged into the Vijayawada metropolitan area by G.O. Ms. No. 104 (23 Mar 2017).", url: "https://en.wikipedia.org/wiki/Prasadampadu" },
-  S3: { title: "Census of India 2011 — District Census Handbook, Krishna", type: "verified", detail: "Primary census source cited for Prasadampadu's village and mandal listing.", url: "http://www.censusindia.gov.in/2011census/dchb/2816_PART_B_DCHB_KRISHNA.pdf" },
-  S4: { title: "Community surname registry — Kamma surnames & villages", type: "context", detail: "Lists “Atluru / Atluri” as taking its name from Atluru village, near Narasaraopeta (Nasaraopeta) in Palnadu. Secondary, community-compiled source. It explains where the name comes from but does not prove this family's descent.", url: "https://kammabidda.weebly.com/surnames--villages.html" },
-  S5: { title: "Community surname registry — Jasti", type: "context", detail: "Lists “Jasti” as taking its name from Jastipalli village, near Kamepalli, Khammam district. Secondary source.", url: "http://royal-chowdarys.blogspot.com/2008/12/surname-house-name-villageplace-of.html" },
-  S6: { title: "Wikipedia — Vijayawada / Krishna & NTR districts", type: "context", detail: "Regional history used for the timeline (Krishna district 1859, Prakasam Barrage 1957, Andhra Pradesh 1956, NTR district 2022).", url: "https://en.wikipedia.org/wiki/Vijayawada" },
-  S7: { title: "Registration of Births and Deaths Act, 1969", type: "context", detail: "Made birth and death registration compulsory across India. Older civil records are sparse, so pre-1970 ancestry mostly comes from family, land and temple sources.", url: "https://en.wikipedia.org/wiki/Registration_of_Births_and_Deaths_Act,_1969" }
-};
-
-const PEOPLE = {
-  1:  { name: "Aarya Atluri", tel: "ఆర్య అట్లూరి", rel: "Root of the tree", born: "2002", place: "United States", line: "root", conf: "family", living: true, src: ["S1"],
-        note: "The person this archive is built around. Grandchild of the Atluri family of Prasadampadu on the father's side and the Kotturu family on the mother's side." },
-  2:  { name: "Rambabu Atluri", tel: "రాంబాబు అట్లూరి", rel: "Father", place: "Prasadampadu, Vijayawada, Andhra Pradesh", line: "paternal", conf: "family", living: true, src: ["S1", "S2"],
-        note: "From Prasadampadu, a former village that is now part of Vijayawada (NTR district, formerly Krishna district)." },
-  3:  { name: "Radhika Atluri (née Kotturu)", tel: "రాధిక కొట్టూరు", rel: "Mother", line: "maternal", conf: "family", living: true, src: ["S1"],
-        note: "Daughter of Sukumar Kotturu. Links the family to the Kotturu line and, through relatives, to the Jasti family." },
-  4:  { name: "Madhusudhana Rao Atluri", tel: "మధుసూదనరావు అట్లూరి", rel: "Paternal grandfather", place: "Prasadampadu, Andhra Pradesh", line: "paternal", conf: "family", src: ["S1"],
-        note: "Father of Rambabu Atluri and husband of Vijayalakshmi Atluri, of Prasadampadu. His father's name (Aarya's great-grandfather) is the next generation to document." },
-  5:  { name: "Vijayalakshmi Atluri", tel: "విజయలక్ష్మి అట్లూరి", rel: "Paternal grandmother", line: "paternal", conf: "family", src: ["S1"],
-        note: "Mother of Rambabu Atluri and wife of Madhusudhana Rao Atluri. Her maiden surname (house name) and native village are unknown; adding them opens a whole new line." },
-  6:  { name: "Sukumar Kotturu", tel: "సుకుమార్ కొట్టూరు", rel: "Maternal grandfather", line: "maternal", conf: "family", src: ["S1"],
-        note: "Father of Radhika. His native village and his father's name are the next generation to document on the maternal side." },
-  14: { name: "Raghavaiah Jasti", tel: "రాఘవయ్య జాస్తి", rel: "Maternal great-grandfather", line: "maternal", conf: "family", src: ["S1", "S5"],
-        note: "Father of Aarya's maternal grandmother (Radhika's mother), which makes Jasti the family of Radhika's mother. Community surname registries trace the Jasti name to Jastipalli village near Kamepalli, Khammam district; that explains the name but does not prove descent. His daughter's first name is the missing link between him and Radhika." }
-};
-
-/* Relatives the family named whose exact place in the tree still needs confirming. */
-const UNPLACED = [];
-
-const PLACES = [
-  { id: "atluru", era: "Surname origin · tradition", name: "Atluru, near Narasaraopet", tel: "అట్లూరు", lat: 16.2349, lon: 80.0493, src: "S4",
-    text: "Telugu house names usually come from an ancestral village. Community surname registries trace “Atluri” to Atluru village near Narasaraopet in the Palnadu region (formerly Guntur district). This explains the name; it does not prove direct descent. The map is centred on Narasaraopet." },
-  { id: "prasadampadu", era: "Family home · India", name: "Prasadampadu", tel: "ప్రసాదంపాడు", lat: 16.5194, lon: 80.6892, src: "S2",
-    text: "Home of Rambabu Atluri. A former village on the Vijayawada–Eluru road (AH-45) about 4 km from Vijayawada, about 2.4 km² with 13,941 residents in 2011. It became part of the Vijayawada metropolitan area in 2017 and of the new NTR district in 2022." },
-  { id: "usa", era: "Present day · United States", name: "United States", tel: "అమెరికా", lat: null, lon: null, src: "S1",
-    text: "Where the family lives today. The home address is deliberately kept off this public page." }
-];
-
-const EVENTS = [
-  { y: "1859", t: "Krishna district formed", d: "The Machilipatnam and Guntur districts are reorganized into Krishna district, which includes the villages around Bezawada (Vijayawada).", k: "context" },
-  { y: "1953", t: "Andhra State created", d: "The first state formed on linguistic lines, for Telugu speakers.", k: "context" },
-  { y: "1956", t: "Andhra Pradesh formed", d: "Andhra State merges with the Telugu-speaking regions of Hyderabad State.", k: "context" },
-  { y: "1957", t: "Prakasam Barrage completed at Vijayawada", d: "Irrigation across the Krishna delta changes farming in villages like Prasadampadu.", k: "context" },
-  { y: "1969", t: "Birth & death registration made compulsory", d: "Records before this date are rare, which is why older generations depend on family knowledge.", k: "context" },
-  { y: "Generation 2", t: "Madhusudhana Rao & Vijayalakshmi Atluri", d: "Paternal grandparents; the family is rooted in Prasadampadu.", k: "family" },
-  { y: "Generation 3", t: "Raghavaiah Jasti", d: "Maternal great-grandfather: father of Radhika's mother, linking the Jasti family to the Kotturu line.", k: "family" },
-  { y: "Generation 1", t: "Rambabu Atluri & Radhika Kotturu", d: "Aarya's parents unite the Atluri and Kotturu families; the family later settles in the United States.", k: "family" },
-  { y: "2002", t: "Aarya Atluri born", d: "Brother: Maurya Atluri.", k: "family" },
-  { y: "2017", t: "Prasadampadu joins Vijayawada metro", d: "G.O. Ms. No. 104 makes the village part of the Vijayawada metropolitan area.", k: "verified" },
-  { y: "2022", t: "NTR district carved out of Krishna", d: "Prasadampadu's district changes from Krishna to the new NTR district.", k: "context" },
-  { y: "2026", t: "The Atluri Family Archive begins", d: "This site is created to collect and preserve the family's history.", k: "family" }
-];
-
-const SIBLINGS = [ { name: "Maurya Atluri", tel: "మౌర్య అట్లూరి", rel: "Brother", line: "root", conf: "family", living: true, src: ["S1"], note: "Aarya's brother." } ];
-
-const LEADS = [
-  { tag: "Start here · free", h: "Interview the eldest relatives", p: "Ask the grandparents and great-aunts and uncles for great-grandparents' names, gotram, native village and dates from horoscopes (jatakam). Record the calls. One conversation can add 2–3 generations to each line." },
-  { tag: "Andhra Pradesh · land", h: "Meebhoomi land records (Adangal / 1-B)", p: "meebhoomi.ap.gov.in lets you search land in Prasadampadu, Vijayawada Rural mandal, by survey number or pattadar (owner) name. Land usually passes down the male line, so older pattadar entries and adangal copies can name earlier Atluri landholders." },
-  { tag: "Andhra Pradesh · registration", h: "IGRS AP encumbrance & old sale deeds", p: "registration.ap.gov.in has encumbrance certificates that list historic property transfers. Deeds name the father of each party, which gives you one generation back per deed." },
-  { tag: "Pilgrimage registers", h: "Kashi, Gaya & temple family registers", p: "Pandas (priests) at Varanasi and Gaya have kept handwritten family registers for centuries, organized by caste, district and village. Some South Indian families have entries going back many generations. Ask an elder whether the family ever recorded a visit there." },
-  { tag: "Online · free", h: "FamilySearch India collections", p: "familysearch.org has a digitized “India, Hindu Pilgrimage Records” collection along with other India collections. Search the surnames Atluri, Kotturu and Jasti with “Krishna” or “Guntur” as the place." },
-  { tag: "DNA", h: "DNA test to find distant cousins", p: "AncestryDNA or 23andMe can connect you with Atluri, Kotturu and Jasti cousins abroad who may already have built trees further back. Testing the oldest living relative gives the most matches." }
-];
-
-/* ======================================================================
-   STATE (local edits persisted in this browser)
-   ====================================================================== */
-const LS_KEY = "atluri-archive-edits-v1";
-let edits = {};
-try { edits = JSON.parse(localStorage.getItem(LS_KEY) || "{}"); } catch (e) { edits = {}; }
-const saveEdits = () => localStorage.setItem(LS_KEY, JSON.stringify(edits));
-const person = n => edits[n] || PEOPLE[n] || null;
-
-const relName = n => {
-  if (n === 1) return "Self";
-  const gen = Math.floor(Math.log2(n));
-  // path from root: bits after the leading 1, 0 = father, 1 = mother
-  const bits = n.toString(2).slice(1);
-  const side = bits[0] === "0" ? "Paternal" : "Maternal";
-  const sex = n % 2 === 0 ? "father" : "mother";
-  if (gen === 1) return n === 2 ? "Father" : "Mother";
-  if (gen === 2) return `${side} grand${sex}`;
-  const greats = gen - 2;
-  return `${side} ${greats > 1 ? greats + "× great-" : "great-"}grand${sex}`;
-};
-const lineOf = n => n === 1 ? "root" : (n.toString(2)[1] === "0" ? "paternal" : "maternal");
-const lineColor = l => l === "paternal" ? "var(--paternal)" : l === "maternal" ? "var(--maternal)" : "var(--gold)";
-const confLabel = { verified: "Public record", family: "Family testimony", context: "Historical context", unknown: "Not yet documented" };
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-/* ======================================================================
-   TREE RENDERING
-   ====================================================================== */
-const svg = document.getElementById("svg");
-const viewport = document.getElementById("viewport");
-const NS = "http://www.w3.org/2000/svg";
-const CARD_W = 210, CARD_H = 56, COL = 270, ROW = 70;
-let depth = 5, selected = 1;
-let view = { x: 20, y: 0, k: 1 };
-let content;
-
-function el(tag, attrs = {}, parent) {
-  const e = document.createElementNS(NS, tag);
-  for (const k in attrs) e.setAttribute(k, attrs[k]);
-  if (parent) parent.appendChild(e);
-  return e;
-}
-
-function slotPos(n) {
-  const g = Math.floor(Math.log2(n));
-  const i = n - 2 ** g;
-  const H = 2 ** (depth - 1) * ROW;
-  return { x: g * COL, y: (i + 0.5) * H / 2 ** g, g };
-}
-
-function truncate(s, max) { return s.length > max ? s.slice(0, max - 1) + "…" : s; }
-
-function renderTree() {
-  svg.innerHTML = "";
-  const W = viewport.clientWidth, Hv = viewport.clientHeight;
-  svg.setAttribute("width", W); svg.setAttribute("height", Hv);
-  content = el("g", {}, svg);
-  const links = el("g", {}, content);
-  const nodes = el("g", {}, content);
-
-  // generation labels
-  for (let g = 0; g < depth; g++) {
-    const t = el("text", { x: g * COL + 4, y: -14, class: "gen-label" }, content);
-    t.textContent = g === 0 ? "You" : g === 1 ? "Parents" : g === 2 ? "Grandparents" : g === 3 ? "Great-grandparents" : `${g - 2}× great-grandparents`;
-  }
-
-  const max = 2 ** depth;
-  for (let n = 1; n < max; n++) {
-    const p = slotPos(n);
-    // link to parents
-    if (n * 2 < max) {
-      [n * 2, n * 2 + 1].forEach(c => {
-        const q = slotPos(c);
-        const x1 = p.x + CARD_W, y1 = p.y, x2 = q.x, y2 = q.y, mx = (x1 + x2) / 2;
-        el("path", { d: `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`, class: "link" }, links);
-      });
-    }
-    const data = person(n);
-    const g = el("g", { class: "node" + (data ? "" : " unknown") + (n === selected ? " selected" : ""), transform: `translate(${p.x},${p.y - CARD_H / 2})`, tabindex: 0, role: "button", "aria-label": data ? data.name : relName(n) }, nodes);
-    el("rect", { class: "card", width: CARD_W, height: CARD_H, rx: 10 }, g);
-    const color = data ? (data.conf === "verified" ? "var(--verified)" : data.conf === "context" ? "var(--context)" : "var(--family)") : "var(--unknown)";
-    el("rect", { x: 0, y: 0, width: 5, height: CARD_H, rx: 2, fill: lineColor(lineOf(n)), opacity: data ? 1 : .35 }, g);
-    el("circle", { cx: CARD_W - 10, cy: 10, r: 4, fill: color }, g);
-    const nm = el("text", { x: 16, y: 24, class: "name" }, g);
-    nm.textContent = data ? truncate(data.name, 22) : "Not yet documented";
-    const mt = el("text", { x: 16, y: 42, class: "meta" }, g);
-    const life = data ? [data.born, data.died].filter(Boolean).join(" – ") : "";
-    mt.textContent = truncate(relName(n) + (life ? " · " + life : ""), 32);
-    g.addEventListener("click", () => select(n));
-    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(n); } });
-  }
-
-  // sibling card next to root
-  const r = slotPos(1);
-  SIBLINGS.forEach((s, i) => {
-    const y = r.y + CARD_H + 24 + i * (CARD_H + 12);
-    el("path", { d: `M${CARD_W / 2},${r.y + CARD_H / 2} L${CARD_W / 2},${y}`, class: "link", "stroke-dasharray": "3 3" }, links);
-    const g = el("g", { class: "node", transform: `translate(0,${y})`, tabindex: 0, role: "button" }, nodes);
-    el("rect", { class: "card", width: CARD_W, height: CARD_H, rx: 10 }, g);
-    el("rect", { x: 0, y: 0, width: 5, height: CARD_H, rx: 2, fill: "var(--gold)" }, g);
-    el("circle", { cx: CARD_W - 10, cy: 10, r: 4, fill: "var(--family)" }, g);
-    el("text", { x: 16, y: 24, class: "name" }, g).textContent = s.name;
-    el("text", { x: 16, y: 42, class: "meta" }, g).textContent = s.rel;
-    g.addEventListener("click", () => showPanel(s, null));
-  });
-
-  applyView();
-}
-
-function applyView() { if (content) content.setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`); }
-
-function fit() {
-  const W = viewport.clientWidth, Hv = viewport.clientHeight;
-  const treeW = (depth - 1) * COL + CARD_W + 20;
-  const treeH = 2 ** (depth - 1) * ROW + 60;
-  const k = Math.min(W / treeW, Hv / treeH, 1.15);
-  view.k = Math.max(k, .08);
-  view.x = (W - treeW * view.k) / 2 + 10 * view.k;
-  view.y = (Hv - treeH * view.k) / 2 + 40 * view.k;
-  applyView();
-}
-
-function zoomAt(f, cx, cy) {
-  const k2 = Math.min(Math.max(view.k * f, .08), 2.5);
-  view.x = cx - (cx - view.x) * (k2 / view.k);
-  view.y = cy - (cy - view.y) * (k2 / view.k);
-  view.k = k2; applyView();
-}
-
-// pan / zoom interactions
-(() => {
-  let drag = null; const pts = new Map(); let pinch = null;
-  viewport.addEventListener("pointerdown", e => {
-    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false };
-    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: view.k }; drag = null; }
-  });
-  viewport.addEventListener("pointermove", e => {
-    if (!pts.has(e.pointerId)) return;
-    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pinch && pts.size === 2) {
-      const [a, b] = [...pts.values()]; const rect = viewport.getBoundingClientRect();
-      const d = Math.hypot(a.x - b.x, a.y - b.y);
-      zoomAt((pinch.k * d / pinch.d) / view.k, (a.x + b.x) / 2 - rect.left, (a.y + b.y) / 2 - rect.top);
-    } else if (drag) {
-      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (Math.abs(dx) + Math.abs(dy) > 4) { drag.moved = true; viewport.classList.add("dragging"); viewport.setPointerCapture(e.pointerId); }
-      if (drag.moved) { view.x = drag.vx + dx; view.y = drag.vy + dy; applyView(); }
-    }
-  });
-  const end = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) { drag = null; viewport.classList.remove("dragging"); } };
-  viewport.addEventListener("pointerup", end); viewport.addEventListener("pointercancel", end);
-  viewport.addEventListener("wheel", e => {
-    e.preventDefault(); const rect = viewport.getBoundingClientRect();
-    zoomAt(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX - rect.left, e.clientY - rect.top);
-  }, { passive: false });
-})();
-
-document.getElementById("zin").onclick = () => zoomAt(1.2, viewport.clientWidth / 2, viewport.clientHeight / 2);
-document.getElementById("zout").onclick = () => zoomAt(1 / 1.2, viewport.clientWidth / 2, viewport.clientHeight / 2);
-document.getElementById("zfit").onclick = fit;
-document.getElementById("depth").onchange = e => { depth = +e.target.value; renderTree(); fit(); };
-window.addEventListener("resize", () => { renderTree(); fit(); });
-
-/* ======================================================================
-   DETAIL PANEL
-   ====================================================================== */
-const panel = document.getElementById("panel");
-
-function select(n) {
-  selected = n;
-  document.querySelectorAll(".node").forEach(x => x.classList.remove("selected"));
-  renderTree();
-  const data = person(n);
-  showPanel(data, n);
-}
-
-function showPanel(data, n) {
-  if (!data) {
-    const parentName = (person(Math.floor(n / 2)) || {}).name;
-    panel.innerHTML = `
-      <div class="rel">${esc(relName(n))}</div>
-      <h3 style="color:var(--unknown);font-style:italic">Not yet documented</h3>
-      <span class="badge unknown">Research needed</span>
-      <p class="note">${parentName ? `This is the ${n % 2 === 0 ? "father" : "mother"} of <b>${esc(parentName)}</b>.` : "This ancestor sits further up an undocumented branch."}
-      No public record online identifies this person yet. If an elder knows the name, add it here.</p>
-      <div class="actions"><button class="btn primary" id="addBtn">Add what we know</button></div>`;
-    document.getElementById("addBtn").onclick = () => openEdit(n);
-    return;
-  }
-  const srcs = (data.src || []).map(id => SOURCES[id]).filter(Boolean);
-  const extraSrc = data.srcText ? `<li>${esc(data.srcText)}</li>` : "";
-  const editable = n && edits[n];
-  panel.innerHTML = `
-    <div class="rel">${esc(n ? relName(n) : data.rel)}</div>
-    <h3>${esc(data.name)}</h3>
-    ${data.tel ? `<div class="tel">${esc(data.tel)}</div>` : ""}
-    <span class="badge ${data.conf}">${confLabel[data.conf] || "Family testimony"}</span>
-    ${data.living ? `<span class="badge living">Living</span>` : ""}
-    ${n ? `<span class="badge living" style="border-color:${lineColor(lineOf(n))};color:${lineColor(lineOf(n))}">${lineOf(n) === "root" ? "Atluri" : lineOf(n) === "paternal" ? "Atluri line" : "Maternal line"}</span>` : ""}
-    <dl class="facts">
-      ${data.born ? `<dt>Born</dt><dd>${esc(data.born)}</dd>` : ""}
-      ${data.died ? `<dt>Died</dt><dd>${esc(data.died)}</dd>` : ""}
-      ${data.place ? `<dt>Place</dt><dd>${esc(data.place)}</dd>` : ""}
-      ${n && n > 1 ? `<dt>Child</dt><dd>${esc((person(Math.floor(n / 2)) || {}).name || "—")}</dd>` : ""}
-      ${n ? `<dt>Parents</dt><dd>${[n * 2, n * 2 + 1].map(c => person(c) ? esc(person(c).name) : `<span style="color:var(--unknown)">unknown</span>`).join(" &amp; ")}</dd>` : ""}
-    </dl>
-    ${data.note ? `<div class="note">${esc(data.note)}</div>` : ""}
-    <h4>Sources</h4>
-    <ul class="src">${srcs.map(s => `<li>${s.url ? `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.title)}</a>` : esc(s.title)}</li>`).join("")}${extraSrc}${!srcs.length && !extraSrc ? "<li>None recorded</li>" : ""}</ul>
-    <div class="actions">
-      ${n && n > 1 ? `<button class="btn" id="editBtn">${editable ? "Edit" : "Add details"}</button>` : ""}
-      ${n && 2 * n < 2 ** depth && !person(2 * n) ? `<button class="btn" id="goParent">Add parents →</button>` : ""}
-    </div>`;
-  const eb = document.getElementById("editBtn"); if (eb) eb.onclick = () => openEdit(n);
-  const gp = document.getElementById("goParent"); if (gp) gp.onclick = () => select(2 * n);
-}
-
-/* ======================================================================
-   EDITING (saved to localStorage; Export to share with family / commit)
-   ====================================================================== */
-const dlg = document.getElementById("editDlg");
-let editing = null;
-function openEdit(n) {
-  editing = n;
-  const cur = person(n) || {};
-  document.getElementById("dlgTitle").textContent = person(n) ? "Edit details" : "Add ancestor";
-  document.getElementById("dlgSub").textContent = relName(n) + ((person(Math.floor(n / 2)) || {}).name ? ` of ${person(Math.floor(n / 2)).name}` : "");
-  document.getElementById("f-name").value = cur.name || "";
-  document.getElementById("f-tel").value = cur.tel || "";
-  document.getElementById("f-born").value = cur.born || "";
-  document.getElementById("f-died").value = cur.died || "";
-  document.getElementById("f-place").value = cur.place || "";
-  document.getElementById("f-conf").value = cur.conf === "verified" ? "verified" : "family";
-  document.getElementById("f-src").value = cur.srcText || "";
-  document.getElementById("f-note").value = cur.note || "";
-  document.getElementById("dlgClear").style.display = edits[n] ? "" : "none";
-  dlg.showModal();
-}
-document.getElementById("editForm").addEventListener("submit", e => {
-  if (e.submitter && e.submitter.value === "save") {
-    const base = PEOPLE[editing] || {};
-    edits[editing] = {
-      ...base,
-      name: document.getElementById("f-name").value.trim(),
-      tel: document.getElementById("f-tel").value.trim(),
-      born: document.getElementById("f-born").value.trim(),
-      died: document.getElementById("f-died").value.trim(),
-      place: document.getElementById("f-place").value.trim(),
-      conf: document.getElementById("f-conf").value,
-      srcText: document.getElementById("f-src").value.trim(),
-      note: document.getElementById("f-note").value.trim(),
-      src: base.src || []
-    };
-    saveEdits(); select(editing); refreshStats(); toast("Saved in this browser. Use Export to share it.");
-  }
-});
-document.getElementById("dlgClear").onclick = () => { delete edits[editing]; saveEdits(); dlg.close(); select(editing); refreshStats(); toast("Your edit was removed"); };
-
-document.getElementById("exportBtn").onclick = () => {
-  const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), edits }, null, 2)], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "atluri-family-edits.json"; a.click();
-  URL.revokeObjectURL(a.href);
-};
-document.getElementById("importFile").onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
-  try { const j = JSON.parse(await f.text()); edits = { ...edits, ...(j.edits || {}) }; saveEdits(); renderTree(); refreshStats(); toast("Imported " + Object.keys(j.edits || {}).length + " entries"); }
-  catch (err) { toast("That file couldn't be read"); }
-  e.target.value = "";
-};
-
-function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2600); }
-
-/* ======================================================================
-   OTHER SECTIONS
-   ====================================================================== */
-function renderTray() {
-  const tray = document.getElementById("tray");
-  if (!UNPLACED.length) { tray.style.display = "none"; return; }
-  UNPLACED.forEach(u => {
-    const c = document.createElement("button");
-    c.className = "chip"; c.innerHTML = `${esc(u.name)}<small>${esc(u.rel)}</small>`;
-    c.onclick = () => { showPanel(u, null); panel.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
-    tray.appendChild(c);
-  });
-}
-
-function renderPlaces() {
-  const grid = document.getElementById("placeGrid");
-  grid.innerHTML = PLACES.map(p => {
-    const map = p.lat != null
-      ? `<iframe class="map" loading="lazy" title="Map of ${esc(p.name)}" src="https://www.openstreetmap.org/export/embed.html?bbox=${p.lon - .06},${p.lat - .04},${p.lon + .06},${p.lat + .04}&layer=mapnik&marker=${p.lat},${p.lon}"></iframe>`
-      : `<div class="map" style="display:grid;place-items:center;font-family:var(--serif);font-size:64px;color:var(--gold)">✦</div>`;
-    const s = SOURCES[p.src];
-    return `<article class="place">${map}<div class="body">
-      <div class="era">${esc(p.era)}</div><h3>${esc(p.name)} <span style="font-family:'Noto Sans Telugu';font-size:16px;color:var(--ink-soft)">${esc(p.tel)}</span></h3>
-      <p>${esc(p.text)}</p>
-      ${s ? `<span class="badge ${s.type}" style="margin:0">${confLabel[s.type]}</span>` : ""}
-      ${p.lat != null ? ` <a style="font-size:13px;margin-left:6px" href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=13/${p.lat}/${p.lon}" target="_blank" rel="noopener">Open map ↗</a>` : ""}
-    </div></article>`;
-  }).join("");
-  document.getElementById("route").innerHTML = `Atluru <span class="arrow">⟶</span> Prasadampadu, Vijayawada <span class="arrow">⟶</span> United States`;
-}
-
-let tlKind = "all";
-function renderTimeline() {
-  const kinds = { all: "All", family: "Family", context: "History", verified: "Records" };
-  document.getElementById("tlFilter").innerHTML = Object.entries(kinds).map(([k, v]) => `<button class="btn ${k === tlKind ? "on" : ""}" data-k="${k}">${v}</button>`).join("");
-  document.querySelectorAll("#tlFilter .btn").forEach(b => b.onclick = () => { tlKind = b.dataset.k; renderTimeline(); });
-  const col = { family: "var(--family)", context: "var(--context)", verified: "var(--verified)" };
-  document.getElementById("tl").innerHTML = EVENTS.filter(e => tlKind === "all" || e.k === tlKind).map(e => `
-    <div class="ev" style="--c:${col[e.k]}"><div class="yr" style="${e.y.length > 6 ? "font-size:16px;line-height:1.2;padding-top:4px" : ""}">${esc(e.y)}</div><div class="dot"></div>
-    <div class="txt"><em>${confLabel[e.k]}</em><b>${esc(e.t)}</b><span>${esc(e.d)}</span></div></div>`).join("");
-}
-
-function renderLedger() {
-  const usedBy = id => {
-    const names = [];
-    Object.values(PEOPLE).forEach(p => (p.src || []).includes(id) && names.push(p.name));
-    SIBLINGS.concat(UNPLACED).forEach(p => (p.src || []).includes(id) && names.push(p.name));
-    PLACES.forEach(p => p.src === id && names.push(p.name + " (place)"));
-    return names;
-  };
-  document.getElementById("ledger").innerHTML = `<thead><tr><th>#</th><th>Source</th><th>Confidence</th><th>Supports</th></tr></thead><tbody>` +
-    Object.entries(SOURCES).map(([id, s]) => `<tr><td>${id}</td>
-      <td><b>${s.url ? `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.title)}</a>` : esc(s.title)}</b><br><span style="color:var(--ink-soft)">${esc(s.detail)}</span></td>
-      <td><span class="badge ${s.type}" style="margin:0">${confLabel[s.type]}</span></td>
-      <td style="color:var(--ink-soft)">${esc(usedBy(id).join(", ") || "Timeline / background")}</td></tr>`).join("") + `</tbody>`;
-}
-
-function renderLeads() {
-  document.getElementById("leadGrid").innerHTML = LEADS.map(l => `<div class="lead"><div class="tag">${esc(l.tag)}</div><h3>${esc(l.h)}</h3><p>${esc(l.p)}</p></div>`).join("");
-}
-
-function countUp(id, to) {
-  const e = document.getElementById(id); const t0 = performance.now();
-  const step = t => { const p = Math.min((t - t0) / 900, 1); e.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-}
-function refreshStats() {
-  const slots = new Set([...Object.keys(PEOPLE), ...Object.keys(edits)].map(Number));
-  const maxGen = Math.max(...[...slots].map(n => Math.floor(Math.log2(n)))) + 1;
-  countUp("st-people", slots.size + SIBLINGS.length + UNPLACED.length);
-  countUp("st-gens", maxGen);
-  countUp("st-places", PLACES.length);
-  countUp("st-sources", Object.keys(SOURCES).length);
-}
-
-/* ---------- boot ---------- */
-document.getElementById("updated").textContent = UPDATED;
-renderTree(); fit(); select(1); renderTray(); renderPlaces(); renderTimeline(); renderLedger(); renderLeads(); refreshStats();
-</script>
+<script src="data.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
