@@ -397,18 +397,17 @@ const PEOPLE = {
   3:  { name: "Radhika Atluri (née Kotturu)", tel: "రాధిక కొట్టూరు", rel: "Mother", line: "maternal", conf: "family", living: true, src: ["S1"],
         note: "Daughter of Sukumar Kotturu. Links the family to the Kotturu line and, through relatives, to the Jasti family." },
   4:  { name: "Madhusudhana Rao Atluri", tel: "మధుసూదనరావు అట్లూరి", rel: "Paternal grandfather", place: "Prasadampadu, Andhra Pradesh", line: "paternal", conf: "family", src: ["S1"],
-        note: "Named by the family as grandparent alongside Vijayalakshmi Atluri. Recorded here as the father of Rambabu; please confirm. His father's name (Aarya's great-grandfather) is the next generation to document." },
+        note: "Father of Rambabu Atluri and husband of Vijayalakshmi Atluri, of Prasadampadu. His father's name (Aarya's great-grandfather) is the next generation to document." },
   5:  { name: "Vijayalakshmi Atluri", tel: "విజయలక్ష్మి అట్లూరి", rel: "Paternal grandmother", line: "paternal", conf: "family", src: ["S1"],
-        note: "Named by the family as grandparent alongside Madhusudhana Rao Atluri. Her maiden surname (house name) and native village are unknown; adding them opens a whole new line." },
+        note: "Mother of Rambabu Atluri and wife of Madhusudhana Rao Atluri. Her maiden surname (house name) and native village are unknown; adding them opens a whole new line." },
   6:  { name: "Sukumar Kotturu", tel: "సుకుమార్ కొట్టూరు", rel: "Maternal grandfather", line: "maternal", conf: "family", src: ["S1"],
-        note: "Father of Radhika. His native village and his father's name are the next generation to document on the maternal side." }
+        note: "Father of Radhika. His native village and his father's name are the next generation to document on the maternal side." },
+  14: { name: "Raghavaiah Jasti", tel: "రాఘవయ్య జాస్తి", rel: "Maternal great-grandfather", line: "maternal", conf: "family", src: ["S1", "S5"],
+        note: "Father of Aarya's maternal grandmother (Radhika's mother), which makes Jasti the family of Radhika's mother. Community surname registries trace the Jasti name to Jastipalli village near Kamepalli, Khammam district; that explains the name but does not prove descent. His daughter's first name is the missing link between him and Radhika." }
 };
 
 /* Relatives the family named whose exact place in the tree still needs confirming. */
-const UNPLACED = [
-  { id: "u1", name: "Raghavaiah Jasti", tel: "రాఘవయ్య జాస్తి", rel: "Maternal-side relative (place to confirm)", line: "maternal", conf: "family", src: ["S1", "S5"],
-    note: "Named by the family on the mother's side alongside Sukumar Kotturu. He may be the maternal grandmother's father, which would make the Jasti family Radhika's mother's line. Once confirmed, assign him to the matching dashed card in the tree." }
-];
+const UNPLACED = [];
 
 const PLACES = [
   { id: "atluru", era: "Surname origin · tradition", name: "Atluru, near Narasaraopet", tel: "అట్లూరు", lat: 16.2349, lon: 80.0493, src: "S4",
@@ -426,6 +425,7 @@ const EVENTS = [
   { y: "1957", t: "Prakasam Barrage completed at Vijayawada", d: "Irrigation across the Krishna delta changes farming in villages like Prasadampadu.", k: "context" },
   { y: "1969", t: "Birth & death registration made compulsory", d: "Records before this date are rare, which is why older generations depend on family knowledge.", k: "context" },
   { y: "Generation 2", t: "Madhusudhana Rao & Vijayalakshmi Atluri", d: "Paternal grandparents; the family is rooted in Prasadampadu.", k: "family" },
+  { y: "Generation 3", t: "Raghavaiah Jasti", d: "Maternal great-grandfather: father of Radhika's mother, linking the Jasti family to the Kotturu line.", k: "family" },
   { y: "Generation 1", t: "Rambabu Atluri & Radhika Kotturu", d: "Aarya's parents unite the Atluri and Kotturu families; the family later settles in the United States.", k: "family" },
   { y: "2002", t: "Aarya Atluri born", d: "Brother: Maurya Atluri.", k: "family" },
   { y: "2017", t: "Prasadampadu joins Vijayawada metro", d: "G.O. Ms. No. 104 makes the village part of the Vijayawada metropolitan area.", k: "verified" },
@@ -723,6 +723,7 @@ function toast(msg) { const t = document.getElementById("toast"); t.textContent 
    ====================================================================== */
 function renderTray() {
   const tray = document.getElementById("tray");
+  if (!UNPLACED.length) { tray.style.display = "none"; return; }
   UNPLACED.forEach(u => {
     const c = document.createElement("button");
     c.className = "chip"; c.innerHTML = `${esc(u.name)}<small>${esc(u.rel)}</small>`;
