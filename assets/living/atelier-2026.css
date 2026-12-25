@@ -1811,7 +1811,7 @@ html:not(.js) .loupes { display: none; }
 
   .painting-layer picture,
   .painting-layer img {
-    object-position: center 42%;
+    object-position: 47% 42%;
   }
 }
 
