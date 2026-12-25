@@ -14,41 +14,33 @@
   <link rel="preload" as="font" type="font/ttf" href="/assets/living/fonts/InstrumentSerif-Regular.ttf" crossorigin>
   <link rel="preload" as="font" type="font/ttf" href="/assets/living/fonts/InstrumentSerif-Italic.ttf" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/living/fonts/Geist-Variable.woff2" crossorigin>
-  <link rel="preload" as="image" href="/assets/living/portrait-original-1bec34c5.png" media="(min-width: 769px), (orientation: landscape)">
-  <link rel="preload" as="image" href="/assets/living/portrait-phone.png" media="(max-width: 768px) and (orientation: portrait)">
-  <link rel="stylesheet" href="/assets/living/interactive.css">
-  <script defer src="/assets/living/interactive.js"></script>
+  <link rel="preload" as="image" type="image/webp" href="/assets/living/portrait-desktop-v2.webp" media="(min-width: 1025px), (orientation: landscape)">
+  <link rel="preload" as="image" type="image/webp" href="/assets/living/portrait-phone-v2.webp" media="(orientation: portrait) and (max-width: 1024px)">
+  <link rel="stylesheet" href="/assets/living/atelier-2026.css?v=20261225">
+  <script defer src="/assets/living/atelier-2026.js?v=20261225"></script>
 </head>
 <body>
-  <!-- Procedural Optical Fresnel Refraction Filter for Liquid Glass Surfaces -->
-  <svg class="optics-defs" aria-hidden="true" focusable="false">
-    <defs>
-      <filter id="lg-dock-refract" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
-        <feImage id="lg-dock-map" x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="refractMap" />
-        <feDisplacementMap in="SourceGraphic" in2="refractMap" scale="14" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </defs>
-  </svg>
-
   <main class="atelier" id="atelier">
     <!-- Full-Bleed Living Panoramic Fresco Stage -->
     <div class="stage" id="stage">
       <div class="camera" id="camera">
         <div class="painting-layer" id="painting-layer">
           <picture>
-            <source media="(max-width: 768px) and (orientation: portrait)" srcset="/assets/living/portrait-phone.png">
+            <source media="(orientation: portrait) and (max-width: 1024px)" type="image/webp" srcset="/assets/living/portrait-phone-v2.webp">
+            <source media="(orientation: portrait) and (max-width: 1024px)" srcset="/assets/living/portrait-phone.png">
+            <source type="image/webp" srcset="/assets/living/portrait-desktop-v2.webp">
             <img
               id="painting"
               src="/assets/living/portrait-original-1bec34c5.png"
               alt="Classical impasto oil painting portrait of Aarya Atluri framed by golden Corinthian columns, vermilion drapery, a laurel-bearing statue, and a sunlit rotunda"
               fetchpriority="high"
-              decoding="sync">
+              decoding="async">
           </picture>
           <canvas class="atmosphere-canvas" id="atmosphere-canvas" aria-hidden="true"></canvas>
 
-          <!-- Architectural Optical Loupes pinned to Painting Landmarks -->
+          <!-- Desktop Architectural Optical Loupes -->
           <div class="loupes" id="loupes" aria-label="Painting chapter landmarks">
-            <a class="loupe" href="#work" data-view="work" data-x="0.405" data-y="0.47" data-mx="0.25" data-my="0.28">
+            <a class="loupe" href="#work" data-view="work" data-x="0.405" data-y="0.47">
               <span class="loupe-orb" aria-hidden="true"></span>
               <span class="loupe-label">
                 <span class="loupe-index">II</span>
@@ -56,7 +48,7 @@
                 <span class="loupe-meta">YouTube &amp; Redacted AI</span>
               </span>
             </a>
-            <a class="loupe" href="#intro" data-view="intro" data-x="0.555" data-y="0.54" data-mx="0.22" data-my="0.50">
+            <a class="loupe" href="#intro" data-view="intro" data-x="0.555" data-y="0.54">
               <span class="loupe-orb" aria-hidden="true"></span>
               <span class="loupe-label">
                 <span class="loupe-index">I</span>
@@ -64,7 +56,7 @@
                 <span class="loupe-meta">Athlete &amp; Engineer</span>
               </span>
             </a>
-            <a class="loupe" href="#projects" data-view="projects" data-x="0.858" data-y="0.43" data-mx="0.24" data-my="0.72">
+            <a class="loupe" href="#projects" data-view="projects" data-x="0.858" data-y="0.43">
               <span class="loupe-orb" aria-hidden="true"></span>
               <span class="loupe-label">
                 <span class="loupe-index">III</span>
@@ -89,7 +81,7 @@
     <!-- Top-Right Liquid Glass Atmosphere & Cinema Utility Capsule -->
     <div class="utility-bar lg-surface" role="toolbar" aria-label="Gallery lighting and view controls">
       <button type="button" class="util-btn" id="light-toggle" aria-label="Switch optical lighting atmosphere" title="Cycle gallery lighting (Golden / Aegean / Nocturne)">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="4"></circle>
           <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"></path>
         </svg>
@@ -97,13 +89,13 @@
       </button>
       <span class="util-divider" aria-hidden="true"></span>
       <button type="button" class="util-btn is-icon-only" id="cinema-toggle" aria-label="Toggle pure painting view" aria-pressed="false" title="Pure painting view (F)">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"></path>
         </svg>
       </button>
     </div>
 
-    <!-- Panoramic Horizon Compass Scrubber -->
+    <!-- Panoramic Horizon Compass Scrubber (Desktop Only) -->
     <div class="pan-compass" id="pan-compass" aria-hidden="true" title="Drag to pan across the fresco">
       <span>‹ Fresco</span>
       <div class="pan-track" id="pan-track">
@@ -116,7 +108,7 @@
     <nav class="lg-dock lg-surface" id="nav-dock" role="tablist" aria-label="Explore portfolio">
       <span class="dock-lens" id="dock-lens" aria-hidden="true"></span>
       <a class="dock-tab is-home is-active" href="#" data-view="home" role="tab" aria-selected="true" aria-label="Painting canvas view" title="Full painting canvas">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3.5" y="5" width="17" height="14" rx="2.5"></rect>
           <path d="M3.5 15.5l4.5-4.2a1.2 1.2 0 0 1 1.7.1L14 16l2.2-2a1.2 1.2 0 0 1 1.6 0l2.7 2.5"></path>
           <circle cx="9" cy="9.5" r="1.2"></circle>
@@ -130,10 +122,8 @@
       <a class="dock-tab" href="#contact" data-view="contact" role="tab" aria-selected="false" aria-controls="contact">Contact</a>
     </nav>
 
-    <!-- Left-Anchored Liquid Glass Editorial Folio (Leaves Portrait Unobstructed) -->
+    <!-- Left-Anchored Liquid Glass Editorial Folio (Desktop) / Bottom Sheet (Mobile) -->
     <aside class="folio-shell lg-surface" id="folio-shell" aria-label="Portfolio section viewer" aria-hidden="true">
-      <div class="folio-grain" aria-hidden="true"></div>
-
       <div class="folio-bar">
         <span class="folio-drag-handle" aria-hidden="true"></span>
         <div class="folio-kicker">
@@ -143,18 +133,18 @@
         </div>
         <div class="folio-actions">
           <button type="button" class="folio-orb" id="folio-prev" aria-label="Previous chapter" title="Previous chapter (←)">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
           </button>
           <button type="button" class="folio-orb" id="folio-next" aria-label="Next chapter" title="Next chapter (→)">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
           </button>
           <button type="button" class="folio-orb" id="folio-expand" aria-label="Expand reading view" aria-pressed="false" title="Expand gallery width">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M15 4h5v5M9 20H4v-5M20 4l-6.5 6.5M4 20l6.5-6.5"></path>
             </svg>
           </button>
           <button type="button" class="folio-orb" id="folio-close" aria-label="Return to painting" title="Close (Esc)">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
           </button>
         </div>
         <div class="folio-progress" id="folio-progress" aria-hidden="true"></div>
@@ -300,13 +290,11 @@
                   <span class="project-badge">Live · AI</span>
                 </a>
                 <div class="project-body">
-                  <div class="project-title-row">
-                    <h3>
-                      <a href="https://jackdestmanalive.com/inference/">
-                        Freedom AI <span class="project-arrow" aria-hidden="true">↗</span>
-                      </a>
-                    </h3>
-                  </div>
+                  <h3>
+                    <a href="https://jackdestmanalive.com/inference/">
+                      Freedom AI <span class="project-arrow" aria-hidden="true">↗</span>
+                    </a>
+                  </h3>
                   <p>Clean American-built AI chat and isolated Code Studio with 28 open- and closed-source frontier models at raw provider cost (0% margin), free private on-device AI, and Verve WebAssembly cap proofs</p>
                 </div>
               </article>
@@ -317,13 +305,11 @@
                   <span class="project-badge">Live · Neural</span>
                 </a>
                 <div class="project-body">
-                  <div class="project-title-row">
-                    <h3>
-                      <a href="https://jackdestmanalive.com/perception/">
-                        Perception <span class="project-arrow" aria-hidden="true">↗</span>
-                      </a>
-                    </h3>
-                  </div>
+                  <h3>
+                    <a href="https://jackdestmanalive.com/perception/">
+                      Perception <span class="project-arrow" aria-hidden="true">↗</span>
+                    </a>
+                  </h3>
                   <p>Simulate and score how people will treat you based on brain perception of your appearance</p>
                 </div>
               </article>
@@ -334,13 +320,11 @@
                   <span class="project-badge">iOS · TestFlight</span>
                 </a>
                 <div class="project-body">
-                  <div class="project-title-row">
-                    <h3>
-                      <a href="https://testflight.apple.com/join/MPYWAHQB" target="_blank" rel="noopener noreferrer">
-                        GoonSahur <span class="project-arrow" aria-hidden="true">↗</span>
-                      </a>
-                    </h3>
-                  </div>
+                  <h3>
+                    <a href="https://testflight.apple.com/join/MPYWAHQB" target="_blank" rel="noopener noreferrer">
+                      GoonSahur <span class="project-arrow" aria-hidden="true">↗</span>
+                    </a>
+                  </h3>
                   <p>Personal phone restriction app to help with sexual compulsions and infidelity</p>
                 </div>
               </article>
@@ -351,9 +335,7 @@
                   <span class="project-badge">ML · 2020</span>
                 </div>
                 <div class="project-body">
-                  <div class="project-title-row">
-                    <h3>Iverson Model - 2020</h3>
-                  </div>
+                  <h3>Iverson Model - 2020</h3>
                   <ul>
                     <li>Train and develop a betting odds determining Machine Learning model based on 18.9k basketball statistics, using Azure Data Classification Tool</li>
                     <li>Deploy a program to utilize model to estimate outcomes to every match and statistical over/under betting odds for the next year and estimated 11% greater odds of return when compared to Vegas odds</li>
@@ -367,9 +349,7 @@
                   <span class="project-badge">Platform · 2020</span>
                 </div>
                 <div class="project-body">
-                  <div class="project-title-row">
-                    <h3>DisCollectibles - 2020</h3>
-                  </div>
+                  <h3>DisCollectibles - 2020</h3>
                   <ul>
                     <li>Discord application utilizing a centralized database storing user statistics and enabling a user marketplace with the purpose of increasing user interaction in various communities</li>
                     <li>Launch an application in 100+ communities to track user statistics and allow moderators to enable growth and engagement</li>
@@ -383,9 +363,7 @@
                   <span class="project-badge">GPT-3 · 2020</span>
                 </div>
                 <div class="project-body">
-                  <div class="project-title-row">
-                    <h3>ServiceIQ - 2020</h3>
-                  </div>
+                  <h3>ServiceIQ - 2020</h3>
                   <ul>
                     <li>Project to promote productivity and communication in the workplace, enabled with features to promote a hybrid work environment</li>
                     <li>Slack application built utilizing OpenAI’s GPT-3 Model and deployed through Heroku in order deliver in house customer service to company employees and store pending support tickets</li>
@@ -413,7 +391,7 @@
                   <p class="blog-excerpt">“Buy a Bible, lay in bed, and start praying.” — Tyler1</p>
                   <a class="lg-cta" href="post1.html">
                     <span>Read More</span>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+                    <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
                   </a>
                 </div>
               </article>
@@ -453,7 +431,7 @@
               <li>
                 <a class="social-pill" href="https://www.linkedin.com/in/jackdestmanalive" target="_blank" rel="noopener noreferrer">
                   <span class="social-pill-left">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.2 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z"></path></svg>
+                    <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.2 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z"></path></svg>
                     <span>LinkedIn</span>
                   </span>
                   <span class="ext-arrow" aria-hidden="true">↗</span>
@@ -462,7 +440,7 @@
               <li>
                 <a class="social-pill" href="https://twitter.com/EndorsiVal" target="_blank" rel="noopener noreferrer">
                   <span class="social-pill-left">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg>
+                    <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg>
                     <span>Twitter</span>
                   </span>
                   <span class="ext-arrow" aria-hidden="true">↗</span>
@@ -471,7 +449,7 @@
               <li>
                 <a class="social-pill" href="https://www.instagram.com/aarya_atluri/" target="_blank" rel="noopener noreferrer">
                   <span class="social-pill-left">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"></path></svg>
+                    <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"></path></svg>
                     <span>Instagram</span>
                   </span>
                   <span class="ext-arrow" aria-hidden="true">↗</span>
@@ -480,7 +458,7 @@
               <li>
                 <a class="social-pill" href="https://github.com/EndorsiVal" target="_blank" rel="noopener noreferrer">
                   <span class="social-pill-left">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path></svg>
+                    <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path></svg>
                     <span>GitHub</span>
                   </span>
                   <span class="ext-arrow" aria-hidden="true">↗</span>
@@ -495,7 +473,7 @@
     <!-- Fine-Art Image Lightbox -->
     <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Artwork viewer" hidden>
       <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close artwork viewer">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
       </button>
       <div class="lightbox-frame">
         <img id="lightbox-img" src="" alt="">
