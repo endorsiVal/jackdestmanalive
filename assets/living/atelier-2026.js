@@ -13,7 +13,8 @@
     { id: 'work', roman: 'II', label: 'Work', wide: false, u: 0.65, zoom: 1.018 },
     { id: 'projects', roman: 'III', label: 'Projects', wide: true, u: 0.56, zoom: 1.045 },
     { id: 'blog', roman: 'IV', label: 'Blog', wide: false, u: 0.77, zoom: 1.065 },
-    { id: 'contact', roman: 'V', label: 'Contact', wide: false, u: 0.68, zoom: 1.0 },
+    { id: 'wishlist', roman: 'V', label: 'Wishlist', wide: true, u: 0.57, zoom: 1.04 },
+    { id: 'contact', roman: 'VI', label: 'Contact', wide: false, u: 0.68, zoom: 1.0 },
   ];
 
   const CHAPTER_MAP = Object.fromEntries(CHAPTERS.map((c) => [c.id, c]));
@@ -502,8 +503,8 @@
   /* ========================================================================
      7. Pointer-Tracked Specular Glint, 3D Card Micro-Tilt & Loupe Proximity
      ======================================================================== */
-  const specularTargets = Array.from(document.querySelectorAll('.lg-surface, .project-card'));
-  const tiltCards = Array.from(document.querySelectorAll('.project-card'));
+  const specularTargets = Array.from(document.querySelectorAll('.lg-surface, .project-card, .wish-card'));
+  const tiltCards = Array.from(document.querySelectorAll('.project-card, .wish-card'));
 
   tiltCards.forEach((card) => {
     card.addEventListener('pointerleave', () => {
@@ -537,7 +538,7 @@
           el.style.setProperty('--ly', `${(ny * 100).toFixed(1)}%`);
           if (
             !prefersReducedMotion.matches &&
-            el.classList.contains('project-card') &&
+            (el.classList.contains('project-card') || el.classList.contains('wish-card')) &&
             nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1
           ) {
             el.style.setProperty('--rx', `${((0.5 - ny) * 3.2).toFixed(2)}deg`);
@@ -559,8 +560,36 @@
   );
 
   /* ========================================================================
-     8. Copy-to-Clipboard, Fine-Art Lightbox & Keyboard Shortcuts
+     8. Wishlist Filters, Copy-to-Clipboard, Lightbox & Keyboard Shortcuts
      ======================================================================== */
+  const wishChips = Array.from(document.querySelectorAll('[data-wish-filter]'));
+  const wishCards = Array.from(document.querySelectorAll('.wish-card'));
+  const wishCountEl = document.getElementById('wish-count');
+
+  wishChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const filter = chip.dataset.wishFilter || 'all';
+      wishChips.forEach((c) => {
+        const active = c === chip;
+        c.classList.toggle('is-active', active);
+        c.setAttribute('aria-pressed', String(active));
+      });
+      let visible = 0;
+      wishCards.forEach((card) => {
+        const show = filter === 'all' || card.dataset.wishCat === filter;
+        card.hidden = !show;
+        if (show) visible += 1;
+      });
+      if (wishCountEl) {
+        wishCountEl.textContent = `${visible} Curated ${visible === 1 ? 'Object' : 'Objects'}`;
+      }
+      if (folioScroll) {
+        folioScroll.scrollTop = 0;
+        updateScrollProgress();
+      }
+    });
+  });
+
   document.querySelectorAll('[data-copy]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const value = btn.dataset.copy;
@@ -636,7 +665,7 @@
       setCinema(!state.isCinema);
       return;
     }
-    if (e.key >= '1' && e.key <= '5') {
+    if (e.key >= '1' && e.key <= '6') {
       const ch = CHAPTERS[Number(e.key) - 1];
       if (ch) openChapter(ch.id);
       return;

@@ -16,8 +16,8 @@
   <link rel="preload" as="font" type="font/woff2" href="/assets/living/fonts/Geist-Variable.woff2" crossorigin>
   <link rel="preload" as="image" type="image/webp" href="/assets/living/portrait-desktop-v2.webp" media="(min-width: 1025px), (orientation: landscape)">
   <link rel="preload" as="image" type="image/webp" href="/assets/living/portrait-phone-v3.webp" media="(orientation: portrait) and (max-width: 1024px)">
-  <link rel="stylesheet" href="/assets/living/atelier-2026.css?v=20261225b">
-  <script defer src="/assets/living/atelier-2026.js?v=20261225"></script>
+  <link rel="stylesheet" href="/assets/living/atelier-2026.css?v=20261225c">
+  <script defer src="/assets/living/atelier-2026.js?v=20261225c"></script>
 </head>
 <body>
   <main class="atelier" id="atelier">
@@ -119,6 +119,7 @@
       <a class="dock-tab" href="#work" data-view="work" role="tab" aria-selected="false" aria-controls="work">Work</a>
       <a class="dock-tab" href="#projects" data-view="projects" role="tab" aria-selected="false" aria-controls="projects">Projects</a>
       <a class="dock-tab" href="#blog" data-view="blog" role="tab" aria-selected="false" aria-controls="blog">Blog</a>
+      <a class="dock-tab" href="#wishlist" data-view="wishlist" role="tab" aria-selected="false" aria-controls="wishlist">Wishlist</a>
       <a class="dock-tab" href="#contact" data-view="contact" role="tab" aria-selected="false" aria-controls="contact">Contact</a>
     </nav>
 
@@ -398,7 +399,153 @@
             </div>
           </section>
 
-          <!-- V. CONTACT -->
+          <!-- V. WISHLIST -->
+          <section id="wishlist" role="tabpanel" aria-labelledby="wishlist-heading">
+            <div class="chapter-head">
+              <h2 id="wishlist-heading">Wishlist</h2>
+              <p class="chapter-sub" id="wish-count">8 Curated Objects</p>
+            </div>
+
+            <div class="wish-filters" role="group" aria-label="Filter wishlist by category">
+              <button type="button" class="wish-chip is-active" data-wish-filter="all" aria-pressed="true">All</button>
+              <button type="button" class="wish-chip" data-wish-filter="grails" aria-pressed="false">Grails</button>
+              <button type="button" class="wish-chip" data-wish-filter="climbing" aria-pressed="false">Climbing</button>
+              <button type="button" class="wish-chip" data-wish-filter="footwear" aria-pressed="false">Footwear</button>
+              <button type="button" class="wish-chip" data-wish-filter="carry" aria-pressed="false">Carry</button>
+            </div>
+
+            <div class="wishlist-grid" id="wishlist-grid">
+              <article class="wish-card is-grail" data-wish-cat="grails">
+                <a class="wish-media" href="https://www.omegawatches.com/en-us/world-of-omega/james-bond" target="_blank" rel="noopener noreferrer" aria-label="View Omega Seamaster Aqua Terra 007 Edition">
+                  <img alt="Omega Seamaster Aqua Terra 007 Spectre Edition wristwatch on travertine marble" src="/assets/living/wishlist/omega-aqua-terra-007.webp" width="960" height="540" loading="lazy">
+                  <span class="project-badge wish-badge-grail">Grail · 1 of 15,007</span>
+                </a>
+                <div class="wish-body">
+                  <p class="wish-brand">Omega · Ref. 231.10.42.21.03.004</p>
+                  <h3>
+                    <a href="https://www.omegawatches.com/en-us/world-of-omega/james-bond" target="_blank" rel="noopener noreferrer">
+                      Seamaster Aqua Terra 007 <span class="project-arrow" aria-hidden="true">↗</span>
+                    </a>
+                  </h3>
+                  <p>41.5mm stainless steel ‘Spectre’ Limited Edition with Bond family crest blue dial, yellow 007 seconds hand, and gun-barrel Co-Axial Calibre 8507 rotor.</p>
+                </div>
+              </article>
+
+              <article class="wish-card is-grail" data-wish-cat="grails">
+                <a class="wish-media" href="https://www.yugioh-card.com/en/products/ms_bewd_platinum/" target="_blank" rel="noopener noreferrer" aria-label="View Platinum Blue-Eyes White Dragon">
+                  <img alt="Yu-Gi-Oh Masterpiece Series Platinum Blue-Eyes White Dragon metal card in acrylic slab on marble" src="/assets/living/wishlist/platinum-blue-eyes.webp" width="960" height="540" loading="lazy">
+                  <span class="project-badge wish-badge-grail">Grail · 1 of 1,000</span>
+                </a>
+                <div class="wish-body">
+                  <p class="wish-brand">Yu-Gi-Oh! Masterpiece Series</p>
+                  <h3>
+                    <a href="https://www.yugioh-card.com/en/products/ms_bewd_platinum/" target="_blank" rel="noopener noreferrer">
+                      Platinum Blue-Eyes White Dragon <span class="project-arrow" aria-hidden="true">↗</span>
+                    </a>
+                  </h3>
+                  <p>All-metal collector’s edition struck in 99.9% pure silver, burnished to a platinum finish, serialized out of 1,000, and sealed in a solid acrylic display brick.</p>
+                </div>
+              </article>
+
+              <article class="wish-card" data-wish-cat="carry">
+                <a class="wish-media" href="https://www.benchmade.com/collections/tactical" target="_blank" rel="noopener noreferrer" aria-label="View Benchmade Tactical Knife">
+                  <img alt="Benchmade Bailout woodland green aluminum tactical folding tanto knife on travertine marble" src="/assets/living/wishlist/benchmade-bailout.webp" width="960" height="540" loading="lazy">
+                  <span class="project-badge">Tactical · Oregon</span>
+                </a>
+                <div class="wish-body">
+                  <p class="wish-brand">Benchmade · 537GY-1 Bailout®</p>
+                  <h3>
+                    <a href="https://www.benchmade.com/collections/tactical" target="_blank" rel="noopener noreferrer">
+                      Benchmade Tactical Knife <span class="project-arrow" aria-hidden="true">↗</span>
+                    </a>
+                  </h3>
+                  <p>Featherweight tactical folder pairing a Cerakote CPM-M4 tanto blade, milled Woodland Green aluminum scales, AXIS® lock, and carbide glass breaker.</p>
+                </div>
+              </article>
+
+              <article class="wish-card" data-wish-cat="climbing">
+                <a class="wish-media" href="https://kawa.club/products/aerum-800-down-jacket-black" target="_blank" rel="noopener noreferrer" aria-label="View Kawa Club Aerum 800 Climbing Puffer Jacket">
+                  <img alt="Kawa Club Aerum 800 charcoal down climbing puffer jacket on travertine bench" src="/assets/living/wishlist/kawa-aerum-puffer.webp" width="960" height="540" loading="lazy">
+                  <span class="project-badge">Climbing · 800 Fill</span>
+                </a>
+                <div class="wish-body">
+                  <p class="wish-brand">Kawa Club · Aerum 800</p>
+                  <h3>
+                    <a href="https://kawa.club/products/aerum-800-down-jacket-black" target="_blank" rel="noopener noreferrer">
+                      Kawa Climbing Puffer Jacket <span class="project-arrow" aria-hidden="true">↗</span>
+                    </a>
+                  </h3>
+                  <p>Packable 800-fill down puffer built for cold-weather bouldering sessions and winter crag approaches with lofty matte baffles and full overhead mobility.</p>
+                </div>
+              </article>
+
+              <article class="wish-card" data-wish-cat="climbing">
+                <a class="wish-media" href="https://fazabrushes.com/products/confession-beech-wood" target="_blank" rel="noopener noreferrer" aria-label="View Faza Confession Climbing Brush">
+                  <img alt="Handmade Faza Confession wooden boar-bristle climbing brush resting on limestone hold" src="/assets/living/wishlist/faza-confession-brush.webp" width="960" height="540" loading="lazy">
+                  <span class="project-badge">Handmade · Crag</span>
+                </a>
+                <div class="wish-body">
+                  <p class="wish-brand">Faza Brushes · Confession</p>
+                  <h3>
+                    <a href="https://fazabrushes.com/products/confession-beech-wood" target="_blank" rel="noopener noreferrer">
+                      Faza Climbing Brush <span class="project-arrow" aria-hidden="true">↗</span>
+                    </a>
+                  </h3>
+                  <p>Hand-shaped, sanded, and finished in Bulgaria from solid beechwood with dense angled boar bristles tuned for scrubbing granite crimps and slopers.</p>
+                </div>
+              </article>
+
+              <article class="wish-card" data-wish-cat="climbing">
+                <a class="wish-media" href="https://arcteryx.com/us/en/shop/mens/kragg-cotton-pant-9530" target="_blank" rel="noopener noreferrer" aria-label="View Arc'teryx Kragg Cotton Bouldering Pants">
+                  <img alt="Arc'teryx Kragg dark stone stretch cotton bouldering pants on travertine marble bench" src="/assets/living/wishlist/arcteryx-kragg-pants.webp" width="960" height="540" loading="lazy">
+                  <span class="project-badge">Bouldering · Canvas</span>
+                </a>
+                <div class="wish-body">
+                  <p class="wish-brand">Arc’teryx · Kragg Cotton</p>
+                  <h3>
+                    <a href="https://arcteryx.com/us/en/shop/mens/kragg-cotton-pant-9530" target="_blank" rel="noopener noreferrer">
+                      Arc’teryx Bouldering Pants <span class="project-arrow" aria-hidden="true">↗</span>
+                    </a>
+                  </h3>
+                  <p>Heavyweight four-way stretch cotton bouldering trousers with gusseted crotch, articulated knees, and harness-friendly profile built for rock and street.</p>
+                </div>
+              </article>
+
+              <article class="wish-card" data-wish-cat="footwear">
+                <a class="wish-media" href="https://arcteryx.com/us/en/shop/mens/kragg-shoe-0078" target="_blank" rel="noopener noreferrer" aria-label="View Arc'teryx Kragg Approach Shoes">
+                  <img alt="Arc'teryx Kragg Fogstone stretch-knit climbing approach shoes on marble plinth" src="/assets/living/wishlist/arcteryx-kragg-shoes.webp" width="960" height="540" loading="lazy">
+                  <span class="project-badge">Approach · Vibram</span>
+                </a>
+                <div class="wish-body">
+                  <p class="wish-brand">Arc’teryx · Kragg Shoe</p>
+                  <h3>
+                    <a href="https://arcteryx.com/us/en/shop/mens/kragg-shoe-0078" target="_blank" rel="noopener noreferrer">
+                      Arc’teryx Kragg Shoes <span class="project-arrow" aria-hidden="true">↗</span>
+                    </a>
+                  </h3>
+                  <p>Breathable stretch-knit approach and recovery shoe with a collapsible slip-on heel, protective TPU toe cap, and grippy Vibram® outsole for crag transitions.</p>
+                </div>
+              </article>
+
+              <article class="wish-card" data-wish-cat="footwear">
+                <a class="wish-media" href="https://vibae.com/en-us/collections/sandals-slides" target="_blank" rel="noopener noreferrer" aria-label="View VIBAe Leather Sandal Slides">
+                  <img alt="VIBAe handcrafted cognac vegetable-tanned leather sandal slides on sunlit marble terrace" src="/assets/living/wishlist/vibae-leather-slides.webp" width="960" height="540" loading="lazy">
+                  <span class="project-badge">Craft · Portugal</span>
+                </a>
+                <div class="wish-body">
+                  <p class="wish-brand">VIBAe · Saint Tropez / Porto</p>
+                  <h3>
+                    <a href="https://vibae.com/en-us/collections/sandals-slides" target="_blank" rel="noopener noreferrer">
+                      VIBAe Sandal Slides <span class="project-arrow" aria-hidden="true">↗</span>
+                    </a>
+                  </h3>
+                  <p>Minimalist Finnish-designed slides handmade in Portugal from chrome-free vegetable-tanned leather over a contoured Carbon Step™ ergonomic footbed.</p>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- VI. CONTACT -->
           <section id="contact" role="tabpanel" aria-labelledby="contact-heading">
             <div class="chapter-head">
               <h2 id="contact-heading">Contact</h2>
