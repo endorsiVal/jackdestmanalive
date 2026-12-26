@@ -509,10 +509,10 @@ pub fn layout_painting(mut s: EngineState, vw: f64, vh: f64, iw: f64, ih: f64, p
 
 priv fn update_canvas_sizes(mut s: EngineState, _w: f64, _h: f64) {
     if s.is_portrait != 0 {
-        s.gl_width = 756
-        s.gl_height = 1344
-        s.c2d_width = 756
-        s.c2d_height = 1344
+        s.gl_width = 819
+        s.gl_height = 1024
+        s.c2d_width = 819
+        s.c2d_height = 1024
     } else {
         s.gl_width = 2048
         s.gl_height = 768
@@ -680,24 +680,11 @@ pub fn spawn_ripple(mut s: EngineState, u: f64, v: f64, now_sec: f64) {
     }
 }
 
-/// Drops a luminous fluid light-wake node into the 8-slot ring buffer when moved enough.
+/// Updates the quiet gallery raking-light origin and presence timer on gentle glide/touch.
 pub fn push_wake(mut s: EngineState, u: f64, v: f64, now_sec: f64) -> bool {
     if s.reduced_motion != 0 { return false }
-    let dist = std.f64.hypot(u - s.last_wake_u, v - s.last_wake_v)
-    let dt = now_sec - s.last_wake_sec
-    if dist < 0.024 && dt < 0.085 {
-        return false
-    }
-    let idx = (s.wake_head % WAKE_SLOTS).to_u64()
-    s.w_x[idx] = u
-    s.w_y[idx] = v
-    s.w_start[idx] = now_sec
-    s.wake_head = (s.wake_head + 1) % WAKE_SLOTS
-    if s.wake_count < WAKE_SLOTS {
-        s.wake_count += 1
-    }
-    s.last_wake_u = u
-    s.last_wake_v = v
+    s.last_wake_u = clamp_f64(u, 0.0, 1.0)
+    s.last_wake_v = clamp_f64(v, 0.0, 1.0)
     s.last_wake_sec = now_sec
     s.last_input_sec = now_sec
     true
@@ -1235,7 +1222,7 @@ pub fn tick_frame(mut s: EngineState, dt_raw: f64, now_sec: f64, mut out: FrameO
         wish_lens_moving = mv
     }
 
-    // Pack 4 click caustic ripples + detect active optical energy
+    // Pack 4 serene "Sunlit Varnish Breath" tap waves + detect active optical energy
     let optics_active = false
     for i in 0u64..4 {
         let base = i * 3
@@ -1244,7 +1231,7 @@ pub fn tick_frame(mut s: EngineState, dt_raw: f64, now_sec: f64, mut out: FrameO
             out.gl_ripples[base] = s.r_x[i].to_f32()
             out.gl_ripples[base + 1] = s.r_y[i].to_f32()
             out.gl_ripples[base + 2] = age.to_f32()
-            if age < 2.85 { optics_active = true }
+            if age < 2.30 { optics_active = true }
         } else {
             out.gl_ripples[base] = 0.0
             out.gl_ripples[base + 1] = 0.0
@@ -1252,20 +1239,19 @@ pub fn tick_frame(mut s: EngineState, dt_raw: f64, now_sec: f64, mut out: FrameO
         }
     }
 
-    // Pack 8 fluid light-wake ribbon nodes
-    for i in 0u64..8 {
-        let base = i * 3
-        if i < s.wake_count.to_u64() {
-            let age = std.f64.max(0.0, now_sec - s.w_start[i])
-            out.gl_wakes[base] = s.w_x[i].to_f32()
-            out.gl_wakes[base + 1] = s.w_y[i].to_f32()
-            out.gl_wakes[base + 2] = age.to_f32()
-            if age < 1.2 { optics_active = true }
-        } else {
-            out.gl_wakes[base] = 0.0
-            out.gl_wakes[base + 1] = 0.0
-            out.gl_wakes[base + 2] = 99.0
-        }
+    // Pack quiet gallery raking-light presence (uWakes[0] = {energy, origin_u, origin_v})
+    // Smoothly blooms during touch/cursor glide and exhales to 0.0 within ~1.25s of rest.
+    for i in 0u64..24 {
+        out.gl_wakes[i] = 0.0
+    }
+    let rake_age = if s.last_wake_sec > 0.0 { std.f64.max(0.0, now_sec - s.last_wake_sec) } else { 99.0 }
+    if !reduced && s.parity_mode == 0 && s.active_chapter < 0 && rake_age < 1.35 {
+        let t_decay = 1.0 - rake_age / 1.35
+        let energy = t_decay * t_decay * (3.0 - 2.0 * t_decay)
+        out.gl_wakes[0] = energy.to_f32()
+        out.gl_wakes[1] = s.last_wake_u.to_f32()
+        out.gl_wakes[2] = s.last_wake_v.to_f32()
+        optics_active = true
     }
 
     // Multimodal Blood Fresco smooth envelopes (0 heap allocs!)

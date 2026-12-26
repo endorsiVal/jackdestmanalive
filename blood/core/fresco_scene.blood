@@ -51,7 +51,7 @@ pub struct FrescoHarmony {
     pub pad: f32
 }
 
-/// Exact normalized `(u, v)` landmark geometry for Desktop (`2048x768`) and Mobile (`756x1344`).
+/// Exact normalized `(u, v)` landmark geometry for Desktop (`2048x768`) and Mobile (`819x1024`).
 pub struct FrescoLandmarks {
     pub lens_left: FrescoEllipse
     pub lens_right: FrescoEllipse
@@ -64,12 +64,12 @@ pub struct FrescoLandmarks {
 pub fn fresco_landmarks(is_portrait: bool) -> FrescoLandmarks {
     if is_portrait {
         FrescoLandmarks {
-            lens_left: FrescoEllipse { cx: 0.596, cy: 0.326, rx: 0.019, ry: 0.0115 },
-            lens_right: FrescoEllipse { cx: 0.638, cy: 0.329, rx: 0.018, ry: 0.011 },
-            face_oval: FrescoEllipse { cx: 0.594, cy: 0.324, rx: 0.062, ry: 0.044 },
-            hair_crown: FrescoEllipse { cx: 0.593, cy: 0.278, rx: 0.074, ry: 0.036 },
+            lens_left: FrescoEllipse { cx: 0.594, cy: 0.358, rx: 0.022, ry: 0.015 },
+            lens_right: FrescoEllipse { cx: 0.635, cy: 0.363, rx: 0.021, ry: 0.014 },
+            face_oval: FrescoEllipse { cx: 0.590, cy: 0.352, rx: 0.068, ry: 0.066 },
+            hair_crown: FrescoEllipse { cx: 0.592, cy: 0.296, rx: 0.078, ry: 0.044 },
             sun_u: 0.14,
-            sun_v: 0.14,
+            sun_v: 0.16,
         }
     } else {
         FrescoLandmarks {
@@ -283,59 +283,66 @@ pub fn synthesize_parametric_underpaint(
                 g = lerp(g, 24.0, hair_m * 0.92)
                 b = lerp(b, 22.0, hair_m * 0.92)
             } else {
-                // Mobile portrait soft Venetian oil underpainting washes
-                let col_m = smoothstep(0.40, 0.46, u) * (1.0 - smoothstep(0.62, 0.68, v))
-                let flute = 0.86 + 0.14 * std.f64.sin(u * 90.0)
-                r = lerp(r, 230.0 * flute, col_m * 0.86)
-                g = lerp(g, 192.0 * flute, col_m * 0.86)
-                b = lerp(b, 128.0 * flute, col_m * 0.86)
+                // Mobile portrait soft Venetian oil underpainting matching photo-1.jpg (819x1024)
+                let col_m = smoothstep(0.45, 0.51, u) * (1.0 - smoothstep(0.84, 0.90, u)) * (1.0 - smoothstep(0.68, 0.74, v))
+                let flute = 0.86 + 0.14 * std.f64.sin(u * 96.0)
+                r = lerp(r, 232.0 * flute, col_m * 0.86)
+                g = lerp(g, 194.0 * flute, col_m * 0.86)
+                b = lerp(b, 130.0 * flute, col_m * 0.86)
 
-                let floor_m = smoothstep(0.60, 0.66, v)
-                r = lerp(r, 208.0, floor_m * 0.85)
-                g = lerp(g, 174.0, floor_m * 0.85)
-                b = lerp(b, 126.0, floor_m * 0.85)
+                // Capitol rotunda soft silhouette (left-center mid-ground)
+                let dome_w = 0.020 + std.f64.max(0.0, v - 0.42) * 0.34
+                let dome_m = smoothstep(0.41, 0.46, v) * (1.0 - smoothstep(0.66, 0.71, v))
+                    * (1.0 - smoothstep(dome_w * 0.6, dome_w * 1.25, std.f64.abs(u - 0.308)))
+                let wing_m = smoothstep(0.57, 0.62, v) * (1.0 - smoothstep(0.67, 0.72, v))
+                    * smoothstep(0.08, 0.14, u) * (1.0 - smoothstep(0.42, 0.48, u))
+                let cap_m = clamp01(dome_m + wing_m)
+                r = lerp(r, 224.0, cap_m * 0.78)
+                g = lerp(g, 198.0, cap_m * 0.78)
+                b = lerp(b, 158.0, cap_m * 0.78)
 
-                let dome_w = 0.024 + std.f64.max(0.0, v - 0.18) * 0.72
-                let dome_m = smoothstep(0.17, 0.22, v) * (1.0 - smoothstep(0.41, 0.46, v))
-                    * (1.0 - smoothstep(dome_w * 0.6, dome_w * 1.2, std.f64.abs(u - 0.225)))
-                r = lerp(r, 222.0, dome_m * 0.78)
-                g = lerp(g, 196.0, dome_m * 0.78)
-                b = lerp(b, 156.0, dome_m * 0.78)
+                // Warm marble balustrade wash (lower-left)
+                let bal_m = smoothstep(0.67, 0.73, v) * (1.0 - smoothstep(0.42, 0.50, u))
+                r = lerp(r, 212.0, bal_m * 0.82)
+                g = lerp(g, 182.0, bal_m * 0.82)
+                b = lerp(b, 138.0, bal_m * 0.82)
 
-                let bust_d = ((u - 0.13) / 0.23) * ((u - 0.13) / 0.23) + ((v - 0.52) / 0.12) * ((v - 0.52) / 0.12)
-                let bust_m = 1.0 - smoothstep(0.50, 1.12, bust_d)
-                r = lerp(r, 228.0, bust_m * 0.84)
-                g = lerp(g, 206.0, bust_m * 0.84)
-                b = lerp(b, 166.0, bust_m * 0.84)
+                // Classical marble statue on right edge
+                let stat_d = ((u - 0.93) / 0.11) * ((u - 0.93) / 0.11) + ((v - 0.43) / 0.21) * ((v - 0.43) / 0.21)
+                let stat_m = 1.0 - smoothstep(0.45, 1.15, stat_d)
+                r = lerp(r, 232.0, stat_m * 0.84)
+                g = lerp(g, 210.0, stat_m * 0.84)
+                b = lerp(b, 168.0, stat_m * 0.84)
 
-                let cur_top = smoothstep(0.58 + v * 0.20, 0.68 + v * 0.20, u) * (1.0 - smoothstep(0.58, 0.65, v))
-                let cur_bot = (1.0 - smoothstep(0.28, 0.36, u)) * smoothstep(0.61, 0.67, v)
-                let cur_m = clamp01(cur_top + cur_bot)
-                let fold = 0.74 + 0.26 * std.f64.sin(u * 26.0 + v * 18.0)
-                r = lerp(r, 176.0 * fold, cur_m * 0.90)
-                g = lerp(g, 46.0 * fold, cur_m * 0.90)
-                b = lerp(b, 24.0 * fold, cur_m * 0.90)
+                // Sweeping vermilion & gold-leaf drapery diagonal (lower-left up to right-mid)
+                let drape_edge = 0.99 - (u - 0.12) * 0.56
+                let drape_m = smoothstep(0.10, 0.18, u) * smoothstep(drape_edge - 0.05, drape_edge + 0.05, v)
+                let fold = 0.74 + 0.26 * std.f64.sin(u * 28.0 + v * 20.0)
+                r = lerp(r, 176.0 * fold, drape_m * 0.90)
+                g = lerp(g, 46.0 * fold, drape_m * 0.90)
+                b = lerp(b, 24.0 * fold, drape_m * 0.90)
 
-                let body_d = ((u - 0.57) / 0.18) * ((u - 0.57) / 0.18) + ((v - 0.455) / 0.12) * ((v - 0.455) / 0.12)
+                // Soft portrait tonal mass (jacket + pants + face + hair)
+                let body_d = ((u - 0.57) / 0.18) * ((u - 0.57) / 0.18) + ((v - 0.53) / 0.16) * ((v - 0.53) / 0.16)
                 let body_m = 1.0 - smoothstep(0.50, 1.12, body_d)
-                let upper_dark = smoothstep(0.47, 0.36, v)
+                let upper_dark = smoothstep(0.53, 0.40, v)
                 r = lerp(r, lerp(142.0, 42.0, upper_dark), body_m * 0.88)
                 g = lerp(g, lerp(136.0, 40.0, upper_dark), body_m * 0.88)
                 b = lerp(b, lerp(126.0, 38.0, upper_dark), body_m * 0.88)
 
-                let pants_d = ((u - 0.545) / 0.14) * ((u - 0.545) / 0.14) + ((v - 0.73) / 0.19) * ((v - 0.73) / 0.19)
+                let pants_d = ((u - 0.54) / 0.15) * ((u - 0.54) / 0.15) + ((v - 0.84) / 0.20) * ((v - 0.84) / 0.20)
                 let pants_m = 1.0 - smoothstep(0.55, 1.10, pants_d)
                 r = lerp(r, 36.0, pants_m * 0.90)
                 g = lerp(g, 48.0, pants_m * 0.90)
                 b = lerp(b, 70.0, pants_m * 0.90)
 
-                let face_d = ((u - 0.592) / 0.068) * ((u - 0.592) / 0.068) + ((v - 0.324) / 0.044) * ((v - 0.324) / 0.044)
+                let face_d = ((u - 0.590) / 0.068) * ((u - 0.590) / 0.068) + ((v - 0.352) / 0.064) * ((v - 0.352) / 0.064)
                 let face_m = 1.0 - smoothstep(0.50, 1.12, face_d)
                 r = lerp(r, 186.0, face_m * 0.90)
                 g = lerp(g, 132.0, face_m * 0.90)
                 b = lerp(b, 94.0, face_m * 0.90)
 
-                let hair_d = ((u - 0.590) / 0.078) * ((u - 0.590) / 0.078) + ((v - 0.278) / 0.036) * ((v - 0.278) / 0.036)
+                let hair_d = ((u - 0.592) / 0.078) * ((u - 0.592) / 0.078) + ((v - 0.296) / 0.044) * ((v - 0.296) / 0.044)
                 let hair_m = 1.0 - smoothstep(0.50, 1.10, hair_d)
                 r = lerp(r, 28.0, hair_m * 0.92)
                 g = lerp(g, 24.0, hair_m * 0.92)

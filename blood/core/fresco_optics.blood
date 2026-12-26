@@ -82,72 +82,72 @@ priv fn classify_pixel(
 ) -> (u32, u8, u8, u8) {
     let lum = (r * 77 + g * 150 + b * 29) >> 8
 
-    // 1. Clear acetate eyeglasses (highest priority — personified live glass specular glint!)
+    // 1. Clear acetate eyeglasses (100% identity-protected — never overlaid with fake glare!)
     let dl = ellipse_dist_sq(u, v, lm.lens_left)
     let dr = ellipse_dist_sq(u, v, lm.lens_right)
     if dl <= 1.0 || dr <= 1.0 {
-        // Higher optical specular along bright clear acetate rim + smooth interior lens glass
-        let rim: u8 = if dl > 0.58 || dr > 0.58 { 255u8 } else { 225u8 }
-        return (MAT_GLASSES, 255u8, rim, 0u8)
+        return (MAT_GLASSES, 255u8, 0u8, 0u8)
     }
 
-    // 2. Protected face & skin oval (1:1 identity preservation — never warped!)
+    // 2. Protected face & skin oval (100% 1:1 identity preservation — zero warp, zero lighting shift!)
     let dface = ellipse_dist_sq(u, v, lm.face_oval)
-    if dface <= 1.0 && z >= 185 {
-        // Distinguish dark curls at forehead from warm skin
+    if dface <= 1.0 && z >= 180 {
         if lum < 55 && v < lm.face_oval.cy - lm.face_oval.ry * 0.25 {
-            return (MAT_SUBJECT_BODY, 230u8, 85u8, 0u8)
+            return (MAT_SUBJECT_BODY, 255u8, 0u8, 0u8)
         }
-        return (MAT_SUBJECT_FACE, 255u8, 42u8, 0u8)
+        return (MAT_SUBJECT_FACE, 255u8, 0u8, 0u8)
     }
 
-    // 3. Hero Subject Body (hair, patterned impasto jacket, indigo trousers, sneakers)
-    let in_subject_x = if is_portrait { u >= 0.30 && u <= 0.77 } else { u >= 0.54 && u <= 0.80 }
-    if z >= 210 && in_subject_x {
-        // Thick tactile impasto jacket catches crisp directional gallery light
-        let spec: u8 = if lum > 115 { 165u8 } else if lum > 60 { 125u8 } else { 90u8 }
-        return (MAT_SUBJECT_BODY, 215u8, spec, 0u8)
+    // 3. Hero Subject Body (hair, raised arm, patterned impasto jacket, indigo cargo pants)
+    // Full 255 protection ensures Aarya's character lighting, silhouette, and brushwork remain
+    // 100% untouched pixel-for-pixel at all times.
+    let in_subject_x = if is_portrait { u >= 0.31 && u <= 0.77 && v >= 0.24 } else { u >= 0.54 && u <= 0.80 }
+    if z >= 198 && in_subject_x {
+        return (MAT_SUBJECT_BODY, 255u8, 0u8, 0u8)
     }
 
     // Chromaticity material detectors (tuned to exact crimson-vermilion vs golden alabaster)
-    let is_vermilion = r > g + 56 && r > b + 68 && g < 116 && r > 72
+    let is_vermilion = r > g + 52 && r > b + 64 && g < 116 && r > 70
     let is_gold_leaf = r > 158 && g > 108 && b < 82 && (r - b) > 84 && (r - g) < 58 && lum > 118
     let is_laurel = g > b + 14 && r < 148 && g < 158 && (r - g) < 24 && (g - r) < 35 && lum < 138
     let is_sky_blue = b > r + 10 && b > 92
 
     // 4. Vermilion Silk Drapery & 24k Gold-Leaf Embroidery
     let in_drape_zone = if is_portrait {
-        (u > 0.56 && v < 0.64) || (u < 0.36 && v > 0.61)
+        (u > 0.10 && v > (0.99 - (u - 0.12) * 0.56))
     } else {
         (u > 0.75 && v > (0.96 - (u - 0.74) * 2.55)) || (u > 0.37 && u < 0.63 && v > 0.84)
     }
     if in_drape_zone && (is_vermilion || (is_gold_leaf && z >= 150)) {
         if is_gold_leaf {
-            return (MAT_GOLD_LEAF, 0u8, 245u8, 95u8)
+            return (MAT_GOLD_LEAF, 0u8, 240u8, 50u8)
         }
         let silk_spec = clamp_u8_i32(78 + (r - 90) / 2)
-        return (MAT_VERMILION, 0u8, silk_spec, 155u8)
+        return (MAT_VERMILION, 0u8, silk_spec, 90u8)
     }
 
-    // 5. Laurel Foliage Branches & Wreath (gentle organic breeze!)
+    // 5. Laurel Foliage Branches (subtle breeze only on distant leaves)
     let in_laurel_zone = if is_portrait {
-        (u > 0.42 && v < 0.52) || (u > 0.06 && u < 0.33 && v > 0.56 && v < 0.66)
+        (u < 0.14 && v < 0.25)
+            || (u > 0.31 && u < 0.50 && v < 0.18)
+            || (u < 0.15 && v > 0.38 && v < 0.58)
+            || (u > 0.75 && v > 0.56)
     } else {
         (u < 0.12 && v > 0.28 && v < 0.66)
             || (u > 0.45 && u < 0.60 && v < 0.28)
             || (u > 0.77 && v > 0.58)
             || (u > 0.90 && v > 0.07 && v < 0.44)
     }
-    if in_laurel_zone && (is_laurel || (is_gold_leaf && !is_portrait && v > 0.60)) {
+    if in_laurel_zone && (is_laurel || (is_gold_leaf && v > 0.58)) {
         if is_gold_leaf {
-            return (MAT_GOLD_LEAF, 0u8, 230u8, 200u8)
+            return (MAT_GOLD_LEAF, 0u8, 225u8, 120u8)
         }
-        return (MAT_LAUREL, 0u8, 115u8, 225u8)
+        return (MAT_LAUREL, 0u8, 110u8, 160u8)
     }
 
-    // 6. Classical Marble Statue / Bust
+    // 6. Classical Marble Statue
     let in_statue_zone = if is_portrait {
-        u < 0.37 && v > 0.38 && v < 0.64 && z >= 130
+        u > 0.82 && v > 0.21 && v < 0.65 && z >= 110 && !is_sky_blue
     } else {
         u > 0.84 && v > 0.02 && v < 0.64 && z >= 110 && !is_sky_blue
     }
@@ -156,9 +156,12 @@ priv fn classify_pixel(
         return (MAT_STATUE, 0u8, mspec, 0u8)
     }
 
-    // 7. Corinthian Marble Columns, Balustrade & Floor
+    // 7. Corinthian Marble Columns, Balustrade & Urn
     let in_marble_zone = if is_portrait {
-        (u >= 0.42 && v <= 0.66 && !is_sky_blue) || v >= 0.62
+        (u >= 0.46 && u <= 0.88 && v <= 0.72 && !is_sky_blue)
+            || (u >= 0.94 && !is_sky_blue)
+            || (v >= 0.68 && u < 0.46)
+            || (u < 0.14 && v >= 0.48)
     } else {
         (u >= 0.50 && u <= 0.855 && !is_sky_blue) || (v >= 0.82 && u < 0.52) || (u < 0.085 && v >= 0.50)
     }
@@ -167,9 +170,12 @@ priv fn classify_pixel(
         return (MAT_MARBLE, 0u8, cspec, 0u8)
     }
 
-    // 8. Capitol Rotunda & Distant Architecture (exact dome spire + wings envelope)
+    // 8. Capitol Rotunda & Distant Architecture
     let in_capitol_zone = if is_portrait {
-        u < 0.44 && v >= 0.175 && v <= 0.62 && !is_sky_blue && z >= 18
+        let dome_dx = std.f64.abs(u - 0.308)
+        let in_dome = v >= 0.41 && v <= 0.66 && dome_dx < (0.020 + (v - 0.41) * 0.36)
+        let in_wings = v >= 0.56 && v <= 0.69 && u >= 0.07 && u <= 0.46
+        (in_dome || in_wings) && !is_sky_blue
     } else {
         let dome_dx = std.f64.abs(u - 0.402)
         let in_dome = v >= 0.36 && v <= 0.68 && dome_dx < (0.016 + (v - 0.36) * 0.18)
@@ -181,8 +187,8 @@ priv fn classify_pixel(
     }
 
     // 9. Mediterranean Azure Sky & Impasto Clouds
-    let cloud_breeze: u8 = if v < 0.65 && !is_sky_blue && lum > 155 { 105u8 } else { 40u8 }
-    (MAT_SKY, 0u8, 28u8, cloud_breeze)
+    let cloud_breeze: u8 = if v < 0.65 && !is_sky_blue && lum > 155 { 80u8 } else { 25u8 }
+    (MAT_SKY, 0u8, 32u8, cloud_breeze)
 }
 
 /// Synthesizes half-resolution (`w/2 x h/2`) Multimodal G-Buffer textures (`out_relief_depth`

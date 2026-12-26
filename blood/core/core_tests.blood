@@ -144,7 +144,7 @@ test "dual spring lenses (dock and wishlist) converge cleanly within stretch bou
     assert std.f64.abs(out.wish_lens_x - 190.0) < 0.5
 }
 
-test "caustic ripples and 8-node fluid light-wake ring buffer maintain invariants" {
+test "tap breath ripples and quiet gallery raking presence decay cleanly to idle" {
     let s = init_state()
     for i in 0u32..6 {
         spawn_ripple(mut s, 0.1 + i.to_f64() * 0.1, 0.5, 1.0 + i.to_f64())
@@ -155,14 +155,15 @@ test "caustic ripples and 8-node fluid light-wake ring buffer maintain invariant
     for i in 0u32..12 {
         let _ = push_wake(mut s, 0.05 * i.to_f64(), 0.4, 2.0 + i.to_f64() * 0.1)
     }
-    assert s.wake_count == 8
     let out = empty_frame()
     tick_frame(mut s, 0.016, 3.2, mut out)
+    assert out.gl_wakes[0] > 0.5
     assert out.needs_fast_frame == 1
-    // Once all ripples/wakes expire and inputs settle, adaptive pacing yields calm idle
+    // Once all ripples/raking expire and inputs settle, adaptive pacing yields calm idle
     for i in 0u32..240 {
         tick_frame(mut s, 0.025, 12.0 + i.to_f64() * 0.025, mut out)
     }
+    assert out.gl_wakes[0] == 0.0
     assert out.needs_fast_frame == 0
 }
 
@@ -225,8 +226,8 @@ test "panoramic cover layout and camera bounds hold across viewports" (seed: u64
     assert s.rh >= vh
     assert s.pan_range_x >= 0.0
     assert s.pan_range_y >= 0.0
-    assert s.gl_width == 2048 || s.gl_width == 756
-    assert s.gl_height == 768 || s.gl_height == 1344
+    assert s.gl_width == 2048 || s.gl_width == 819
+    assert s.gl_height == 768 || s.gl_height == 1024
 
     let out = empty_frame()
     tick_frame(mut s, 0.016, 1.0, mut out)

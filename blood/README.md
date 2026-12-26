@@ -48,5 +48,5 @@ BLOOD_CPU=-mno-simd128 blood build atelier.runtime.root \
 blood run atelier.generator.main -- --out ..
 
 # 4. (Optional) Recompile & deterministically verify lossless .bfsc fresco containers
-blood run atelier.generator.main -- --compile-fresco <raw.rgb> <raw.depth> <w> <h> <dw> <dh> <variant> <out.bfsc>
+blood run atelier.generator.main -- --compile-fresco <raw.rgb> <w> <h> <is_portrait> <raw.depth> <dw> <dh> <out.bfsc>
 ```

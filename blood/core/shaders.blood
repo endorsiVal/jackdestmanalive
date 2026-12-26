@@ -1,17 +1,23 @@
-/// WebGL2 GLSL ES 3.00 Unified Living Blood Fresco & Multimodal Optical Engine.
+/// WebGL2 GLSL ES 3.00 Unified Living Blood Fresco & Museum Optical Engine.
 ///
 /// Renders the entire classical oil painting directly from Blood WASM linear memory
 /// (ZERO browser <img> / .webp / .png wallpaper assets!):
-///   - uAlbedo      : 1:1 bit-exact Blood LOCO-I decoded oil painting (2048x768 / 756x1344)
+///   - uAlbedo      : 1:1 bit-exact Blood LOCO-I decoded oil painting (2048x768 / 819x1024)
 ///   - uReliefDepth : Blood-computed Sobel impasto brushstroke normals (rg), depth (b), ridge (a)
-///   - uSemantics   : Blood-computed semantic materials (r), face protection (g), spec (b), breeze (a)
+///   - uSemantics   : Blood-computed semantic materials (r), 100% subject protection (g), spec (b), breeze (a)
 ///   - uUnderpaint  : Blood pure-analytic Frame-0 Venetian oil imprimatura underpainting
 ///
-/// At rest (uInteractMix <= 0.001 && uLensMode < 0.5), evaluates exact 1:1 texture(uAlbedo, vUv)
-/// with 0.00 drift for deterministic bit-exact parity. During interaction, awakens 2.5D depth
-/// parallax, live eyeglass reflections, impasto brushstroke relighting, 24k gold-leaf glints,
-/// laurel breeze, chapter-coupled semantic spotlighting, fluid wakes, caustics, and the
-/// discoverable Multimodal Blood Optical Lens ('M' key).
+/// Core invariants:
+///   1. Subject Identity & Lighting Perfection: Aarya's face, eyes, clear eyeglasses, hair,
+///      body, jacket, and pants carry 100% protection (`subjectProtect == 1.0`) — zero synthetic
+///      glare, zero rim halos, zero pixel displacement, zero contrast washout.
+///   2. Quiet, Entrancing Touch & Pointer Optics:
+///      - At rest (Golden hour, no active touch/wave), renders 100% pure 1:1 original oil canvas.
+///      - On tap/click, sends ONE serene, slow-expanding "Sunlit Varnish Breath" — a delicate
+///        optical meniscus that gently refracts the classical background and awakens the actual
+///        Sobel oil-paint brushstrokes with warm museum afternoon light before settling cleanly.
+///      - While gliding, casts subtle directional raking varnish luster purely across the raised
+///        oil brushwork of the sky, columns, statue, and gold-leaf silk — zero blobs, zero trails.
 namespace atelier.core
 
 pub const VERTEX_SHADER: str = r#"#version 300 es
@@ -51,59 +57,6 @@ uniform float uLensMode;
 uniform float uLensRadius;
 uniform vec4 uEyeLenses;
 
-float hash(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
-
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  float a = hash(i);
-  float b = hash(i + vec2(1.0, 0.0));
-  float c = hash(i + vec2(0.0, 1.0));
-  float d = hash(i + vec2(1.0, 1.0));
-  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
-
-float fbm(vec2 p) {
-  float v = 0.0;
-  float a = 0.5;
-  for (int i = 0; i < 3; i++) {
-    v += a * noise(p);
-    p = p * 2.02 + vec2(11.3, 7.1);
-    a *= 0.5;
-  }
-  return v;
-}
-
-float motesLayer(vec2 uv, float scale, float speed, float time, vec2 ptr, vec2 ptrVel, float aspect) {
-  vec2 asp = vec2(aspect, 1.0);
-  vec2 p = uv * asp * scale;
-  p.x -= time * speed * 0.44;
-  p.y += sin(time * 0.36 + p.x * 0.52) * 0.26;
-
-  vec2 delta = (uv - ptr) * asp;
-  float ptrDist = length(delta);
-  float influence = exp(-ptrDist * 6.5);
-  p += normalize(delta + 0.0001) * influence * 0.22;
-  p -= ptrVel * influence * 0.16;
-
-  vec2 id = floor(p);
-  vec2 gv = fract(p) - 0.5;
-  float rnd = hash(id);
-  vec2 offset = vec2(
-    sin(time * (0.42 + rnd * 0.52) + rnd * 6.283) * 0.28,
-    cos(time * (0.36 + rnd * 0.42) + rnd * 12.56) * 0.28
-  );
-  float d = length(gv - offset);
-  float size = mix(0.024, 0.082, hash(id + 3.17));
-  float twinkle = 0.52 + 0.48 * sin(time * (1.25 + rnd * 2.1) + rnd * 19.0);
-  return smoothstep(size, size * 0.10, d) * twinkle * step(0.62, rnd);
-}
-
 vec3 semanticPalette(float matId) {
   if (matId < 0.5) return vec3(0.27, 0.58, 0.88);      // 0: Sky & Clouds
   if (matId < 1.5) return vec3(0.87, 0.78, 0.50);      // 1: Capitol Rotunda
@@ -119,18 +72,18 @@ vec3 semanticPalette(float matId) {
 
 float regionMatch(float focusRegion, float matId, float depth) {
   if (focusRegion < 0.5) return 0.0;
-  if (focusRegion < 1.5) return (matId > 6.5) ? 1.0 : 0.0;                      // About -> Subject & Glasses
+  if (focusRegion < 1.5) return (matId > 6.5) ? 1.0 : 0.0;                      // About -> Subject framing
   if (focusRegion < 2.5) return (abs(matId - 2.0) < 0.5) ? 1.0 : 0.0;           // Work -> Corinthian Columns
   if (focusRegion < 3.5) return (matId < 1.5) ? 1.0 : 0.0;                      // Projects -> Capitol & Sky
   if (focusRegion < 4.5) return (abs(matId - 3.0) < 0.5 || abs(matId - 4.0) < 0.5) ? 1.0 : 0.0; // Blog -> Statue & Laurel
   if (focusRegion < 5.5) return (abs(matId - 5.0) < 0.5 || abs(matId - 6.0) < 0.5) ? 1.0 : 0.0; // Wishlist -> Vermilion & Gold
-  return smoothstep(0.35, 0.92, depth) * 0.55;                                   // Contact -> Terrace convergence
+  return smoothstep(0.35, 0.92, depth) * 0.45;                                   // Contact -> Terrace convergence
 }
 
 void main() {
   vec2 uv = vUv;
 
-  // Deterministic 1:1 Bit-Exact Fast Path (zero drift when resting or in parity verification!)
+  // Deterministic 1:1 Bit-Exact Fast Path (zero drift in parity mode or reduced motion)
   if (uInteractMix <= 0.001 && uLensMode < 0.5) {
     vec3 exactRgb = texture(uAlbedo, uv).rgb;
     if (uFrescoMix >= 0.999) {
@@ -145,37 +98,75 @@ void main() {
   float aspect = uResolution.x / max(1.0, uResolution.y);
   vec2 asp = vec2(aspect, 1.0);
 
-  // Sample Blood-computed Multimodal G-Buffer
+  // Sample Blood-computed Multimodal G-Buffer + 5-tap safety collar around Aarya's character
   vec4 rd0 = texture(uReliefDepth, uv);
   vec4 sem0 = texture(uSemantics, uv);
   float depth0 = rd0.b;
-  float protect0 = sem0.g;
-  float breeze0 = sem0.a;
+  vec2 collar = 2.2 / max(uResolution, vec2(1.0));
+  float pN = texture(uSemantics, clamp(uv + vec2(0.0, -collar.y), vec2(0.0), vec2(1.0))).g;
+  float pS = texture(uSemantics, clamp(uv + vec2(0.0,  collar.y), vec2(0.0), vec2(1.0))).g;
+  float pW = texture(uSemantics, clamp(uv + vec2(-collar.x, 0.0), vec2(0.0), vec2(1.0))).g;
+  float pE = texture(uSemantics, clamp(uv + vec2( collar.x, 0.0), vec2(0.0), vec2(1.0))).g;
+  float subjectProtect = max(sem0.g, max(max(pN, pS), max(pW, pE)));
+  float bgMask = 1.0 - subjectProtect;
 
-  // 1. Depth-Aware 2.5D Multi-Plane Parallax (edge-disocclusion & face-identity guarded!)
-  vec2 sampleUv = uv;
-  float parAmp = uInteractMix * (1.0 - protect0 * 0.78);
-  vec2 parShift = uParallax * (depth0 - 0.55) * parAmp;
+  // 1. Serene Tap/Click Wave — "Sunlit Varnish Breath" (single slow glass meniscus + impasto pulse)
+  vec2 waveRefract = vec2(0.0);
+  float waveImpasto = 0.0;
+  float waveMeniscus = 0.0;
+  float touchKiss = 0.0;
+  vec2 waveDirAccum = vec2(0.0);
+  float waveWeightAccum = 0.0;
 
-  // 2. Whisper-soft Mediterranean Breeze on Laurel Foliage & Vermilion Drapery Edges ONLY
-  float breezeMask = breeze0 * (1.0 - protect0) * uInteractMix;
-  vec2 breezeShift = vec2(0.0);
-  if (breezeMask > 0.05) {
-    float wave = sin(uTime * 1.45 + uv.x * 16.0 + uv.y * 9.0) * 0.65
-      + cos(uTime * 0.92 - uv.y * 13.0) * 0.35;
-    breezeShift = vec2(wave, wave * 0.45) * 0.00072 * breezeMask;
+  for (int i = 0; i < 4; i++) {
+    float age = uRipples[i].z;
+    if (age > 0.0 && age < 2.25) {
+      float p = clamp(age / 2.25, 0.0, 1.0);
+      // Graceful liquid deceleration (cubic-out surface tension settling)
+      float waveR = 0.012 + 0.46 * (1.0 - pow(1.0 - p, 2.75));
+      vec2 delta = (uv - uRipples[i].xy) * asp;
+      float d = length(delta);
+      // Soft initial touch-point dew bloom that dissolves smoothly into the expanding crest (<0.48s)
+      if (age < 0.55 && d < 0.14) {
+        float kissEnv = exp(-(d * d) / (0.0006 + age * 0.0032));
+        float kissFade = smoothstep(0.0, 0.04, age) * exp(-age * 5.8);
+        touchKiss += kissEnv * kissFade * bgMask;
+      }
+      float sigma = mix(0.015, 0.048, p);
+      float diff = d - waveR;
+      if (abs(diff) < sigma * 3.2) {
+        float u = diff / sigma;
+        float env = exp(-(u * u));
+        // Soft bloom-in and tranquil exhale-out (zero abrupt pop)
+        float fade = pow(sin(p * 3.14159265), 1.05) * (1.0 - p * 0.36);
+        vec2 dir = delta / max(d, 0.0005);
+        // Smooth analytic Gaussian-derivative crystal refraction (strictly background only!)
+        waveRefract += (dir / asp) * (-u * env) * fade * 0.0038 * bgMask;
+        waveImpasto += env * fade * bgMask;
+        // Silky warm champagne-ivory liquid glass meniscus crest (monochromatic, zero rainbow!)
+        float hairline = exp(-((diff / (sigma * 0.32)) * (diff / (sigma * 0.32))));
+        waveMeniscus += hairline * fade * bgMask;
+        waveDirAccum += dir * env * fade;
+        waveWeightAccum += env * fade;
+      }
+    }
   }
 
-  vec2 disp = parShift + breezeShift;
+  // 2. Whisper-Subtle Distant Background Micro-Parallax (0.0px on Aarya's character!)
+  float farWeight = smoothstep(0.75, 0.05, depth0) * bgMask * uInteractMix;
+  vec2 parShift = uParallax * farWeight * 0.48;
+
+  // Compute safe sample coordinate — strictly zero displacement on Aarya or across silhouettes
+  vec2 disp = parShift + waveRefract;
+  vec2 sampleUv = uv;
   vec4 rd = rd0;
   vec4 sem = sem0;
-  if (dot(disp, disp) > 1e-10) {
+  if (bgMask > 0.01 && dot(disp, disp) > 1e-11) {
     vec2 candUv = clamp(uv + disp, vec2(0.0005), vec2(0.9995));
     vec4 rdCand = texture(uReliefDepth, candUv);
     vec4 semCand = texture(uSemantics, candUv);
-    // Reject displacement across sharp depth silhouettes or onto protected facial features
-    float disocc = 1.0 - smoothstep(0.14, 0.30, abs(rdCand.b - depth0));
-    float safeMix = disocc * (1.0 - max(protect0, semCand.g) * 0.85);
+    float disocc = 1.0 - smoothstep(0.14, 0.28, abs(rdCand.b - depth0));
+    float safeMix = disocc * bgMask * (1.0 - semCand.g);
     sampleUv = mix(uv, candUv, safeMix);
     if (safeMix > 0.995) {
       rd = rdCand;
@@ -186,7 +177,7 @@ void main() {
     }
   }
 
-  // Sample exact Blood 1:1 oil painting
+  // Exact 1:1 Blood oil painting sample
   vec3 albedo = texture(uAlbedo, sampleUv).rgb;
   if (uFrescoMix < 0.999) {
     albedo = mix(texture(uUnderpaint, sampleUv).rgb, albedo, uFrescoMix);
@@ -195,167 +186,97 @@ void main() {
   float depth = rd.b;
   float ridge = rd.a;
   float matId = floor(sem.r * (255.0 / 28.0) + 0.5);
-  float protect = sem.g;
   float specMask = sem.b;
 
-  // Decode Blood-computed Sobel impasto brushstroke normal
+  // Decode Blood-computed Sobel impasto oil brushstroke normal
   vec2 nxy = (rd.rg - 0.5) * 2.0;
   float nz = sqrt(max(0.08, 1.0 - dot(nxy, nxy)));
   vec3 normal = normalize(vec3(nxy, nz));
 
-  vec2 ptrDelta = (uv - uPointer) * asp;
-  float ptrDistSq = dot(ptrDelta, ptrDelta);
-  float ptrFalloff = exp(-ptrDistSq * 4.6);
-
-  // 3. Smoothly crossfaded 3-atmosphere optical palette (Golden / Aegean / Nocturne)
+  // Smoothly crossfaded 3-atmosphere museum palette (Golden / Aegean / Nocturne)
   vec3 aw = uAtmosWeights;
   vec3 sunColor =
-    vec3(1.00, 0.88, 0.66) * aw.x +
-    vec3(0.84, 0.94, 1.00) * aw.y +
-    vec3(0.96, 0.68, 0.36) * aw.z;
-  vec3 rimColor =
-    vec3(1.00, 0.86, 0.58) * aw.x +
+    vec3(1.00, 0.93, 0.78) * aw.x +
     vec3(0.88, 0.95, 1.00) * aw.y +
-    vec3(1.00, 0.74, 0.42) * aw.z;
-  vec3 causticTint =
-    vec3(1.00, 0.94, 0.84) * aw.x +
-    vec3(0.82, 0.95, 1.00) * aw.y +
-    vec3(1.00, 0.80, 0.56) * aw.z;
+    vec3(0.98, 0.76, 0.46) * aw.z;
+  vec3 rimColor =
+    vec3(1.00, 0.90, 0.68) * aw.x +
+    vec3(0.90, 0.96, 1.00) * aw.y +
+    vec3(1.00, 0.78, 0.48) * aw.z;
 
-  // 4. Physical Oil-Paint Impasto Brushstroke Relighting (Museum Gallery Key Light)
-  vec3 lightDir = normalize(vec3(-ptrDelta * 1.4, 0.62));
-  vec3 halfVec = normalize(lightDir + vec3(0.0, 0.0, 1.0));
-  float ndh = max(dot(normal, halfVec), 0.0);
-  float ndh2 = ndh * ndh;
-  float ndh4 = ndh2 * ndh2;
-  float ndh10 = ndh4 * ndh4 * ndh2;
-  float impastoLight = ndh10 * ridge * specMask * ptrFalloff * (1.0 - protect * 0.72) * 0.24;
+  // 3. Quiet Gallery Raking Light (ONLY real Sobel impasto ridges while actively gliding — zero blob!)
+  // uWakes[0].x carries Blood's smooth touch/pointer presence envelope (0.0 at rest -> 1.0 gliding)
+  float glideEnergy = clamp(uWakes[0].x, 0.0, 1.0) * uInteractMix;
+  vec2 rakeOrigin = (uWakes[0].y > 0.0001 || uWakes[0].z > 0.0001) ? uWakes[0].yz : uPointer;
+  vec2 ptrDelta = (uv - rakeOrigin) * asp;
+  float ptrDistSq = dot(ptrDelta, ptrDelta);
+  float ptrFalloff = exp(-ptrDistSq * 5.2);
 
-  // Subtle silhouette rim light (depth gradient)
-  vec2 dTex = vec2(2.0 / 640.0, 2.0 / 240.0);
-  float dL = texture(uReliefDepth, sampleUv - vec2(dTex.x, 0.0)).b;
-  float dU = texture(uReliefDepth, sampleUv - vec2(0.0, dTex.y)).b;
-  float edgeRim = (clamp((depth - dL) * 2.5, 0.0, 1.0) * 0.70 + clamp((depth - dU) * 1.8, 0.0, 1.0) * 0.45)
-    * smoothstep(0.18, 0.72, depth);
-
-  // 5. Personified Clear Eyeglass Optical Reflection (MAT_GLASSES == 9)
-  float glassGlint = 0.0;
-  if (matId > 8.5) {
-    vec2 lCenter = (length(uv - uEyeLenses.xy) < length(uv - uEyeLenses.zw)) ? uEyeLenses.xy : uEyeLenses.zw;
-    vec2 rel = (uv - lCenter) * asp;
-    vec2 ptrTilt = (uPointer - lCenter) * asp;
-    float sweep = dot(rel, normalize(vec2(0.76, 0.65))) - dot(ptrTilt, vec2(0.042, 0.022)) - (uPanU - 0.76) * 0.015;
-    float band1 = exp(-(sweep * 170.0) * (sweep * 170.0));
-    float band2 = exp(-((sweep - 0.0085) * 260.0) * ((sweep - 0.0085) * 260.0)) * 0.48;
-    float rimCatch = smoothstep(0.84, 0.99, specMask) * (0.20 + 0.35 * ptrFalloff);
-    glassGlint = (band1 * 0.36 + band2 * 0.24 + rimCatch * 0.22) * uInteractMix;
+  float rakingImpasto = 0.0;
+  float goldLuster = 0.0;
+  if (glideEnergy > 0.002 && bgMask > 0.01 && ptrFalloff > 0.004) {
+    vec3 lightDir = normalize(vec3(-ptrDelta * 1.45, 0.56));
+    vec3 halfVec = normalize(lightDir + vec3(0.0, 0.0, 1.0));
+    float ndh = max(dot(normal, halfVec), 0.0);
+    float ndh2 = ndh * ndh;
+    float ndh4 = ndh2 * ndh2;
+    float ndh10 = ndh4 * ndh4 * ndh2;
+    // Strictly proportional to real brushstroke ridge height: flat regions stay 100% pure!
+    rakingImpasto = ndh10 * ridge * (0.35 + 0.65 * specMask) * ptrFalloff * bgMask * glideEnergy * 0.24;
+    if (abs(matId - 6.0) < 0.5) {
+      float ndh16 = ndh4 * ndh4 * ndh4 * ndh4;
+      goldLuster = ndh16 * (0.40 + 0.60 * ridge) * ptrFalloff * bgMask * glideEnergy * 0.26;
+    }
   }
 
-  // 6. 24k Gold-Leaf Embroidery Glint (MAT_GOLD_LEAF == 6)
-  float goldGlint = 0.0;
-  if (abs(matId - 6.0) < 0.5) {
-    float ndh18 = ndh4 * ndh4 * ndh4 * ndh4 * ndh2;
-    float sparkle = 0.55 + 0.45 * sin(uv.x * 240.0 + uv.y * 180.0 + uTime * 2.1 + uPanU * 6.0);
-    goldGlint = (ndh18 * 0.42 * (0.35 + ptrFalloff) + sparkle * ridge * 0.14) * uInteractMix;
+  // 4. Sculptural Brushstroke Awakening along the passing Tap Wave
+  vec3 waveLight = vec3(0.0);
+  if (waveImpasto > 0.001 || touchKiss > 0.001) {
+    vec2 wDir = waveDirAccum / max(waveWeightAccum, 0.0005);
+    float brushCatch = max(0.0, dot(normal.xy, wDir) * 0.68 + 0.32) * (0.28 + 0.72 * ridge);
+    vec3 warmIvory = mix(sunColor, vec3(1.00, 0.97, 0.91), 0.50);
+    waveLight = warmIvory * (
+      brushCatch * waveImpasto * 0.28 +
+      waveMeniscus * (0.085 + 0.055 * ridge) +
+      touchKiss * (0.11 + 0.08 * ridge)
+    );
   }
 
-  // 7. Semantic Chapter-Coupled Museum Spotlighting (UI <-> Painting Visual Language)
+  // 5. Whisper-Subtle Chapter-Coupled Architectural Focus (never alters Aarya's face/body lighting!)
   vec3 baseCol = albedo;
   if (uFocusStrength > 0.005 && uFocusRegion > 0.5) {
     float matched = regionMatch(uFocusRegion, matId, depth);
-    float lift = mix(-0.045, 0.085, matched) * uFocusStrength;
-    baseCol *= (1.0 + lift);
-    baseCol += rimColor * (matched * (0.045 + ridge * 0.05) * uFocusStrength);
-  }
-
-  // 8. Pan-Coupled Crepuscular Sunbeams, Sky Glow & Motes (strictly behind depth!)
-  vec2 sunOrigin = vec2(0.04 + (uPanU - 0.5) * 0.14, 0.12);
-  vec2 toSun = uv - sunOrigin;
-  float angle = atan(toSun.y, toSun.x * aspect);
-  float dist = length(vec2(toSun.x * aspect, toSun.y));
-  float rn = clamp(fbm(vec2(angle * 7.8 + uTime * 0.042 + uPanU * 0.35, dist * 1.45 - uTime * 0.065)), 0.0, 1.0);
-  float skyVisibility = 1.0 - depth * 0.84;
-  float crepuscular = (rn * rn) * smoothstep(1.95, 0.04, dist) * skyVisibility * 0.15;
-
-  float cloudBreath = noise(uv * vec2(3.6, 2.4) + vec2(uTime * 0.022, -uTime * 0.013)) * 0.67
-    + noise(uv * vec2(7.3, 4.9) + vec2(11.3 + uTime * 0.04, 7.1 - uTime * 0.025)) * 0.33;
-  float skyBand = smoothstep(0.68, 0.04, uv.y) * skyVisibility;
-  float skyGlow = smoothstep(0.42, 0.86, cloudBreath) * skyBand * 0.065;
-
-  float m1 = motesLayer(uv, 7.5, 0.056, uTime, uPointer, uPointerVel, aspect);
-  float m2 = motesLayer(uv + vec2(0.37, 0.19), 13.0, 0.034, uTime, uPointer, uPointerVel, aspect) * 0.68;
-  float motes = (m1 + m2) * (0.24 + 0.24 * skyBand);
-
-  // 9. Prismatic Water-Caustic Click Ripples (4 slots)
-  vec3 causticRGB = vec3(0.0);
-  for (int i = 0; i < 4; i++) {
-    float age = uRipples[i].z;
-    if (age > 0.0 && age < 2.8) {
-      vec2 d = (uv - uRipples[i].xy) * asp;
-      float waveR = age * 0.35;
-      float r = length(d) - depth * 0.028;
-      if (abs(r - waveR) < 0.26) {
-        float shimmer = 0.65 + 0.35 * sin(atan(d.y, d.x) * 9.0 + uTime * 3.2);
-        float fade = (1.0 - age / 2.8) * smoothstep(0.0, 0.06, age);
-        float drR = (r - (waveR + 0.0055)) * 25.0;
-        float drG = (r - waveR) * 26.0;
-        float drB = (r - (waveR - 0.0055)) * 25.0;
-        float drS = (r - waveR * 0.82) * 34.0;
-        float ringR = exp(-(drR * drR));
-        float ringG = exp(-(drG * drG));
-        float ringB = exp(-(drB * drB));
-        float subRing = exp(-(drS * drS)) * 0.52;
-        causticRGB += vec3(ringR + subRing * 0.9, ringG + subRing, ringB + subRing * 1.14) * shimmer * fade * 0.38;
-      }
+    if (uFocusRegion < 1.5) {
+      // About chapter: gently quiet the outer background (-3.5%) so Aarya naturally commands focus
+      // while keeping every single pixel of Aarya 100.00% untouched!
+      baseCol *= (1.0 - 0.035 * uFocusStrength * bgMask);
+    } else {
+      float lift = mix(-0.028, 0.042, matched) * uFocusStrength * bgMask;
+      baseCol *= (1.0 + lift);
+      baseCol += rimColor * (matched * ridge * 0.032 * uFocusStrength * bgMask);
     }
   }
 
-  // 10. Evaporating Fluid Light-Wake Ribbon (8 nodes)
-  vec3 wakeRGB = vec3(0.0);
-  for (int i = 0; i < 8; i++) {
-    float age = uWakes[i].z;
-    if (age > 0.0 && age < 1.15) {
-      vec2 d = (uv - uWakes[i].xy) * asp;
-      float d2 = dot(d, d);
-      if (d2 < 0.055) {
-        float r = sqrt(d2) - depth * 0.012;
-        float invAge = 1.0 - age / 1.15;
-        float fade = invAge * invAge * smoothstep(0.0, 0.03, age);
-        float core = exp(-d2 / (0.0011 + age * 0.0042));
-        float drW = (r - (0.014 + age * 0.095)) * 34.0;
-        float ring = exp(-(drW * drW)) * 0.42;
-        wakeRGB += vec3(core * 1.04 + ring * 1.08, core + ring, core * 0.94 + ring * 1.12) * fade * 0.12;
-      }
-    }
-  }
+  // Compose subtle physical luster onto the untouched oil base
+  vec3 opticsAdd =
+    sunColor * rakingImpasto +
+    vec3(1.00, 0.89, 0.54) * goldLuster +
+    waveLight;
+  vec3 composed = 1.0 - (1.0 - clamp(baseCol, 0.0, 1.0)) * (1.0 - clamp(opticsAdd, 0.0, 0.45));
 
-  float velBoost = clamp(length(uPointerVel) * 0.32, 0.0, 0.042);
-  float ptrGlow = exp(-ptrDistSq * 14.0) * (0.045 + velBoost) * (1.0 - protect * 0.55);
-
-  float crepScale = 1.0 * aw.x + 1.04 * aw.y + 0.82 * aw.z;
-  float rimScale = 1.0 * aw.x + 1.06 * aw.y + 1.38 * aw.z;
-
-  vec3 atmos =
-    sunColor * (crepuscular * crepScale + skyGlow + ptrGlow) +
-    rimColor * (edgeRim * 0.18 * rimScale + impastoLight * rimScale) +
-    vec3(1.00, 0.98, 0.92) * glassGlint +
-    vec3(1.00, 0.88, 0.46) * goldGlint +
-    sunColor * (motes * 0.78) +
-    (causticRGB + wakeRGB) * causticTint;
-
-  // Screen-blend living optics onto base painting scaled by uInteractMix
-  vec3 composed = 1.0 - (1.0 - clamp(baseCol, 0.0, 1.0)) * (1.0 - clamp(atmos * uInteractMix, 0.0, 0.92));
-
-  // Subtle atmosphere tonal harmony (Nocturne warm twilight vignette, Aegean crisp breeze)
+  // Atmosphere grade (Golden == 1.000 exact untouched pigment; Aegean/Nocturne refined gallery grade)
   vec3 atmosGrade =
     vec3(1.00, 1.00, 1.00) * aw.x +
     vec3(0.97, 1.00, 1.04) * aw.y +
     vec3(0.84, 0.78, 0.76) * aw.z;
-  composed *= mix(vec3(1.0), atmosGrade, uInteractMix);
+  // Preserve extra skin/glasses clarity even in Nocturne
+  vec3 subjectGrade = mix(atmosGrade, vec3(1.0), subjectProtect * 0.35);
+  composed *= mix(vec3(1.0), subjectGrade, uInteractMix);
 
-  // 11. Discoverable Multimodal Blood Optical Reveal Lens ('M' key)
+  // 6. Discoverable Multimodal Blood Optical Reveal Lens ('M' key)
   if (uLensMode >= 0.5 && uLensRadius > 0.005) {
-    float lDist = length(ptrDelta);
+    vec2 lensDelta = (uv - uPointer) * asp;
+    float lDist = length(lensDelta);
     float inside = 1.0 - smoothstep(uLensRadius - 0.004, uLensRadius, lDist);
     float dRing = lDist - uLensRadius;
     float bezel = exp(-((dRing * 280.0) * (dRing * 280.0)));
@@ -382,9 +303,8 @@ void main() {
         modalCol = texture(uUnderpaint, sampleUv).rgb;
       }
       composed = mix(composed, modalCol, inside);
-      // Crisp hand-ground Liquid Glass bevel + subtle refractive drop shadow
       composed *= (1.0 - outerHalo * 0.24 * (1.0 - inside));
-      float rimArc = smoothstep(-0.15, 0.95, dot(normalize(ptrDelta + 0.0001), normalize(vec2(-0.65, -0.76))));
+      float rimArc = smoothstep(-0.15, 0.95, dot(normalize(lensDelta + 0.0001), normalize(vec2(-0.65, -0.76))));
       vec3 bezelCol = mix(vec3(0.92, 0.85, 0.74), vec3(1.00, 0.99, 0.94), rimArc);
       composed += bezelCol * bezel * (0.52 + 0.42 * rimArc);
     }

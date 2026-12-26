@@ -6,9 +6,9 @@
   root.classList.add('js');
 
   const scriptEl = document.currentScript;
-  const wasmUrl = (scriptEl && scriptEl.dataset && scriptEl.dataset.wasm) || '/assets/living/atelier-blood.wasm?v=20261226c';
-  const frescoDesktopUrl = (scriptEl && scriptEl.dataset && scriptEl.dataset.frescoDesktop) || '/assets/living/fresco-desktop.bfsc?v=20261226c';
-  const frescoPhoneUrl = (scriptEl && scriptEl.dataset && scriptEl.dataset.frescoPhone) || '/assets/living/fresco-phone.bfsc?v=20261226c';
+  const wasmUrl = (scriptEl && scriptEl.dataset && scriptEl.dataset.wasm) || '/assets/living/atelier-blood.wasm?v=20261226d';
+  const frescoDesktopUrl = (scriptEl && scriptEl.dataset && scriptEl.dataset.frescoDesktop) || '/assets/living/fresco-desktop.bfsc?v=20261226d';
+  const frescoPhoneUrl = (scriptEl && scriptEl.dataset && scriptEl.dataset.frescoPhone) || '/assets/living/fresco-phone.bfsc?v=20261226d';
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const isPortraitLayout = () =>
@@ -743,8 +743,8 @@
     window.__bloodFresco = {
       ready: false,
       orientation: initialPortrait ? 'phone' : 'desktop',
-      width: initialPortrait ? 756 : 2048,
-      height: initialPortrait ? 1344 : 768,
+      width: initialPortrait ? 819 : 2048,
+      height: initialPortrait ? 1024 : 768,
       fnv64: '',
       parityVerified: false,
       decodeMs: 0,
@@ -764,7 +764,7 @@
     function paintUnderpainting(portrait) {
       if (!frescoEngine) return;
       const uw = portrait ? 96 : 192;
-      const uh = portrait ? 170 : 72;
+      const uh = portrait ? 120 : 72;
       const len = uw * uh * 4;
       const ptr = w.blood_alloc(len, 16) >>> 0;
       if (w.ab_fresco_underpaint(portrait ? 1 : 0, uw, uh, ptr, len) !== 0) {
@@ -849,8 +849,8 @@
       const vw = stage.clientWidth || window.innerWidth;
       const vh = stage.clientHeight || window.innerHeight;
       const portrait = isPortraitLayout();
-      const iw = portrait ? 756 : 2048;
-      const ih = portrait ? 1344 : 768;
+      const iw = portrait ? 819 : 2048;
+      const ih = portrait ? 1024 : 768;
       w.ab_layout(statePtr, vw, vh, iw, ih, portrait ? 1 : 0);
 
       if (portrait) {
@@ -1135,8 +1135,30 @@
       });
     });
 
-    // Stage momentum drag, wheel/trackpad pan & fluid touch wakes / click ripples
+    // Exact screen-to-fresco UV projection (matches portrait object-fit: cover at 55% 45%!)
+    function clientToFrescoUv(clientX, clientY) {
+      if (isPortraitLayout()) {
+        const vw = Math.max(1, window.innerWidth);
+        const vh = Math.max(1, window.innerHeight);
+        const scale = Math.max(vw / 819, vh / 1024);
+        const rw = 819 * scale;
+        const rh = 1024 * scale;
+        const ox = (rw - vw) * 0.55;
+        const oy = (rh - vh) * 0.45;
+        return [(clientX + ox) / rw, (clientY + oy) / rh];
+      }
+      const rect = paintingLayer.getBoundingClientRect();
+      return [
+        rect.width > 0 ? (clientX - rect.left) / rect.width : 0.5,
+        rect.height > 0 ? (clientY - rect.top) / rect.height : 0.5,
+      ];
+    }
+
+    // Stage momentum drag, wheel/trackpad pan & serene tap/glide gallery optics
     let portraitTouchDown = false;
+    let portraitTouchMoved = false;
+    let portraitTouchStartX = 0;
+    let portraitTouchStartY = 0;
 
     stage.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -1149,13 +1171,15 @@
         return;
       }
       if (w.ab_stage_drag_start(statePtr, e.clientX, t) === 0) {
-        portraitTouchDown = e.pointerType === 'touch';
-        const rect = paintingLayer.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) {
-          const u = (e.clientX - rect.left) / rect.width;
-          const v = (e.clientY - rect.top) / rect.height;
-          w.ab_spawn_ripple(statePtr, u, v, t);
+        const [u, v] = clientToFrescoUv(e.clientX, e.clientY);
+        if (e.pointerType === 'touch') {
+          portraitTouchDown = true;
+          portraitTouchMoved = false;
+          portraitTouchStartX = e.clientX;
+          portraitTouchStartY = e.clientY;
           w.ab_push_wake(statePtr, u, v, t);
+        } else {
+          w.ab_spawn_ripple(statePtr, u, v, t);
         }
         return;
       }
@@ -1166,9 +1190,11 @@
     stage.addEventListener('pointermove', (e) => {
       const t = nowSec();
       if (portraitTouchDown && e.pointerType === 'touch') {
-        const vw = Math.max(1, window.innerWidth);
-        const vh = Math.max(1, window.innerHeight);
-        w.ab_push_wake(statePtr, e.clientX / vw, e.clientY / vh, t);
+        if (Math.hypot(e.clientX - portraitTouchStartX, e.clientY - portraitTouchStartY) > 10) {
+          portraitTouchMoved = true;
+        }
+        const [u, v] = clientToFrescoUv(e.clientX, e.clientY);
+        w.ab_push_wake(statePtr, u, v, t);
         return;
       }
       w.ab_stage_drag_move(statePtr, e.clientX, t);
@@ -1176,11 +1202,18 @@
     });
 
     function endStageDrag(e) {
+      const wasPortraitTouch = portraitTouchDown;
+      const wasPortraitMoved = portraitTouchMoved;
       portraitTouchDown = false;
+      portraitTouchMoved = false;
       stage.classList.remove('is-dragging');
-      const rect = paintingLayer.getBoundingClientRect();
-      const u = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0.5;
-      const v = rect.height > 0 ? (e.clientY - rect.top) / rect.height : 0.5;
+      const [u, v] = clientToFrescoUv(e.clientX, e.clientY);
+      if (wasPortraitTouch) {
+        if (!wasPortraitMoved) {
+          w.ab_spawn_ripple(statePtr, u, v, nowSec());
+        }
+        return;
+      }
       w.ab_stage_drag_end(statePtr, u, v, nowSec());
     }
     stage.addEventListener('pointerup', endStageDrag);
