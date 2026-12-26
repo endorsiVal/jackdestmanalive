@@ -7,6 +7,7 @@ namespace atelier.core
 
 pub const KEY_ESCAPE: u32 = 1
 pub const KEY_F: u32 = 2
+pub const KEY_M: u32 = 3
 pub const KEY_DIGIT_1: u32 = 10
 pub const KEY_DIGIT_6: u32 = 15
 pub const KEY_ARROW_RIGHT: u32 = 20
@@ -41,6 +42,7 @@ pub struct EngineState {
     pub wish_lens_initialized: u32
     pub hovered_tab: i32
     pub hovered_wish_chip: i32
+    pub hovered_loupe: i32
     pub ripple_count: u32
     pub wake_count: u32
     pub wake_head: u32
@@ -49,7 +51,10 @@ pub struct EngineState {
     pub gl_height: u32
     pub c2d_width: u32
     pub c2d_height: u32
-    pub pad0: u32
+    pub fresco_ready: u32
+    pub parity_mode: u32
+    pub fresco_lens_mode: u32
+    pub focus_region: u32
     pub vw: f64
     pub vh: f64
     pub rw: f64
@@ -98,6 +103,12 @@ pub struct EngineState {
     pub wish_lens_vw: f64
     pub wish_lens_target_x: f64
     pub wish_lens_target_w: f64
+    pub fresco_mix: f64
+    pub interact_mix: f64
+    pub focus_strength: f64
+    pub fresco_lens_radius: f64
+    pub parallax_x: f64
+    pub parallax_y: f64
     pub r_x: [f64; 4]
     pub r_y: [f64; 4]
     pub r_start: [f64; 4]
@@ -106,7 +117,7 @@ pub struct EngineState {
     pub w_start: [f64; 8]
 }
 
-/// Zero-padding 328-byte frame snapshot read directly from Blood WASM memory each frame.
+/// Zero-padding 392-byte frame snapshot read directly from Blood WASM memory each frame.
 @repr(C)
 pub struct FrameOut {
     pub tx: f64
@@ -139,6 +150,22 @@ pub struct FrameOut {
     pub has_depth_active: u32
     pub needs_fast_frame: u32
     pub sheet_detent: u32
+    pub fresco_parallax_x: f32
+    pub fresco_parallax_y: f32
+    pub fresco_mix: f32
+    pub interact_mix: f32
+    pub focus_region: f32
+    pub focus_strength: f32
+    pub fresco_lens_mode: f32
+    pub fresco_lens_radius: f32
+    pub glass_tint_r: f32
+    pub glass_tint_g: f32
+    pub glass_tint_b: f32
+    pub fresco_is_portrait: f32
+    pub eye_lu: f32
+    pub eye_lv: f32
+    pub eye_ru: f32
+    pub eye_rv: f32
 }
 
 @derive(Copy, Eq)
@@ -219,15 +246,19 @@ pub fn init_state() -> EngineState {
         wish_lens_initialized: 0,
         hovered_tab: -1,
         hovered_wish_chip: -1,
+        hovered_loupe: -1,
         ripple_count: 0,
         wake_count: 0,
         wake_head: 0,
         sheet_detent: SHEET_SNAP_STANDARD,
-        gl_width: 960,
-        gl_height: 540,
-        c2d_width: 720,
-        c2d_height: 405,
-        pad0: 0,
+        gl_width: 2048,
+        gl_height: 768,
+        c2d_width: 2048,
+        c2d_height: 768,
+        fresco_ready: 0,
+        parity_mode: 0,
+        fresco_lens_mode: LENS_MODE_PURE,
+        focus_region: FOCUS_NONE,
         vw: 1440.0,
         vh: 900.0,
         rw: 1440.0,
@@ -276,6 +307,12 @@ pub fn init_state() -> EngineState {
         wish_lens_vw: 0.0,
         wish_lens_target_x: 0.0,
         wish_lens_target_w: 48.0,
+        fresco_mix: 0.0,
+        interact_mix: 1.0,
+        focus_strength: 0.0,
+        fresco_lens_radius: 0.0,
+        parallax_x: 0.0,
+        parallax_y: 0.0,
         r_x: [0.0; 4],
         r_y: [0.0; 4],
         r_start: [-99.0; 4],
@@ -317,16 +354,32 @@ pub fn empty_frame() -> FrameOut {
             0.0, 0.0, 99.0, 0.0, 0.0, 99.0,
             0.0, 0.0, 99.0, 0.0, 0.0, 99.0,
         ],
-        gl_width: 960,
-        gl_height: 540,
+        gl_width: 2048,
+        gl_height: 768,
         is_pannable: 0,
         compass_hidden: 1,
         camera_origin_mode: 0,
         lens_visible: 0,
         wish_lens_visible: 0,
-        has_depth_active: 0,
+        has_depth_active: 1,
         needs_fast_frame: 1,
         sheet_detent: SHEET_SNAP_STANDARD,
+        fresco_parallax_x: 0.0,
+        fresco_parallax_y: 0.0,
+        fresco_mix: 0.0,
+        interact_mix: 1.0,
+        focus_region: 0.0,
+        focus_strength: 0.0,
+        fresco_lens_mode: 0.0,
+        fresco_lens_radius: 0.0,
+        glass_tint_r: 234.0,
+        glass_tint_g: 196.0,
+        glass_tint_b: 142.0,
+        fresco_is_portrait: 0.0,
+        eye_lu: 0.699,
+        eye_lv: 0.281,
+        eye_ru: 0.720,
+        eye_rv: 0.285,
     }
 }
 
@@ -454,15 +507,18 @@ pub fn layout_painting(mut s: EngineState, vw: f64, vh: f64, iw: f64, ih: f64, p
     update_canvas_sizes(mut s, s.rw, s.rh)
 }
 
-priv fn update_canvas_sizes(mut s: EngineState, w: f64, h: f64) {
-    let max_dim = std.f64.max(std.f64.max(w, h), 1.0)
-    let gl_scale = std.f64.min(0.65, 960.0 / max_dim)
-    s.gl_width = std.f64.max(1.0, std.f64.round(w * gl_scale)).to_u32()
-    s.gl_height = std.f64.max(1.0, std.f64.round(h * gl_scale)).to_u32()
-
-    let c2d_scale = std.f64.min(0.5, 720.0 / max_dim)
-    s.c2d_width = std.f64.max(1.0, std.f64.round(w * c2d_scale)).to_u32()
-    s.c2d_height = std.f64.max(1.0, std.f64.round(h * c2d_scale)).to_u32()
+priv fn update_canvas_sizes(mut s: EngineState, _w: f64, _h: f64) {
+    if s.is_portrait != 0 {
+        s.gl_width = 756
+        s.gl_height = 1344
+        s.c2d_width = 756
+        s.c2d_height = 1344
+    } else {
+        s.gl_width = 2048
+        s.gl_height = 768
+        s.c2d_width = 2048
+        s.c2d_height = 768
+    }
 }
 
 pub fn set_lens_target(mut s: EngineState, target_x: f64, target_w: f64, instant: bool) {
@@ -920,6 +976,10 @@ pub fn handle_key(mut s: EngineState, key_code: u32, now_sec: f64) -> KeyAction 
             s.lightbox_open = 0
             return KeyAction { kind: ACT_CLOSE_LIGHTBOX, update_hash: 0 }
         }
+        if s.fresco_lens_mode != LENS_MODE_PURE {
+            s.fresco_lens_mode = LENS_MODE_PURE
+            return KeyAction { kind: ACT_STATE_CHANGED, update_hash: 0 }
+        }
         if s.is_cinema != 0 {
             set_cinema(mut s, false)
             return KeyAction { kind: ACT_STATE_CHANGED, update_hash: 0 }
@@ -932,6 +992,11 @@ pub fn handle_key(mut s: EngineState, key_code: u32, now_sec: f64) -> KeyAction 
     }
     if key_code == KEY_F {
         set_cinema(mut s, s.is_cinema == 0)
+        return KeyAction { kind: ACT_PREVENT_DEFAULT_STATE_CHANGED, update_hash: 0 }
+    }
+    if key_code == KEY_M {
+        s.fresco_lens_mode = (s.fresco_lens_mode + 1) % LENS_MODE_COUNT
+        s.has_interacted = 1
         return KeyAction { kind: ACT_PREVENT_DEFAULT_STATE_CHANGED, update_hash: 0 }
     }
     if key_code >= KEY_DIGIT_1 && key_code <= KEY_DIGIT_6 {
@@ -1161,7 +1226,7 @@ pub fn tick_frame(mut s: EngineState, dt_raw: f64, now_sec: f64, mut out: FrameO
             s.wish_lens_target_x,
             s.wish_lens_target_w,
             380.0,
-            28.5,
+            35.5,
             dt,
             reduced,
         )
@@ -1203,6 +1268,68 @@ pub fn tick_frame(mut s: EngineState, dt_raw: f64, now_sec: f64, mut out: FrameO
         }
     }
 
+    // Multimodal Blood Fresco smooth envelopes (0 heap allocs!)
+    let fresco_target = if s.fresco_ready != 0 { 1.0 } else { 0.0 }
+    let fresco_rate = if reduced || s.parity_mode != 0 { 1.0 } else { 1.0 - std.f64.exp(-10.0 * dt) }
+    s.fresco_mix += (fresco_target - s.fresco_mix) * fresco_rate
+    if std.f64.abs(fresco_target - s.fresco_mix) < 0.002 {
+        s.fresco_mix = fresco_target
+    }
+
+    let interact_target = if reduced || s.parity_mode != 0 { 0.0 } else { 1.0 }
+    let interact_rate = if reduced || s.parity_mode != 0 { 1.0 } else { 1.0 - std.f64.exp(-6.5 * dt) }
+    s.interact_mix += (interact_target - s.interact_mix) * interact_rate
+    if std.f64.abs(interact_target - s.interact_mix) < 0.002 {
+        s.interact_mix = interact_target
+    }
+
+    // 2.5D depth-plane parallax vector driven by pointer & pan velocity
+    let par_tx: f64 = 0.0
+    let par_ty: f64 = 0.0
+    if !reduced && s.parity_mode == 0 && s.pointer_active != 0 && s.active_chapter < 0 {
+        par_tx = (s.pointer_x - 0.5) * 0.0048
+        par_ty = (s.pointer_y - 0.5) * 0.0038
+    }
+    let par_rate = if reduced || s.parity_mode != 0 { 1.0 } else { 1.0 - std.f64.exp(-6.2 * dt) }
+    s.parallax_x += (par_tx - s.parallax_x) * par_rate
+    s.parallax_y += (par_ty - s.parallax_y) * par_rate
+
+    // Chapter-coupled semantic region spotlighting (loupe hover > dock tab hover > open chapter)
+    let focus_ch: i32 = if s.hovered_loupe >= 0 {
+        s.hovered_loupe
+    } else if s.hovered_tab > 0 {
+        s.hovered_tab - 1
+    } else {
+        s.active_chapter
+    }
+    let target_region = chapter_focus_region(focus_ch)
+    if target_region != FOCUS_NONE {
+        s.focus_region = target_region
+    }
+    let focus_target = if target_region != FOCUS_NONE && s.parity_mode == 0 && !reduced {
+        if s.hovered_loupe >= 0 || s.hovered_tab > 0 { 1.0 } else { 0.62 }
+    } else {
+        0.0
+    }
+    s.focus_strength += (focus_target - s.focus_strength) * (if reduced { 1.0 } else { 1.0 - std.f64.exp(-7.5 * dt) })
+    if s.focus_strength < 0.003 && focus_target == 0.0 {
+        s.focus_strength = 0.0
+        s.focus_region = FOCUS_NONE
+    }
+
+    // Discoverable Multimodal Optical Reveal Lens ('M' key)
+    let m_radius_target = if s.fresco_lens_mode != LENS_MODE_PURE && s.parity_mode == 0 { 0.24 } else { 0.0 }
+    s.fresco_lens_radius += (m_radius_target - s.fresco_lens_radius) * (if reduced { 1.0 } else { 1.0 - std.f64.exp(-11.0 * dt) })
+    if s.fresco_lens_radius < 0.002 && m_radius_target == 0.0 {
+        s.fresco_lens_radius = 0.0
+    }
+
+    let fresco_anim =
+        std.f64.abs(fresco_target - s.fresco_mix) > 0.002 ||
+        std.f64.abs(interact_target - s.interact_mix) > 0.002 ||
+        std.f64.abs(focus_target - s.focus_strength) > 0.004 ||
+        std.f64.abs(m_radius_target - s.fresco_lens_radius) > 0.002
+
     let recent_input = (now_sec - s.last_input_sec) < 2.5
     let fast =
         s.is_dragging != 0 ||
@@ -1211,7 +1338,12 @@ pub fn tick_frame(mut s: EngineState, dt_raw: f64, now_sec: f64, mut out: FrameO
         dock_lens_moving ||
         wish_lens_moving ||
         atmos_moving ||
-        optics_active
+        optics_active ||
+        fresco_anim
+
+    let pan_clamped = clamp_f64(s.u_current, 0.0, 1.0)
+    let harmony = sample_fresco_harmony(pan_clamped, s.focus_region, s.atmosphere_index)
+    let lm = fresco_landmarks(s.is_portrait != 0)
 
     out.tx = tx
     out.ty = ty
@@ -1229,7 +1361,7 @@ pub fn tick_frame(mut s: EngineState, dt_raw: f64, now_sec: f64, mut out: FrameO
     out.wish_lens_w = std.f64.max(24.0, s.wish_lens_w)
     out.wish_lens_scale_x = wlens_sx
     out.wish_lens_scale_y = wlens_sy
-    out.gl_pan_u = clamp_f64(s.u_current, 0.0, 1.0).to_f32()
+    out.gl_pan_u = pan_clamped.to_f32()
     out.gl_atmos_weights[0] = s.atmos_w0.to_f32()
     out.gl_atmos_weights[1] = s.atmos_w1.to_f32()
     out.gl_atmos_weights[2] = s.atmos_w2.to_f32()
@@ -1240,9 +1372,25 @@ pub fn tick_frame(mut s: EngineState, dt_raw: f64, now_sec: f64, mut out: FrameO
     out.camera_origin_mode = s.is_portrait
     out.lens_visible = s.lens_initialized
     out.wish_lens_visible = s.wish_lens_initialized
-    out.has_depth_active = if s.is_portrait == 0 { 1 } else { 0 }
+    out.has_depth_active = 1
     out.needs_fast_frame = if fast { 1 } else { 0 }
     out.sheet_detent = s.sheet_detent
+    out.fresco_parallax_x = s.parallax_x.to_f32()
+    out.fresco_parallax_y = s.parallax_y.to_f32()
+    out.fresco_mix = s.fresco_mix.to_f32()
+    out.interact_mix = s.interact_mix.to_f32()
+    out.focus_region = s.focus_region.to_f32()
+    out.focus_strength = s.focus_strength.to_f32()
+    out.fresco_lens_mode = s.fresco_lens_mode.to_f32()
+    out.fresco_lens_radius = s.fresco_lens_radius.to_f32()
+    out.glass_tint_r = harmony.r
+    out.glass_tint_g = harmony.g
+    out.glass_tint_b = harmony.b
+    out.fresco_is_portrait = s.is_portrait.to_f32()
+    out.eye_lu = lm.lens_left.cx.to_f32()
+    out.eye_lv = lm.lens_left.cy.to_f32()
+    out.eye_ru = lm.lens_right.cx.to_f32()
+    out.eye_rv = lm.lens_right.cy.to_f32()
 }
 
 /// Evaluates one of 28 golden-ratio atmospheric motes for Canvas2D fallback rendering.

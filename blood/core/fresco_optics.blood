@@ -1,0 +1,302 @@
+/// Pure Blood Multimodal G-Buffer Synthesizer (`uReliefDepth` + `uSemantics`).
+///
+/// Runs directly inside `atelier-blood.wasm` right after `decode_bfsc_rgba`:
+/// computes physical Sobel impasto oil-paint surface normals, multi-plane elevation depth,
+/// per-pixel semantic material classes, face identity protection masks, 24k gold-leaf
+/// metallic response, eyeglass optical specular masks, and ambient breeze eligibility.
+///
+/// Zero capabilities (`caps: []`), zero heap allocations, deterministic integer + scalar math.
+namespace atelier.core
+
+@inline(always) @overflow(wrap)
+priv fn sample_luma_2x2(rgba: [u8], w: u64, x2: u64, y2: u64) -> i32 {
+    let o00 = (y2 * w + x2) * 4
+    let o10 = o00 + 4
+    let o01 = ((y2 + 1) * w + x2) * 4
+    let o11 = o01 + 4
+    let r = rgba[o00].to_i32() + rgba[o10].to_i32() + rgba[o01].to_i32() + rgba[o11].to_i32()
+    let g = rgba[o00 + 1].to_i32() + rgba[o10 + 1].to_i32() + rgba[o01 + 1].to_i32() + rgba[o11 + 1].to_i32()
+    let b = rgba[o00 + 2].to_i32() + rgba[o10 + 2].to_i32() + rgba[o01 + 2].to_i32() + rgba[o11 + 2].to_i32()
+    // Fixed-point 0..1020 luma (4x average)
+    (r * 77 + g * 150 + b * 29) >> 10
+}
+
+@inline(always) @overflow(wrap)
+priv fn sample_rgb_2x2(rgba: [u8], w: u64, x2: u64, y2: u64) -> (i32, i32, i32) {
+    let o00 = (y2 * w + x2) * 4
+    let o10 = o00 + 4
+    let o01 = ((y2 + 1) * w + x2) * 4
+    let o11 = o01 + 4
+    let r = (rgba[o00].to_i32() + rgba[o10].to_i32() + rgba[o01].to_i32() + rgba[o11].to_i32()) >> 2
+    let g = (rgba[o00 + 1].to_i32() + rgba[o10 + 1].to_i32() + rgba[o01 + 1].to_i32() + rgba[o11 + 1].to_i32()) >> 2
+    let b = (rgba[o00 + 2].to_i32() + rgba[o10 + 2].to_i32() + rgba[o01 + 2].to_i32() + rgba[o11 + 2].to_i32()) >> 2
+    (r, g, b)
+}
+
+@inline(always)
+priv fn sample_depth_bilinear(depth: [u8], dw: u64, dh: u64, u: f64, v: f64) -> i32 {
+    if dw == 0 || dh == 0 || depth.len() < dw * dh {
+        return 0
+    }
+    let fx = u * (dw - 1).to_f64()
+    let fy = v * (dh - 1).to_f64()
+    let x0 = std.f64.floor(fx).to_u64()
+    let y0 = std.f64.floor(fy).to_u64()
+    let x1 = if x0 + 1 < dw { x0 + 1 } else { dw - 1 }
+    let y1 = if y0 + 1 < dh { y0 + 1 } else { dh - 1 }
+    let tx = fx - x0.to_f64()
+    let ty = fy - y0.to_f64()
+    let d00 = depth[y0 * dw + x0].to_f64()
+    let d10 = depth[y0 * dw + x1].to_f64()
+    let d01 = depth[y1 * dw + x0].to_f64()
+    let d11 = depth[y1 * dw + x1].to_f64()
+    let top = d00 + (d10 - d00) * tx
+    let bot = d01 + (d11 - d01) * tx
+    let val = top + (bot - top) * ty
+    let clamped = if val < 0.0 { 0.0 } else if val > 255.0 { 255.0 } else { val }
+    std.f64.round(clamped).to_i32()
+}
+
+@inline(always)
+priv fn clamp_u8_i32(x: i32) -> u8 {
+    if x < 0 {
+        0u8
+    } else if x > 255 {
+        255u8
+    } else {
+        x.to_u8()
+    }
+}
+
+/// Classifies a pixel `(u, v, r, g, b, depth_val)` into `(mat_id, protect_u8, spec_u8, breeze_u8)`
+/// using Blood's typed landmark scene graph + pigment chromaticity + depth plane.
+priv fn classify_pixel(
+    u: f64,
+    v: f64,
+    r: i32,
+    g: i32,
+    b: i32,
+    z: i32,
+    is_portrait: bool,
+    lm: FrescoLandmarks,
+) -> (u32, u8, u8, u8) {
+    let lum = (r * 77 + g * 150 + b * 29) >> 8
+
+    // 1. Clear acetate eyeglasses (highest priority — personified live glass specular glint!)
+    let dl = ellipse_dist_sq(u, v, lm.lens_left)
+    let dr = ellipse_dist_sq(u, v, lm.lens_right)
+    if dl <= 1.0 || dr <= 1.0 {
+        // Higher optical specular along bright clear acetate rim + smooth interior lens glass
+        let rim: u8 = if dl > 0.58 || dr > 0.58 { 255u8 } else { 225u8 }
+        return (MAT_GLASSES, 255u8, rim, 0u8)
+    }
+
+    // 2. Protected face & skin oval (1:1 identity preservation — never warped!)
+    let dface = ellipse_dist_sq(u, v, lm.face_oval)
+    if dface <= 1.0 && z >= 185 {
+        // Distinguish dark curls at forehead from warm skin
+        if lum < 55 && v < lm.face_oval.cy - lm.face_oval.ry * 0.25 {
+            return (MAT_SUBJECT_BODY, 230u8, 85u8, 0u8)
+        }
+        return (MAT_SUBJECT_FACE, 255u8, 42u8, 0u8)
+    }
+
+    // 3. Hero Subject Body (hair, patterned impasto jacket, indigo trousers, sneakers)
+    let in_subject_x = if is_portrait { u >= 0.30 && u <= 0.77 } else { u >= 0.54 && u <= 0.80 }
+    if z >= 210 && in_subject_x {
+        // Thick tactile impasto jacket catches crisp directional gallery light
+        let spec: u8 = if lum > 115 { 165u8 } else if lum > 60 { 125u8 } else { 90u8 }
+        return (MAT_SUBJECT_BODY, 215u8, spec, 0u8)
+    }
+
+    // Chromaticity material detectors (tuned to exact crimson-vermilion vs golden alabaster)
+    let is_vermilion = r > g + 56 && r > b + 68 && g < 116 && r > 72
+    let is_gold_leaf = r > 158 && g > 108 && b < 82 && (r - b) > 84 && (r - g) < 58 && lum > 118
+    let is_laurel = g > b + 14 && r < 148 && g < 158 && (r - g) < 24 && (g - r) < 35 && lum < 138
+    let is_sky_blue = b > r + 10 && b > 92
+
+    // 4. Vermilion Silk Drapery & 24k Gold-Leaf Embroidery
+    let in_drape_zone = if is_portrait {
+        (u > 0.56 && v < 0.64) || (u < 0.36 && v > 0.61)
+    } else {
+        (u > 0.75 && v > (0.96 - (u - 0.74) * 2.55)) || (u > 0.37 && u < 0.63 && v > 0.84)
+    }
+    if in_drape_zone && (is_vermilion || (is_gold_leaf && z >= 150)) {
+        if is_gold_leaf {
+            return (MAT_GOLD_LEAF, 0u8, 245u8, 95u8)
+        }
+        let silk_spec = clamp_u8_i32(78 + (r - 90) / 2)
+        return (MAT_VERMILION, 0u8, silk_spec, 155u8)
+    }
+
+    // 5. Laurel Foliage Branches & Wreath (gentle organic breeze!)
+    let in_laurel_zone = if is_portrait {
+        (u > 0.42 && v < 0.52) || (u > 0.06 && u < 0.33 && v > 0.56 && v < 0.66)
+    } else {
+        (u < 0.12 && v > 0.28 && v < 0.66)
+            || (u > 0.45 && u < 0.60 && v < 0.28)
+            || (u > 0.77 && v > 0.58)
+            || (u > 0.90 && v > 0.07 && v < 0.44)
+    }
+    if in_laurel_zone && (is_laurel || (is_gold_leaf && !is_portrait && v > 0.60)) {
+        if is_gold_leaf {
+            return (MAT_GOLD_LEAF, 0u8, 230u8, 200u8)
+        }
+        return (MAT_LAUREL, 0u8, 115u8, 225u8)
+    }
+
+    // 6. Classical Marble Statue / Bust
+    let in_statue_zone = if is_portrait {
+        u < 0.37 && v > 0.38 && v < 0.64 && z >= 130
+    } else {
+        u > 0.84 && v > 0.02 && v < 0.64 && z >= 110 && !is_sky_blue
+    }
+    if in_statue_zone {
+        let mspec = clamp_u8_i32(105 + (lum - 110) / 2)
+        return (MAT_STATUE, 0u8, mspec, 0u8)
+    }
+
+    // 7. Corinthian Marble Columns, Balustrade & Floor
+    let in_marble_zone = if is_portrait {
+        (u >= 0.42 && v <= 0.66 && !is_sky_blue) || v >= 0.62
+    } else {
+        (u >= 0.50 && u <= 0.855 && !is_sky_blue) || (v >= 0.82 && u < 0.52) || (u < 0.085 && v >= 0.50)
+    }
+    if in_marble_zone && z >= 50 {
+        let cspec = clamp_u8_i32(95 + (lum - 100) / 2)
+        return (MAT_MARBLE, 0u8, cspec, 0u8)
+    }
+
+    // 8. Capitol Rotunda & Distant Architecture (exact dome spire + wings envelope)
+    let in_capitol_zone = if is_portrait {
+        u < 0.44 && v >= 0.175 && v <= 0.62 && !is_sky_blue && z >= 18
+    } else {
+        let dome_dx = std.f64.abs(u - 0.402)
+        let in_dome = v >= 0.36 && v <= 0.68 && dome_dx < (0.016 + (v - 0.36) * 0.18)
+        let in_wings = v >= 0.60 && v <= 0.86 && u >= 0.24 && u <= 0.52
+        (in_dome || in_wings) && !is_sky_blue
+    }
+    if in_capitol_zone {
+        return (MAT_CAPITOL, 0u8, 110u8, 0u8)
+    }
+
+    // 9. Mediterranean Azure Sky & Impasto Clouds
+    let cloud_breeze: u8 = if v < 0.65 && !is_sky_blue && lum > 155 { 105u8 } else { 40u8 }
+    (MAT_SKY, 0u8, 28u8, cloud_breeze)
+}
+
+/// Synthesizes half-resolution (`w/2 x h/2`) Multimodal G-Buffer textures (`out_relief_depth`
+/// and `out_semantics`) directly in Blood linear memory from the Blood-decoded 1:1 albedo
+/// and lossless depth plane.
+@overflow(wrap)
+pub fn build_fresco_gbuffer(
+    rgba: [u8],
+    w: u32,
+    h: u32,
+    depth: [u8],
+    depth_w: u32,
+    depth_h: u32,
+    is_portrait: bool,
+    mut out_relief_depth: [u8],
+    mut out_semantics: [u8],
+) -> bool {
+    let wu = w.to_u64()
+    let hu = h.to_u64()
+    let gw = wu / 2
+    let gh = hu / 2
+    if gw < 2 || gh < 2 || rgba.len() < wu * hu * 4 {
+        return false
+    }
+    let need = gw * gh * 4
+    if out_relief_depth.len() < need || out_semantics.len() < need {
+        return false
+    }
+
+    let dw = depth_w.to_u64()
+    let dh = depth_h.to_u64()
+    let lm = fresco_landmarks(is_portrait)
+    let gwf = gw.to_f64()
+    let ghf = gh.to_f64()
+
+    // 3-row rolling luminance cache in stack memory (max gw = 1024 -> 3 KB total, 0 heap allocs!)
+    let row_prev: [i32; 1024] = [0; 1024]
+    let row_curr: [i32; 1024] = [0; 1024]
+    let row_next: [i32; 1024] = [0; 1024]
+    if gw > 1024 {
+        return false
+    }
+
+    // Prime row 0 and row 1
+    for x in 0..gw {
+        let l0 = sample_luma_2x2(rgba, wu, x * 2, 0)
+        row_prev[x] = l0
+        row_curr[x] = l0
+        row_next[x] = sample_luma_2x2(rgba, wu, x * 2, 2)
+    }
+
+    for y in 0..gh {
+        let v = (y.to_f64() + 0.5) / ghf
+        let row_out = y * gw
+        for x in 0..gw {
+            let u = (x.to_f64() + 0.5) / gwf
+            let xm = if x > 0 { x - 1 } else { 0 }
+            let xp = if x + 1 < gw { x + 1 } else { gw - 1 }
+
+            // 3x3 Sobel impasto paint-ridge gradient (physical oil brushstroke relief!)
+            let gx = (row_prev[xp] + 2 * row_curr[xp] + row_next[xp])
+                - (row_prev[xm] + 2 * row_curr[xm] + row_next[xm])
+            let gy = (row_next[xm] + 2 * row_next[x] + row_next[xp])
+                - (row_prev[xm] + 2 * row_prev[x] + row_prev[xp])
+
+            let (r, g, b) = sample_rgb_2x2(rgba, wu, x * 2, y * 2)
+            let z_raw = sample_depth_bilinear(depth, dw, dh, u, v)
+            let (mat_id, protect, spec, breeze) = classify_pixel(u, v, r, g, b, z_raw, is_portrait, lm)
+
+            // Elevate depth cleanly on clear glasses and protected face
+            let z_eff = if mat_id == MAT_GLASSES {
+                255
+            } else if mat_id == MAT_SUBJECT_FACE {
+                if z_raw > 246 { z_raw } else { 246 }
+            } else {
+                z_raw
+            }
+
+            // Encode normalized Sobel surface normal (nx, ny) -> [0..255] with smooth skin damping
+            let norm_scale = if mat_id == MAT_SUBJECT_FACE { 0.22 } else { 1.0 }
+            let fx = (-gx).to_f64() * 0.011 * norm_scale
+            let fy = (-gy).to_f64() * 0.011 * norm_scale
+            let inv_len = 1.0 / std.f64.sqrt(fx * fx + fy * fy + 1.0)
+            let nx_u8 = clamp_u8_i32(std.f64.round(128.0 + fx * inv_len * 127.0).to_i32())
+            let ny_u8 = clamp_u8_i32(std.f64.round(128.0 + fy * inv_len * 127.0).to_i32())
+
+            // Impasto ridge relief magnitude (0..255)
+            let agx = if gx < 0 { -gx } else { gx }
+            let agy = if gy < 0 { -gy } else { gy }
+            let ridge_raw = (agx + agy) / 3
+            let ridge_eff = if mat_id == MAT_SUBJECT_FACE { ridge_raw / 5 } else { ridge_raw }
+            let ridge_u8 = clamp_u8_i32(ridge_eff)
+
+            let dst = (row_out + x) * 4
+            out_relief_depth[dst] = nx_u8
+            out_relief_depth[dst + 1] = ny_u8
+            out_relief_depth[dst + 2] = clamp_u8_i32(z_eff)
+            out_relief_depth[dst + 3] = ridge_u8
+
+            out_semantics[dst] = clamp_u8_i32((mat_id * 28).to_i32())
+            out_semantics[dst + 1] = protect
+            out_semantics[dst + 2] = spec
+            out_semantics[dst + 3] = breeze
+        }
+
+        // Advance rolling luminance rows
+        if y + 1 < gh {
+            let next_y2 = if y + 2 < gh { (y + 2) * 2 } else { (gh - 1) * 2 }
+            for x in 0..gw {
+                row_prev[x] = row_curr[x]
+                row_curr[x] = row_next[x]
+                row_next[x] = sample_luma_2x2(rgba, wu, x * 2, next_y2)
+            }
+        }
+    }
+    true
+}

@@ -225,8 +225,8 @@ test "panoramic cover layout and camera bounds hold across viewports" (seed: u64
     assert s.rh >= vh
     assert s.pan_range_x >= 0.0
     assert s.pan_range_y >= 0.0
-    assert s.gl_width >= 1 && s.gl_width <= 960
-    assert s.gl_height >= 1 && s.gl_height <= 960
+    assert s.gl_width == 2048 || s.gl_width == 756
+    assert s.gl_height == 768 || s.gl_height == 1344
 
     let out = empty_frame()
     tick_frame(mut s, 0.016, 1.0, mut out)
@@ -235,12 +235,84 @@ test "panoramic cover layout and camera bounds hold across viewports" (seed: u64
     assert out.thumb_left_pct >= 7.0 && out.thumb_left_pct <= 93.0
 }
 
-test "shaders contain upgraded impasto relief, fluid wakes, and crossfade uniforms" {
+test "shaders contain unified Blood Fresco G-Buffer, parity fast-path, eyeglass, and modal lens uniforms" {
     assert VERTEX_SHADER.contains("#version 300 es")
+    assert FRAGMENT_SHADER.contains("uniform sampler2D uAlbedo;")
+    assert FRAGMENT_SHADER.contains("uniform sampler2D uReliefDepth;")
+    assert FRAGMENT_SHADER.contains("uniform sampler2D uSemantics;")
+    assert FRAGMENT_SHADER.contains("uniform sampler2D uUnderpaint;")
     assert FRAGMENT_SHADER.contains("uniform vec3 uAtmosWeights;")
     assert FRAGMENT_SHADER.contains("uniform vec3 uWakes[8];")
     assert FRAGMENT_SHADER.contains("uniform vec3 uRipples[4];")
-    assert FRAGMENT_SHADER.contains("fragColor = vec4(min(col, vec3(alpha)), alpha);")
+    assert FRAGMENT_SHADER.contains("uniform float uInteractMix;")
+    assert FRAGMENT_SHADER.contains("uniform float uLensMode;")
+    assert FRAGMENT_SHADER.contains("uniform vec4 uEyeLenses;")
+}
+
+test "BFSC codec achieves exact 1:1 bit-exact round-trip parity with FNV-1a verification and G-Buffer synthesis" {
+    // 16x8 synthetic oil-like multi-channel test tile covering extreme mod-256 edges & -128 residuals
+    let w: u32 = 16
+    let h: u32 = 8
+    let rgb = Vec.filled<u8>((w * h * 3).to_u64(), 0u8)
+    let depth = Vec.filled<u8>((w * h).to_u64(), 0u8)
+    for y in 0u32..h {
+        for x in 0u32..w {
+            let i = (y * w + x).to_u64()
+            rgb[i * 3] = ((x * 17 + y * 31) & 0xff).to_u8()
+            rgb[i * 3 + 1] = ((x * 23 + y * 13 + 64) & 0xff).to_u8()
+            rgb[i * 3 + 2] = ((255 - x * 15 + y * 29) & 0xff).to_u8()
+            depth[i] = ((x * 16 + y * 8) & 0xff).to_u8()
+        }
+    }
+    let expected_hash = fnv1a_64_rgb(rgb)
+    let packed = encode_bfsc(rgb, w, h, false, depth, w, h)
+    let hdr = empty_bfsc_header()
+    assert parse_bfsc_header(packed, mut hdr)
+    assert hdr.width == w && hdr.height == h && hdr.rgb_fnv64 == expected_hash
+
+    let dec_rgba = Vec.filled<u8>((w * h * 4).to_u64(), 0u8)
+    let dec_depth = Vec.filled<u8>((w * h).to_u64(), 0u8)
+    let got_hash: u64 = 0u64
+    assert decode_bfsc_rgba(packed, mut dec_rgba.view_of_mut(), mut dec_depth.view_of_mut(), mut got_hash)
+    assert got_hash == expected_hash
+    for i in 0..(w * h).to_u64() {
+        assert dec_rgba[i * 4] == rgb[i * 3]
+        assert dec_rgba[i * 4 + 1] == rgb[i * 3 + 1]
+        assert dec_rgba[i * 4 + 2] == rgb[i * 3 + 2]
+        assert dec_rgba[i * 4 + 3] == 255u8
+        assert dec_depth[i] == depth[i]
+    }
+
+    // Verify half-res G-Buffer + analytic underpainting succeed cleanly
+    let relief = Vec.filled<u8>((8 * 4 * 4), 0u8)
+    let sem = Vec.filled<u8>((8 * 4 * 4), 0u8)
+    assert build_fresco_gbuffer(dec_rgba, w, h, dec_depth, w, h, false, mut relief.view_of_mut(), mut sem.view_of_mut())
+    let up = Vec.filled<u8>((16 * 8 * 4), 0u8)
+    assert synthesize_parametric_underpaint(false, 16, 8, mut up.view_of_mut())
+    assert up[3] == 255u8
+}
+
+test "multimodal lens key cycling, semantic chapter spotlighting, and parity mode" {
+    let s = init_state()
+    layout_painting(mut s, 1440.0, 900.0, 2048.0, 768.0, false)
+    s.fresco_ready = 1
+    let a1 = handle_key(mut s, KEY_M, 1.0)
+    assert a1.kind == ACT_PREVENT_DEFAULT_STATE_CHANGED && s.fresco_lens_mode == LENS_MODE_NORMALS
+    let _ = handle_key(mut s, KEY_M, 1.1)
+    assert s.fresco_lens_mode == LENS_MODE_SEMANTICS
+    let a_esc = handle_key(mut s, KEY_ESCAPE, 1.2)
+    assert a_esc.kind == ACT_STATE_CHANGED && s.fresco_lens_mode == LENS_MODE_PURE
+
+    s.hovered_tab = 5 // Wishlist -> FOCUS_DRAPERY
+    let out = empty_frame()
+    for i in 0u32..30 {
+        tick_frame(mut s, 0.016, 2.0 + i.to_f64() * 0.016, mut out)
+    }
+    assert out.focus_region == 5.0 && out.focus_strength > 0.8
+
+    s.parity_mode = 1
+    tick_frame(mut s, 0.016, 3.0, mut out)
+    assert out.interact_mix == 0.0 && out.fresco_mix == 1.0
 }
 
 @budget(max_heap_allocs: 0)

@@ -1,0 +1,355 @@
+/// Typed Multimodal Fresco Scene Graph, Semantic Material Taxonomy, Pigment Harmony,
+/// and Pure Analytic Blood Underpainting Synthesizer for `jackdestmanalive.com`.
+///
+/// Zero capabilities (`caps: []`). Shared identically by `atelier-runtime` (wasm32)
+/// and `atelier-generator` (native).
+namespace atelier.core
+
+// ── Semantic Material Classes (encoded in uSemantics.r = mat_id * 28) ───────────────────────────
+
+pub const MAT_SKY: u32 = 0
+pub const MAT_CAPITOL: u32 = 1
+pub const MAT_MARBLE: u32 = 2
+pub const MAT_STATUE: u32 = 3
+pub const MAT_LAUREL: u32 = 4
+pub const MAT_VERMILION: u32 = 5
+pub const MAT_GOLD_LEAF: u32 = 6
+pub const MAT_SUBJECT_BODY: u32 = 7
+pub const MAT_SUBJECT_FACE: u32 = 8
+pub const MAT_GLASSES: u32 = 9
+
+// Chapter-coupled semantic focus targets (0 = none / neutral)
+pub const FOCUS_NONE: u32 = 0
+pub const FOCUS_SUBJECT: u32 = 1     // About (I)    -> Aarya silhouette & glasses aura
+pub const FOCUS_COLUMNS: u32 = 2     // Work (II)    -> Corinthian fluted marble columns
+pub const FOCUS_CAPITOL: u32 = 3     // Projects (III)-> Capitol Rotunda & sunlit horizon
+pub const FOCUS_STATUE: u32 = 4      // Blog (IV)    -> Classical marble statue & laurel
+pub const FOCUS_DRAPERY: u32 = 5     // Wishlist (V) -> Vermilion silk & 24k gold-leaf trim
+pub const FOCUS_TERRACE: u32 = 6     // Contact (VI) -> Warm golden terrace convergence
+
+// Multimodal Blood inspection lens modes (cycled via 'M' key; 0 = Pure 1:1 Living Fresco)
+pub const LENS_MODE_PURE: u32 = 0
+pub const LENS_MODE_NORMALS: u32 = 1
+pub const LENS_MODE_SEMANTICS: u32 = 2
+pub const LENS_MODE_DEPTH: u32 = 3
+pub const LENS_MODE_UNDERPAINT: u32 = 4
+pub const LENS_MODE_COUNT: u32 = 5
+
+@repr(C) @derive(Copy)
+pub struct FrescoEllipse {
+    pub cx: f64
+    pub cy: f64
+    pub rx: f64
+    pub ry: f64
+}
+
+@repr(C) @derive(Copy)
+pub struct FrescoHarmony {
+    pub r: f32
+    pub g: f32
+    pub b: f32
+    pub pad: f32
+}
+
+/// Exact normalized `(u, v)` landmark geometry for Desktop (`2048x768`) and Mobile (`756x1344`).
+pub struct FrescoLandmarks {
+    pub lens_left: FrescoEllipse
+    pub lens_right: FrescoEllipse
+    pub face_oval: FrescoEllipse
+    pub hair_crown: FrescoEllipse
+    pub sun_u: f64
+    pub sun_v: f64
+}
+
+pub fn fresco_landmarks(is_portrait: bool) -> FrescoLandmarks {
+    if is_portrait {
+        FrescoLandmarks {
+            lens_left: FrescoEllipse { cx: 0.596, cy: 0.326, rx: 0.019, ry: 0.0115 },
+            lens_right: FrescoEllipse { cx: 0.638, cy: 0.329, rx: 0.018, ry: 0.011 },
+            face_oval: FrescoEllipse { cx: 0.594, cy: 0.324, rx: 0.062, ry: 0.044 },
+            hair_crown: FrescoEllipse { cx: 0.593, cy: 0.278, rx: 0.074, ry: 0.036 },
+            sun_u: 0.14,
+            sun_v: 0.14,
+        }
+    } else {
+        FrescoLandmarks {
+            lens_left: FrescoEllipse { cx: 0.699, cy: 0.281, rx: 0.0096, ry: 0.0195 },
+            lens_right: FrescoEllipse { cx: 0.720, cy: 0.285, rx: 0.0088, ry: 0.0185 },
+            face_oval: FrescoEllipse { cx: 0.698, cy: 0.282, rx: 0.031, ry: 0.076 },
+            hair_crown: FrescoEllipse { cx: 0.696, cy: 0.178, rx: 0.038, ry: 0.076 },
+            sun_u: 0.08,
+            sun_v: 0.14,
+        }
+    }
+}
+
+pub fn ellipse_dist_sq(u: f64, v: f64, e: FrescoEllipse) -> f64 {
+    let dx = (u - e.cx) / e.rx
+    let dy = (v - e.cy) / e.ry
+    dx * dx + dy * dy
+}
+
+/// Maps a portfolio chapter index (`0..5`) to its coupled semantic painting region (`1..6`).
+pub fn chapter_focus_region(ch_idx: i32) -> u32 {
+    match ch_idx {
+        0 => FOCUS_SUBJECT,
+        1 => FOCUS_COLUMNS,
+        2 => FOCUS_CAPITOL,
+        3 => FOCUS_STATUE,
+        4 => FOCUS_DRAPERY,
+        5 => FOCUS_TERRACE,
+        _ => FOCUS_NONE,
+    }
+}
+
+/// Samples the living regional oil-painting pigment harmony for Liquid Glass UI rim coupling.
+/// Blends the camera pan position (`u_pan`), active chapter focus, and atmosphere palette.
+pub fn sample_fresco_harmony(u_pan: f64, focus_region: u32, atmos_idx: u32) -> FrescoHarmony {
+    // Base horizontal painting pigment gradient:
+    // Left (u=0.0): Mediterranean azure sky + warm sunlit limestone
+    // Center (u=0.55): Golden Corinthian alabaster ochre
+    // Right (u=1.0): Vermilion silk + 24k gold-leaf warmth
+    let u = if u_pan < 0.0 { 0.0 } else if u_pan > 1.0 { 1.0 } else { u_pan }
+    let r: f64 = if u < 0.55 {
+        let t = u / 0.55
+        196.0 + (238.0 - 196.0) * t
+    } else {
+        let t = (u - 0.55) / 0.45
+        238.0 + (214.0 - 238.0) * t
+    }
+    let g: f64 = if u < 0.55 {
+        let t = u / 0.55
+        214.0 + (206.0 - 214.0) * t
+    } else {
+        let t = (u - 0.55) / 0.45
+        206.0 + (122.0 - 206.0) * t
+    }
+    let b: f64 = if u < 0.55 {
+        let t = u / 0.55
+        232.0 + (152.0 - 232.0) * t
+    } else {
+        let t = (u - 0.55) / 0.45
+        152.0 + (78.0 - 152.0) * t
+    }
+
+    // Subtle semantic focus accent infusion (28% blend)
+    let (fr, fg, fb): (f64, f64, f64) = match focus_region {
+        FOCUS_SUBJECT => (244.0, 210.0, 152.0),
+        FOCUS_COLUMNS => (242.0, 214.0, 158.0),
+        FOCUS_CAPITOL => (176.0, 208.0, 238.0),
+        FOCUS_STATUE => (234.0, 224.0, 198.0),
+        FOCUS_DRAPERY => (214.0, 114.0, 74.0),
+        FOCUS_TERRACE => (232.0, 196.0, 146.0),
+        _ => (r, g, b),
+    }
+    let mr = r * 0.72 + fr * 0.28
+    let mg = g * 0.72 + fg * 0.28
+    let mb = b * 0.72 + fb * 0.28
+
+    // Atmosphere tint modulation (Golden / Aegean / Nocturne)
+    let (ar, ag, ab): (f64, f64, f64) = match atmos_idx {
+        1 => (mr * 0.86 + 26.0, mg * 0.96 + 14.0, std.f64.min(255.0, mb * 1.12 + 24.0)),
+        2 => (mr * 0.92, mg * 0.72, mb * 0.54),
+        _ => (mr, mg, mb),
+    }
+    FrescoHarmony {
+        r: std.f64.min(255.0, std.f64.max(0.0, ar)).to_f32(),
+        g: std.f64.min(255.0, std.f64.max(0.0, ag)).to_f32(),
+        b: std.f64.min(255.0, std.f64.max(0.0, ab)).to_f32(),
+        pad: 0.0f32,
+    }
+}
+
+// ── Pure Analytic Blood Oil Underpainting Synthesizer (0ms Instant Frame-0 Base) ────────────────
+
+priv fn clamp01(x: f64) -> f64 {
+    if x < 0.0 { 0.0 } else if x > 1.0 { 1.0 } else { x }
+}
+
+priv fn smoothstep(e0: f64, e1: f64, x: f64) -> f64 {
+    let t = clamp01((x - e0) / (e1 - e0))
+    t * t * (3.0 - 2.0 * t)
+}
+
+priv fn lerp(a: f64, b: f64, t: f64) -> f64 {
+    a + (b - a) * t
+}
+
+priv fn to_u8_clamped(v: f64) -> u8 {
+    let c = if v < 0.0 { 0.0 } else if v > 255.0 { 255.0 } else { v }
+    std.f64.round(c).to_u8()
+}
+
+/// Pure Blood analytic compositional oil underpainting (`192x72` desktop or `96x170` mobile).
+/// Renders instantly at Frame 0 inside `atelier-blood.wasm` before the full 1:1 bit-exact
+/// `BFSC` fresco finishes streaming, and also powers Multimodal Lens Mode 4.
+pub fn synthesize_parametric_underpaint(
+    is_portrait: bool,
+    w: u32,
+    h: u32,
+    mut out_rgba: [u8],
+) -> bool {
+    let wu = w.to_u64()
+    let hu = h.to_u64()
+    if wu == 0 || hu == 0 || out_rgba.len() < wu * hu * 4 {
+        return false
+    }
+    let wf = wu.to_f64()
+    let hf = hu.to_f64()
+
+    for y in 0..hu {
+        let v = (y.to_f64() + 0.5) / hf
+        let row_off = y * wu
+        for x in 0..wu {
+            let u = (x.to_f64() + 0.5) / wf
+
+            // Layer 0: Mediterranean azure zenith -> sunlit warm golden horizon
+            let sky_t = smoothstep(0.0, 0.85, v)
+            let r = lerp(52.0, 238.0, sky_t)
+            let g = lerp(114.0, 204.0, sky_t)
+            let b = lerp(178.0, 138.0, sky_t)
+
+            // Painterly cloud bank harmonics (pure trigonometric impasto wave)
+            let cloud = 0.5
+                + 0.28 * std.f64.sin(u * 13.5 + v * 5.2) * std.f64.cos(v * 9.8 - u * 4.1)
+                + 0.22 * std.f64.sin(u * 29.0 - v * 14.0)
+            let cloud_m = smoothstep(0.46, 0.82, cloud) * (1.0 - smoothstep(0.55, 0.92, v)) * 0.65
+            r = lerp(r, 244.0, cloud_m)
+            g = lerp(g, 224.0, cloud_m)
+            b = lerp(b, 192.0, cloud_m)
+
+            if !is_portrait {
+                // Soft painterly washes (classical Venetian oil imprimatura underpainting)
+                let col_m = smoothstep(0.49, 0.54, u) * (1.0 - smoothstep(0.83, 0.87, u))
+                let flute = 0.86 + 0.14 * std.f64.sin(u * 175.0)
+                r = lerp(r, 232.0 * flute, col_m * 0.86)
+                g = lerp(g, 194.0 * flute, col_m * 0.86)
+                b = lerp(b, 130.0 * flute, col_m * 0.86)
+
+                // Capitol rotunda soft silhouette
+                let dome_w = 0.022 + std.f64.max(0.0, v - 0.38) * 0.17
+                let dome_m = smoothstep(0.37, 0.44, v) * (1.0 - smoothstep(0.83, 0.88, v))
+                    * (1.0 - smoothstep(dome_w * 0.6, dome_w * 1.25, std.f64.abs(u - 0.402)))
+                let wing_m = smoothstep(0.62, 0.69, v) * (1.0 - smoothstep(0.84, 0.89, v))
+                    * smoothstep(0.22, 0.28, u) * (1.0 - smoothstep(0.49, 0.54, u))
+                let cap_m = clamp01(dome_m + wing_m)
+                r = lerp(r, 224.0, cap_m * 0.78)
+                g = lerp(g, 198.0, cap_m * 0.78)
+                b = lerp(b, 158.0, cap_m * 0.78)
+
+                // Warm balustrade wash
+                let bal_m = smoothstep(0.81, 0.87, v) * (1.0 - smoothstep(0.46, 0.54, u))
+                r = lerp(r, 212.0, bal_m * 0.82)
+                g = lerp(g, 182.0, bal_m * 0.82)
+                b = lerp(b, 138.0, bal_m * 0.82)
+
+                // Classical statue warm alabaster glow
+                let stat_d = ((u - 0.91) / 0.075) * ((u - 0.91) / 0.075) + ((v - 0.34) / 0.30) * ((v - 0.34) / 0.30)
+                let stat_m = 1.0 - smoothstep(0.45, 1.15, stat_d)
+                r = lerp(r, 232.0, stat_m * 0.82)
+                g = lerp(g, 210.0, stat_m * 0.82)
+                b = lerp(b, 168.0, stat_m * 0.82)
+
+                // Sweeping vermilion & gold-leaf drapery wash
+                let drape_edge = 0.98 - (u - 0.70) * 2.25
+                let drape_m = smoothstep(0.70, 0.76, u) * smoothstep(drape_edge - 0.06, drape_edge + 0.06, v)
+                let fold = 0.74 + 0.26 * std.f64.sin(u * 38.0 + v * 26.0)
+                r = lerp(r, 178.0 * fold, drape_m * 0.90)
+                g = lerp(g, 48.0 * fold, drape_m * 0.90)
+                b = lerp(b, 26.0 * fold, drape_m * 0.90)
+
+                // Soft portrait tonal mass (jacket + head + trousers)
+                let body_d = ((u - 0.682) / 0.098) * ((u - 0.682) / 0.098) + ((v - 0.56) / 0.29) * ((v - 0.56) / 0.29)
+                let body_m = 1.0 - smoothstep(0.55, 1.12, body_d)
+                let upper_dark = smoothstep(0.56, 0.36, v)
+                r = lerp(r, lerp(146.0, 42.0, upper_dark), body_m * 0.88)
+                g = lerp(g, lerp(138.0, 40.0, upper_dark), body_m * 0.88)
+                b = lerp(b, lerp(128.0, 38.0, upper_dark), body_m * 0.88)
+
+                let pants_m = smoothstep(0.79, 0.86, v) * (1.0 - smoothstep(0.055, 0.095, std.f64.abs(u - 0.685)))
+                r = lerp(r, 38.0, pants_m * 0.90)
+                g = lerp(g, 50.0, pants_m * 0.90)
+                b = lerp(b, 72.0, pants_m * 0.90)
+
+                let face_d = ((u - 0.696) / 0.036) * ((u - 0.696) / 0.036) + ((v - 0.275) / 0.088) * ((v - 0.275) / 0.088)
+                let face_m = 1.0 - smoothstep(0.50, 1.12, face_d)
+                r = lerp(r, 186.0, face_m * 0.90)
+                g = lerp(g, 132.0, face_m * 0.90)
+                b = lerp(b, 94.0, face_m * 0.90)
+
+                let hair_d = ((u - 0.694) / 0.042) * ((u - 0.694) / 0.042) + ((v - 0.175) / 0.072) * ((v - 0.175) / 0.072)
+                let hair_m = 1.0 - smoothstep(0.50, 1.10, hair_d)
+                r = lerp(r, 28.0, hair_m * 0.92)
+                g = lerp(g, 24.0, hair_m * 0.92)
+                b = lerp(b, 22.0, hair_m * 0.92)
+            } else {
+                // Mobile portrait soft Venetian oil underpainting washes
+                let col_m = smoothstep(0.40, 0.46, u) * (1.0 - smoothstep(0.62, 0.68, v))
+                let flute = 0.86 + 0.14 * std.f64.sin(u * 90.0)
+                r = lerp(r, 230.0 * flute, col_m * 0.86)
+                g = lerp(g, 192.0 * flute, col_m * 0.86)
+                b = lerp(b, 128.0 * flute, col_m * 0.86)
+
+                let floor_m = smoothstep(0.60, 0.66, v)
+                r = lerp(r, 208.0, floor_m * 0.85)
+                g = lerp(g, 174.0, floor_m * 0.85)
+                b = lerp(b, 126.0, floor_m * 0.85)
+
+                let dome_w = 0.024 + std.f64.max(0.0, v - 0.18) * 0.72
+                let dome_m = smoothstep(0.17, 0.22, v) * (1.0 - smoothstep(0.41, 0.46, v))
+                    * (1.0 - smoothstep(dome_w * 0.6, dome_w * 1.2, std.f64.abs(u - 0.225)))
+                r = lerp(r, 222.0, dome_m * 0.78)
+                g = lerp(g, 196.0, dome_m * 0.78)
+                b = lerp(b, 156.0, dome_m * 0.78)
+
+                let bust_d = ((u - 0.13) / 0.23) * ((u - 0.13) / 0.23) + ((v - 0.52) / 0.12) * ((v - 0.52) / 0.12)
+                let bust_m = 1.0 - smoothstep(0.50, 1.12, bust_d)
+                r = lerp(r, 228.0, bust_m * 0.84)
+                g = lerp(g, 206.0, bust_m * 0.84)
+                b = lerp(b, 166.0, bust_m * 0.84)
+
+                let cur_top = smoothstep(0.58 + v * 0.20, 0.68 + v * 0.20, u) * (1.0 - smoothstep(0.58, 0.65, v))
+                let cur_bot = (1.0 - smoothstep(0.28, 0.36, u)) * smoothstep(0.61, 0.67, v)
+                let cur_m = clamp01(cur_top + cur_bot)
+                let fold = 0.74 + 0.26 * std.f64.sin(u * 26.0 + v * 18.0)
+                r = lerp(r, 176.0 * fold, cur_m * 0.90)
+                g = lerp(g, 46.0 * fold, cur_m * 0.90)
+                b = lerp(b, 24.0 * fold, cur_m * 0.90)
+
+                let body_d = ((u - 0.57) / 0.18) * ((u - 0.57) / 0.18) + ((v - 0.455) / 0.12) * ((v - 0.455) / 0.12)
+                let body_m = 1.0 - smoothstep(0.50, 1.12, body_d)
+                let upper_dark = smoothstep(0.47, 0.36, v)
+                r = lerp(r, lerp(142.0, 42.0, upper_dark), body_m * 0.88)
+                g = lerp(g, lerp(136.0, 40.0, upper_dark), body_m * 0.88)
+                b = lerp(b, lerp(126.0, 38.0, upper_dark), body_m * 0.88)
+
+                let pants_d = ((u - 0.545) / 0.14) * ((u - 0.545) / 0.14) + ((v - 0.73) / 0.19) * ((v - 0.73) / 0.19)
+                let pants_m = 1.0 - smoothstep(0.55, 1.10, pants_d)
+                r = lerp(r, 36.0, pants_m * 0.90)
+                g = lerp(g, 48.0, pants_m * 0.90)
+                b = lerp(b, 70.0, pants_m * 0.90)
+
+                let face_d = ((u - 0.592) / 0.068) * ((u - 0.592) / 0.068) + ((v - 0.324) / 0.044) * ((v - 0.324) / 0.044)
+                let face_m = 1.0 - smoothstep(0.50, 1.12, face_d)
+                r = lerp(r, 186.0, face_m * 0.90)
+                g = lerp(g, 132.0, face_m * 0.90)
+                b = lerp(b, 94.0, face_m * 0.90)
+
+                let hair_d = ((u - 0.590) / 0.078) * ((u - 0.590) / 0.078) + ((v - 0.278) / 0.036) * ((v - 0.278) / 0.036)
+                let hair_m = 1.0 - smoothstep(0.50, 1.10, hair_d)
+                r = lerp(r, 28.0, hair_m * 0.92)
+                g = lerp(g, 24.0, hair_m * 0.92)
+                b = lerp(b, 22.0, hair_m * 0.92)
+            }
+
+            // Subtle impasto brushwork micro-grain
+            let grain = std.f64.sin(u * 211.0 + v * 97.0) * 4.0
+            let off = (row_off + x) * 4
+            out_rgba[off] = to_u8_clamped(r + grain)
+            out_rgba[off + 1] = to_u8_clamped(g + grain * 0.85)
+            out_rgba[off + 2] = to_u8_clamped(b + grain * 0.7)
+            out_rgba[off + 3] = 255u8
+        }
+    }
+    true
+}

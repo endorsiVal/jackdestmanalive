@@ -1,6 +1,17 @@
-/// WebGL2 GLSL ES 3.00 Living Sunlit Impasto & Fluid Optical Caustic Shaders.
-/// Portrait pixels remain 100% untouched: all optics composite on a separate screen-blended
-/// premultiplied-alpha canvas driven by Blood WASM uniforms at up to 120Hz.
+/// WebGL2 GLSL ES 3.00 Unified Living Blood Fresco & Multimodal Optical Engine.
+///
+/// Renders the entire classical oil painting directly from Blood WASM linear memory
+/// (ZERO browser <img> / .webp / .png wallpaper assets!):
+///   - uAlbedo      : 1:1 bit-exact Blood LOCO-I decoded oil painting (2048x768 / 756x1344)
+///   - uReliefDepth : Blood-computed Sobel impasto brushstroke normals (rg), depth (b), ridge (a)
+///   - uSemantics   : Blood-computed semantic materials (r), face protection (g), spec (b), breeze (a)
+///   - uUnderpaint  : Blood pure-analytic Frame-0 Venetian oil imprimatura underpainting
+///
+/// At rest (uInteractMix <= 0.001 && uLensMode < 0.5), evaluates exact 1:1 texture(uAlbedo, vUv)
+/// with 0.00 drift for deterministic bit-exact parity. During interaction, awakens 2.5D depth
+/// parallax, live eyeglass reflections, impasto brushstroke relighting, 24k gold-leaf glints,
+/// laurel breeze, chapter-coupled semantic spotlighting, fluid wakes, caustics, and the
+/// discoverable Multimodal Blood Optical Lens ('M' key).
 namespace atelier.core
 
 pub const VERTEX_SHADER: str = r#"#version 300 es
@@ -13,12 +24,15 @@ void main() {
 }"#
 
 pub const FRAGMENT_SHADER: str = r#"#version 300 es
-precision mediump float;
+precision highp float;
 in vec2 vUv;
 out vec4 fragColor;
 
-uniform sampler2D uDepth;
-uniform float uHasDepth;
+uniform sampler2D uAlbedo;
+uniform sampler2D uReliefDepth;
+uniform sampler2D uSemantics;
+uniform sampler2D uUnderpaint;
+
 uniform float uTime;
 uniform vec2 uResolution;
 uniform vec2 uPointer;
@@ -27,6 +41,15 @@ uniform float uPanU;
 uniform vec3 uAtmosWeights;
 uniform vec3 uRipples[4];
 uniform vec3 uWakes[8];
+
+uniform vec2 uParallax;
+uniform float uFrescoMix;
+uniform float uInteractMix;
+uniform float uFocusRegion;
+uniform float uFocusStrength;
+uniform float uLensMode;
+uniform float uLensRadius;
+uniform vec4 uEyeLenses;
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -56,14 +79,13 @@ float fbm(vec2 p) {
   return v;
 }
 
-float motesLayer(vec2 uv, float scale, float speed, float time, vec2 ptr, vec2 ptrVel) {
-  vec2 aspect = vec2(uResolution.x / max(1.0, uResolution.y), 1.0);
-  vec2 p = uv * aspect * scale;
+float motesLayer(vec2 uv, float scale, float speed, float time, vec2 ptr, vec2 ptrVel, float aspect) {
+  vec2 asp = vec2(aspect, 1.0);
+  vec2 p = uv * asp * scale;
   p.x -= time * speed * 0.44;
   p.y += sin(time * 0.36 + p.x * 0.52) * 0.26;
 
-  // Fluid slipstream deflection around cursor + velocity wake
-  vec2 delta = (uv - ptr) * aspect;
+  vec2 delta = (uv - ptr) * asp;
   float ptrDist = length(delta);
   float influence = exp(-ptrDist * 6.5);
   p += normalize(delta + 0.0001) * influence * 0.22;
@@ -82,71 +104,194 @@ float motesLayer(vec2 uv, float scale, float speed, float time, vec2 ptr, vec2 p
   return smoothstep(size, size * 0.10, d) * twinkle * step(0.62, rnd);
 }
 
+vec3 semanticPalette(float matId) {
+  if (matId < 0.5) return vec3(0.27, 0.58, 0.88);      // 0: Sky & Clouds
+  if (matId < 1.5) return vec3(0.87, 0.78, 0.50);      // 1: Capitol Rotunda
+  if (matId < 2.5) return vec3(0.92, 0.73, 0.38);      // 2: Corinthian Columns
+  if (matId < 3.5) return vec3(0.96, 0.94, 0.88);      // 3: Marble Statue
+  if (matId < 4.5) return vec3(0.29, 0.66, 0.34);      // 4: Laurel Foliage
+  if (matId < 5.5) return vec3(0.84, 0.19, 0.16);      // 5: Vermilion Silk
+  if (matId < 6.5) return vec3(1.00, 0.88, 0.25);      // 6: 24k Gold Leaf
+  if (matId < 7.5) return vec3(0.44, 0.36, 0.77);      // 7: Subject Body
+  if (matId < 8.5) return vec3(1.00, 0.66, 0.52);      // 8: Protected Face
+  return vec3(0.25, 1.00, 0.97);                       // 9: Clear Eyeglasses
+}
+
+float regionMatch(float focusRegion, float matId, float depth) {
+  if (focusRegion < 0.5) return 0.0;
+  if (focusRegion < 1.5) return (matId > 6.5) ? 1.0 : 0.0;                      // About -> Subject & Glasses
+  if (focusRegion < 2.5) return (abs(matId - 2.0) < 0.5) ? 1.0 : 0.0;           // Work -> Corinthian Columns
+  if (focusRegion < 3.5) return (matId < 1.5) ? 1.0 : 0.0;                      // Projects -> Capitol & Sky
+  if (focusRegion < 4.5) return (abs(matId - 3.0) < 0.5 || abs(matId - 4.0) < 0.5) ? 1.0 : 0.0; // Blog -> Statue & Laurel
+  if (focusRegion < 5.5) return (abs(matId - 5.0) < 0.5 || abs(matId - 6.0) < 0.5) ? 1.0 : 0.0; // Wishlist -> Vermilion & Gold
+  return smoothstep(0.35, 0.92, depth) * 0.55;                                   // Contact -> Terrace convergence
+}
+
 void main() {
   vec2 uv = vUv;
+
+  // Deterministic 1:1 Bit-Exact Fast Path (zero drift when resting or in parity verification!)
+  if (uInteractMix <= 0.001 && uLensMode < 0.5) {
+    vec3 exactRgb = texture(uAlbedo, uv).rgb;
+    if (uFrescoMix >= 0.999) {
+      fragColor = vec4(exactRgb, 1.0);
+    } else {
+      vec3 underRgb = texture(uUnderpaint, uv).rgb;
+      fragColor = vec4(mix(underRgb, exactRgb, uFrescoMix), 1.0);
+    }
+    return;
+  }
+
   float aspect = uResolution.x / max(1.0, uResolution.y);
+  vec2 asp = vec2(aspect, 1.0);
 
-  vec2 ptrDelta = (uv - uPointer) * vec2(aspect, 1.0);
-  float ptrDistSq = dot(ptrDelta, ptrDelta);
+  // Sample Blood-computed Multimodal G-Buffer
+  vec4 rd0 = texture(uReliefDepth, uv);
+  vec4 sem0 = texture(uSemantics, uv);
+  float depth0 = rd0.b;
+  float protect0 = sem0.g;
+  float breeze0 = sem0.a;
 
-  float depth = 0.0;
-  float edgeRim = 0.0;
-  float impastoSpec = 0.0;
+  // 1. Depth-Aware 2.5D Multi-Plane Parallax (edge-disocclusion & face-identity guarded!)
+  vec2 sampleUv = uv;
+  float parAmp = uInteractMix * (1.0 - protect0 * 0.78);
+  vec2 parShift = uParallax * (depth0 - 0.55) * parAmp;
 
-  if (uHasDepth > 0.5) {
-    depth = texture(uDepth, uv).r;
-    vec2 texel = vec2(2.0 / 640.0, 2.0 / 240.0);
-    float dL = texture(uDepth, uv - vec2(texel.x, 0.0)).r;
-    float dU = texture(uDepth, uv - vec2(0.0, texel.y)).r;
+  // 2. Whisper-soft Mediterranean Breeze on Laurel Foliage & Vermilion Drapery Edges ONLY
+  float breezeMask = breeze0 * (1.0 - protect0) * uInteractMix;
+  vec2 breezeShift = vec2(0.0);
+  if (breezeMask > 0.05) {
+    float wave = sin(uTime * 1.45 + uv.x * 16.0 + uv.y * 9.0) * 0.65
+      + cos(uTime * 0.92 - uv.y * 13.0) * 0.35;
+    breezeShift = vec2(wave, wave * 0.45) * 0.00072 * breezeMask;
+  }
 
-    float leftEdge = clamp((depth - dL) * 2.6, 0.0, 1.0);
-    float topEdge = clamp((depth - dU) * 1.85, 0.0, 1.0);
-    edgeRim = (leftEdge * 0.72 + topEdge * 0.46) * smoothstep(0.18, 0.72, depth);
-
-    // Pointer-coupled impasto relief shimmer (only sample dR/dD inside cursor radius)
-    if (ptrDistSq < 0.45 && depth > 0.14) {
-      float dR = texture(uDepth, uv + vec2(texel.x, 0.0)).r;
-      float dD = texture(uDepth, uv + vec2(0.0, texel.y)).r;
-      vec3 reliefN = normalize(vec3((dL - dR) * 3.4, (dU - dD) * 3.4, 0.42));
-      vec3 ptrLightDir = normalize(vec3(-ptrDelta, 0.58));
-      vec3 halfVec = normalize(ptrLightDir + vec3(0.0, 0.0, 1.0));
-      float ndh = max(dot(reliefN, halfVec), 0.0);
-      float ndh2 = ndh * ndh;
-      float ndh4 = ndh2 * ndh2;
-      float ndh14 = ndh4 * ndh4 * ndh4 * ndh2;
-      float ptrFalloff = exp(-ptrDistSq * 5.2);
-      float gradMag = clamp(length(vec2(dR - dL, dD - dU)) * 4.5, 0.0, 1.0);
-      impastoSpec = ndh14 * gradMag * ptrFalloff * smoothstep(0.14, 0.78, depth) * 0.24;
+  vec2 disp = parShift + breezeShift;
+  vec4 rd = rd0;
+  vec4 sem = sem0;
+  if (dot(disp, disp) > 1e-10) {
+    vec2 candUv = clamp(uv + disp, vec2(0.0005), vec2(0.9995));
+    vec4 rdCand = texture(uReliefDepth, candUv);
+    vec4 semCand = texture(uSemantics, candUv);
+    // Reject displacement across sharp depth silhouettes or onto protected facial features
+    float disocc = 1.0 - smoothstep(0.14, 0.30, abs(rdCand.b - depth0));
+    float safeMix = disocc * (1.0 - max(protect0, semCand.g) * 0.85);
+    sampleUv = mix(uv, candUv, safeMix);
+    if (safeMix > 0.995) {
+      rd = rdCand;
+      sem = semCand;
+    } else if (safeMix > 0.01) {
+      rd = texture(uReliefDepth, sampleUv);
+      sem = texture(uSemantics, sampleUv);
     }
   }
 
-  // Pan-coupled depth-occluded crepuscular Mediterranean sunbeams
+  // Sample exact Blood 1:1 oil painting
+  vec3 albedo = texture(uAlbedo, sampleUv).rgb;
+  if (uFrescoMix < 0.999) {
+    albedo = mix(texture(uUnderpaint, sampleUv).rgb, albedo, uFrescoMix);
+  }
+
+  float depth = rd.b;
+  float ridge = rd.a;
+  float matId = floor(sem.r * (255.0 / 28.0) + 0.5);
+  float protect = sem.g;
+  float specMask = sem.b;
+
+  // Decode Blood-computed Sobel impasto brushstroke normal
+  vec2 nxy = (rd.rg - 0.5) * 2.0;
+  float nz = sqrt(max(0.08, 1.0 - dot(nxy, nxy)));
+  vec3 normal = normalize(vec3(nxy, nz));
+
+  vec2 ptrDelta = (uv - uPointer) * asp;
+  float ptrDistSq = dot(ptrDelta, ptrDelta);
+  float ptrFalloff = exp(-ptrDistSq * 4.6);
+
+  // 3. Smoothly crossfaded 3-atmosphere optical palette (Golden / Aegean / Nocturne)
+  vec3 aw = uAtmosWeights;
+  vec3 sunColor =
+    vec3(1.00, 0.88, 0.66) * aw.x +
+    vec3(0.84, 0.94, 1.00) * aw.y +
+    vec3(0.96, 0.68, 0.36) * aw.z;
+  vec3 rimColor =
+    vec3(1.00, 0.86, 0.58) * aw.x +
+    vec3(0.88, 0.95, 1.00) * aw.y +
+    vec3(1.00, 0.74, 0.42) * aw.z;
+  vec3 causticTint =
+    vec3(1.00, 0.94, 0.84) * aw.x +
+    vec3(0.82, 0.95, 1.00) * aw.y +
+    vec3(1.00, 0.80, 0.56) * aw.z;
+
+  // 4. Physical Oil-Paint Impasto Brushstroke Relighting (Museum Gallery Key Light)
+  vec3 lightDir = normalize(vec3(-ptrDelta * 1.4, 0.62));
+  vec3 halfVec = normalize(lightDir + vec3(0.0, 0.0, 1.0));
+  float ndh = max(dot(normal, halfVec), 0.0);
+  float ndh2 = ndh * ndh;
+  float ndh4 = ndh2 * ndh2;
+  float ndh10 = ndh4 * ndh4 * ndh2;
+  float impastoLight = ndh10 * ridge * specMask * ptrFalloff * (1.0 - protect * 0.72) * 0.24;
+
+  // Subtle silhouette rim light (depth gradient)
+  vec2 dTex = vec2(2.0 / 640.0, 2.0 / 240.0);
+  float dL = texture(uReliefDepth, sampleUv - vec2(dTex.x, 0.0)).b;
+  float dU = texture(uReliefDepth, sampleUv - vec2(0.0, dTex.y)).b;
+  float edgeRim = (clamp((depth - dL) * 2.5, 0.0, 1.0) * 0.70 + clamp((depth - dU) * 1.8, 0.0, 1.0) * 0.45)
+    * smoothstep(0.18, 0.72, depth);
+
+  // 5. Personified Clear Eyeglass Optical Reflection (MAT_GLASSES == 9)
+  float glassGlint = 0.0;
+  if (matId > 8.5) {
+    vec2 lCenter = (length(uv - uEyeLenses.xy) < length(uv - uEyeLenses.zw)) ? uEyeLenses.xy : uEyeLenses.zw;
+    vec2 rel = (uv - lCenter) * asp;
+    vec2 ptrTilt = (uPointer - lCenter) * asp;
+    float sweep = dot(rel, normalize(vec2(0.76, 0.65))) - dot(ptrTilt, vec2(0.042, 0.022)) - (uPanU - 0.76) * 0.015;
+    float band1 = exp(-(sweep * 170.0) * (sweep * 170.0));
+    float band2 = exp(-((sweep - 0.0085) * 260.0) * ((sweep - 0.0085) * 260.0)) * 0.48;
+    float rimCatch = smoothstep(0.84, 0.99, specMask) * (0.20 + 0.35 * ptrFalloff);
+    glassGlint = (band1 * 0.36 + band2 * 0.24 + rimCatch * 0.22) * uInteractMix;
+  }
+
+  // 6. 24k Gold-Leaf Embroidery Glint (MAT_GOLD_LEAF == 6)
+  float goldGlint = 0.0;
+  if (abs(matId - 6.0) < 0.5) {
+    float ndh18 = ndh4 * ndh4 * ndh4 * ndh4 * ndh2;
+    float sparkle = 0.55 + 0.45 * sin(uv.x * 240.0 + uv.y * 180.0 + uTime * 2.1 + uPanU * 6.0);
+    goldGlint = (ndh18 * 0.42 * (0.35 + ptrFalloff) + sparkle * ridge * 0.14) * uInteractMix;
+  }
+
+  // 7. Semantic Chapter-Coupled Museum Spotlighting (UI <-> Painting Visual Language)
+  vec3 baseCol = albedo;
+  if (uFocusStrength > 0.005 && uFocusRegion > 0.5) {
+    float matched = regionMatch(uFocusRegion, matId, depth);
+    float lift = mix(-0.045, 0.085, matched) * uFocusStrength;
+    baseCol *= (1.0 + lift);
+    baseCol += rimColor * (matched * (0.045 + ridge * 0.05) * uFocusStrength);
+  }
+
+  // 8. Pan-Coupled Crepuscular Sunbeams, Sky Glow & Motes (strictly behind depth!)
   vec2 sunOrigin = vec2(0.04 + (uPanU - 0.5) * 0.14, 0.12);
   vec2 toSun = uv - sunOrigin;
   float angle = atan(toSun.y, toSun.x * aspect);
   float dist = length(vec2(toSun.x * aspect, toSun.y));
-  float rayNoise = fbm(vec2(angle * 7.8 + uTime * 0.042 + uPanU * 0.35, dist * 1.45 - uTime * 0.065));
-  float rn = clamp(rayNoise, 0.0, 1.0);
-  float shafts = rn * rn;
-  float radialFade = smoothstep(1.95, 0.04, dist);
+  float rn = clamp(fbm(vec2(angle * 7.8 + uTime * 0.042 + uPanU * 0.35, dist * 1.45 - uTime * 0.065)), 0.0, 1.0);
   float skyVisibility = 1.0 - depth * 0.84;
-  float crepuscular = shafts * radialFade * skyVisibility * 0.16;
+  float crepuscular = (rn * rn) * smoothstep(1.95, 0.04, dist) * skyVisibility * 0.15;
 
   float cloudBreath = noise(uv * vec2(3.6, 2.4) + vec2(uTime * 0.022, -uTime * 0.013)) * 0.67
     + noise(uv * vec2(7.3, 4.9) + vec2(11.3 + uTime * 0.04, 7.1 - uTime * 0.025)) * 0.33;
   float skyBand = smoothstep(0.68, 0.04, uv.y) * skyVisibility;
-  float skyGlow = smoothstep(0.42, 0.86, cloudBreath) * skyBand * 0.075;
+  float skyGlow = smoothstep(0.42, 0.86, cloudBreath) * skyBand * 0.065;
 
-  float m1 = motesLayer(uv, 7.5, 0.056, uTime, uPointer, uPointerVel);
-  float m2 = motesLayer(uv + vec2(0.37, 0.19), 13.0, 0.034, uTime, uPointer, uPointerVel) * 0.68;
-  float motes = (m1 + m2) * (0.28 + 0.24 * skyBand);
+  float m1 = motesLayer(uv, 7.5, 0.056, uTime, uPointer, uPointerVel, aspect);
+  float m2 = motesLayer(uv + vec2(0.37, 0.19), 13.0, 0.034, uTime, uPointer, uPointerVel, aspect) * 0.68;
+  float motes = (m1 + m2) * (0.24 + 0.24 * skyBand);
 
-  // Interactive expanding prismatic water-caustic click ripples (4 slots)
+  // 9. Prismatic Water-Caustic Click Ripples (4 slots)
   vec3 causticRGB = vec3(0.0);
   for (int i = 0; i < 4; i++) {
     float age = uRipples[i].z;
     if (age > 0.0 && age < 2.8) {
-      vec2 d = (uv - uRipples[i].xy) * vec2(aspect, 1.0);
+      vec2 d = (uv - uRipples[i].xy) * asp;
       float waveR = age * 0.35;
       float r = length(d) - depth * 0.028;
       if (abs(r - waveR) < 0.26) {
@@ -160,17 +305,17 @@ void main() {
         float ringG = exp(-(drG * drG));
         float ringB = exp(-(drB * drB));
         float subRing = exp(-(drS * drS)) * 0.52;
-        causticRGB += vec3(ringR + subRing * 0.9, ringG + subRing, ringB + subRing * 1.14) * shimmer * fade * 0.40;
+        causticRGB += vec3(ringR + subRing * 0.9, ringG + subRing, ringB + subRing * 1.14) * shimmer * fade * 0.38;
       }
     }
   }
 
-  // Continuous evaporating fluid light-wake ribbon (8 nodes) on cursor/touch glide
+  // 10. Evaporating Fluid Light-Wake Ribbon (8 nodes)
   vec3 wakeRGB = vec3(0.0);
   for (int i = 0; i < 8; i++) {
     float age = uWakes[i].z;
     if (age > 0.0 && age < 1.15) {
-      vec2 d = (uv - uWakes[i].xy) * vec2(aspect, 1.0);
+      vec2 d = (uv - uWakes[i].xy) * asp;
       float d2 = dot(d, d);
       if (d2 < 0.055) {
         float r = sqrt(d2) - depth * 0.012;
@@ -179,39 +324,71 @@ void main() {
         float core = exp(-d2 / (0.0011 + age * 0.0042));
         float drW = (r - (0.014 + age * 0.095)) * 34.0;
         float ring = exp(-(drW * drW)) * 0.42;
-        wakeRGB += vec3(core * 1.04 + ring * 1.08, core + ring, core * 0.94 + ring * 1.12) * fade * 0.13;
+        wakeRGB += vec3(core * 1.04 + ring * 1.08, core + ring, core * 0.94 + ring * 1.12) * fade * 0.12;
       }
     }
   }
 
-  float velBoost = clamp(length(uPointerVel) * 0.35, 0.0, 0.045);
-  float ptrGlow = exp(-ptrDistSq * 14.0) * (0.065 + velBoost);
+  float velBoost = clamp(length(uPointerVel) * 0.32, 0.0, 0.042);
+  float ptrGlow = exp(-ptrDistSq * 14.0) * (0.045 + velBoost) * (1.0 - protect * 0.55);
 
-  // Smoothly crossfaded 3-atmosphere optical palette (Golden / Aegean / Nocturne)
-  vec3 w = uAtmosWeights;
-  vec3 sunColor =
-    vec3(1.00, 0.88, 0.66) * w.x +
-    vec3(0.84, 0.94, 1.00) * w.y +
-    vec3(0.96, 0.68, 0.36) * w.z;
-  vec3 rimColor =
-    vec3(1.00, 0.86, 0.58) * w.x +
-    vec3(0.88, 0.95, 1.00) * w.y +
-    vec3(1.00, 0.74, 0.42) * w.z;
-  vec3 causticTint =
-    vec3(1.00, 0.94, 0.84) * w.x +
-    vec3(0.82, 0.95, 1.00) * w.y +
-    vec3(1.00, 0.80, 0.56) * w.z;
+  float crepScale = 1.0 * aw.x + 1.04 * aw.y + 0.82 * aw.z;
+  float rimScale = 1.0 * aw.x + 1.06 * aw.y + 1.38 * aw.z;
 
-  float crepScale = 1.0 * w.x + 1.04 * w.y + 0.82 * w.z;
-  float rimScale = 1.0 * w.x + 1.06 * w.y + 1.38 * w.z;
-
-  vec3 col =
+  vec3 atmos =
     sunColor * (crepuscular * crepScale + skyGlow + ptrGlow) +
-    rimColor * (edgeRim * 0.20 * rimScale + impastoSpec * rimScale) +
-    sunColor * (motes * 0.85) +
+    rimColor * (edgeRim * 0.18 * rimScale + impastoLight * rimScale) +
+    vec3(1.00, 0.98, 0.92) * glassGlint +
+    vec3(1.00, 0.88, 0.46) * goldGlint +
+    sunColor * (motes * 0.78) +
     (causticRGB + wakeRGB) * causticTint;
 
-  float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 0.86);
-  // Strictly premultiplied output for WebKit/Blink compositor correctness
-  fragColor = vec4(min(col, vec3(alpha)), alpha);
+  // Screen-blend living optics onto base painting scaled by uInteractMix
+  vec3 composed = 1.0 - (1.0 - clamp(baseCol, 0.0, 1.0)) * (1.0 - clamp(atmos * uInteractMix, 0.0, 0.92));
+
+  // Subtle atmosphere tonal harmony (Nocturne warm twilight vignette, Aegean crisp breeze)
+  vec3 atmosGrade =
+    vec3(1.00, 1.00, 1.00) * aw.x +
+    vec3(0.97, 1.00, 1.04) * aw.y +
+    vec3(0.84, 0.78, 0.76) * aw.z;
+  composed *= mix(vec3(1.0), atmosGrade, uInteractMix);
+
+  // 11. Discoverable Multimodal Blood Optical Reveal Lens ('M' key)
+  if (uLensMode >= 0.5 && uLensRadius > 0.005) {
+    float lDist = length(ptrDelta);
+    float inside = 1.0 - smoothstep(uLensRadius - 0.004, uLensRadius, lDist);
+    float dRing = lDist - uLensRadius;
+    float bezel = exp(-((dRing * 280.0) * (dRing * 280.0)));
+    float outerHalo = exp(-(((dRing - 0.006) * 140.0) * ((dRing - 0.006) * 140.0)));
+    if (inside > 0.001 || bezel > 0.005 || outerHalo > 0.005) {
+      vec3 modalCol = composed;
+      if (uLensMode < 1.5) {
+        // Mode 1: Live Blood Sobel Impasto Surface Normals
+        modalCol = vec3(normal.x * 0.5 + 0.5, normal.y * 0.5 + 0.5, clamp(0.55 + ridge * 0.45, 0.0, 1.0));
+      } else if (uLensMode < 2.5) {
+        // Mode 2: Live Blood Semantic Material & Personification Field
+        vec3 sp = semanticPalette(matId);
+        modalCol = mix(composed * 0.25, sp, 0.84) + vec3(ridge * 0.14);
+      } else if (uLensMode < 3.5) {
+        // Mode 3: Live Blood Multi-Plane Elevation Depth Field with fine contour lines
+        vec3 deepC = vec3(0.05, 0.12, 0.27);
+        vec3 midC = vec3(0.76, 0.48, 0.18);
+        vec3 nearC = vec3(0.99, 0.94, 0.80);
+        vec3 dCol = depth < 0.55 ? mix(deepC, midC, depth / 0.55) : mix(midC, nearC, (depth - 0.55) / 0.45);
+        float contour = smoothstep(0.92, 0.99, abs(sin(depth * 75.39822)));
+        modalCol = mix(dCol, vec3(1.0, 0.98, 0.92), contour * 0.28) + vec3(ridge * 0.12);
+      } else {
+        // Mode 4: Pure Blood Analytic Venetian Underpainting
+        modalCol = texture(uUnderpaint, sampleUv).rgb;
+      }
+      composed = mix(composed, modalCol, inside);
+      // Crisp hand-ground Liquid Glass bevel + subtle refractive drop shadow
+      composed *= (1.0 - outerHalo * 0.24 * (1.0 - inside));
+      float rimArc = smoothstep(-0.15, 0.95, dot(normalize(ptrDelta + 0.0001), normalize(vec2(-0.65, -0.76))));
+      vec3 bezelCol = mix(vec3(0.92, 0.85, 0.74), vec3(1.00, 0.99, 0.94), rimArc);
+      composed += bezelCol * bezel * (0.52 + 0.42 * rimArc);
+    }
+  }
+
+  fragColor = vec4(clamp(composed, 0.0, 1.0), 1.0);
 }"#

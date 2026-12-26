@@ -51,9 +51,56 @@ priv fn resolve_out_dir(args: Vec<str>) -> str {
     ".."
 }
 
+priv fn parse_u32_arg(s: str) -> u32 {
+    try {
+        std.num.parse_u64(s)?.to_u32()
+    } catch {
+        std.Malformed { .. } => 0,
+        std.Overflow => 0,
+    }
+}
+
 pub fn main() -> u8 {
     provide { std.sys.SystemFs, std.sys.SystemStdio, std.sys.SystemEnv } {
-        let out_dir = resolve_out_dir(std.os.args())
+        let args = std.os.args()
+        if args.len() >= 9 && args[0] == "--compile-fresco" {
+            let rgb_path = args[1].clone()
+            let w = parse_u32_arg(args[2])
+            let h = parse_u32_arg(args[3])
+            let is_portrait = args[4] == "1"
+            let depth_path = args[5].clone()
+            let dw = parse_u32_arg(args[6])
+            let dh = parse_u32_arg(args[7])
+            let out_bfsc = args[8].clone()
+            let debug_dir = if args.len() >= 10 { args[9].clone() } else { "" }
+            try {
+                let rep = compile_bfsc_file(
+                    rgb_path,
+                    w,
+                    h,
+                    is_portrait,
+                    depth_path,
+                    dw,
+                    dh,
+                    out_bfsc,
+                    debug_dir,
+                )?
+                if !rep.verified_exact {
+                    std.sys.Stdio.eprintln("fresco parity verification FAILED for $out_bfsc")
+                    return 2
+                }
+                let msg = "atelier-fresco (Blood 0.0.23): compiled $out_bfsc (${rep.width}x${rep.height}, raw=${rep.raw_rgb_bytes}B -> bfsc=${rep.bfsc_bytes}B, fnv64=${rep.fnv64}, exact_1to1=true)\n"
+                std.sys.Stdio.write_out(msg)?
+                return 0
+            } catch {
+                std.sys.IoError { path, kind } => {
+                    std.sys.Stdio.eprintln("fresco compiler error at $path ($kind)")
+                    return 1
+                }
+            }
+        }
+
+        let out_dir = resolve_out_dir(args)
         try {
             let r = generate_site(out_dir)?
             let msg = "atelier-generator (Blood 0.0.23): emitted site to $out_dir\n  index.html: ${r.index_bytes}B\n  post1.html: ${r.post1_bytes}B\n  404.html: ${r.not_found_bytes}B\n  assets/living/atelier-blood.css: ${r.css_bytes}B\n  assets/living/atelier-blood-host.js: ${r.host_js_bytes}B\n"

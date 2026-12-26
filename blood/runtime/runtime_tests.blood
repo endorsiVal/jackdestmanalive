@@ -1,15 +1,16 @@
 /// ABI layout and export verification tests for `atelier-runtime`.
 namespace atelier.runtime
 
-test "ABI struct sizes match zero-padding v2 wire contract" {
-    assert ab_frame_size() == 328
+test "ABI struct sizes match zero-padding v3 wire contract" {
+    assert ab_frame_size() == 392
+    assert ab_bfsc_header_size() == 40
     assert ab_cached_surface_size() == 40
     assert ab_surface_size() == 48
     assert ab_cached_loupe_size() == 32
     assert ab_loupe_size() == 24
     assert ab_key_action_size() == 8
     assert ab_mote_size() == 32
-    assert ab_state_size() >= 640
+    assert ab_state_size() >= 680
 }
 
 test "WASM string, slug, and upgraded shader exports round-trip accurately" {

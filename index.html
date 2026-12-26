@@ -15,30 +15,24 @@
   <link rel="preload" as="font" type="font/ttf" href="/assets/living/fonts/InstrumentSerif-Regular.ttf" crossorigin>
   <link rel="preload" as="font" type="font/ttf" href="/assets/living/fonts/InstrumentSerif-Italic.ttf" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/living/fonts/Geist-Variable.woff2" crossorigin>
-  <link rel="preload" as="image" type="image/webp" href="/assets/living/portrait-desktop-v2.webp" media="(min-width: 1025px), (orientation: landscape)">
-  <link rel="preload" as="image" type="image/webp" href="/assets/living/portrait-phone-v3.webp" media="(orientation: portrait) and (max-width: 1024px)">
-  <link rel="preload" as="fetch" href="/assets/living/atelier-blood.wasm?v=20261226b" crossorigin>
-  <link rel="stylesheet" href="/assets/living/atelier-blood.css?v=20261226b">
-  <script defer src="/assets/living/atelier-blood-host.js?v=20261226b" data-wasm="/assets/living/atelier-blood.wasm?v=20261226b"></script>
+  <link rel="preload" as="fetch" href="/assets/living/atelier-blood.wasm?v=20261226c" crossorigin>
+  <link rel="stylesheet" href="/assets/living/atelier-blood.css?v=20261226c">
+  <script defer src="/assets/living/atelier-blood-host.js?v=20261226c" data-wasm="/assets/living/atelier-blood.wasm?v=20261226c" data-fresco-desktop="/assets/living/fresco-desktop.bfsc?v=20261226c" data-fresco-phone="/assets/living/fresco-phone.bfsc?v=20261226c"></script>
 </head>
 <body>
   <main class="atelier" id="atelier">
-    <!-- Full-Bleed Living Panoramic Fresco Stage -->
+    <!-- Full-Bleed Living Panoramic Blood Fresco Stage (100% Blood WASM Synthesized) -->
     <div class="stage" id="stage">
       <div class="camera" id="camera">
         <div class="painting-layer" id="painting-layer">
-          <picture>
-            <source media="(orientation: portrait) and (max-width: 1024px)" type="image/webp" srcset="/assets/living/portrait-phone-v3.webp">
-            <source media="(orientation: portrait) and (max-width: 1024px)" srcset="/assets/living/portrait-phone.png?v=3">
-            <source type="image/webp" srcset="/assets/living/portrait-desktop-v2.webp">
-            <img
-              id="painting"
-              src="/assets/living/portrait-original-1bec34c5.png"
-              alt="Classical impasto oil painting portrait of Aarya Atluri framed by golden Corinthian columns, vermilion drapery, a laurel-bearing statue, and a sunlit rotunda"
-              fetchpriority="high"
-              decoding="async">
-          </picture>
-          <canvas class="atmosphere-canvas" id="atmosphere-canvas" aria-hidden="true"></canvas>
+          <canvas class="fresco-canvas" id="fresco-canvas" width="2048" height="768" role="img" aria-label="Classical impasto oil painting portrait of Aarya Atluri framed by golden Corinthian columns, vermilion drapery, a laurel-bearing statue, and a sunlit rotunda"></canvas>
+          <noscript>
+            <picture>
+              <source media="(orientation: portrait) and (max-width: 1024px)" type="image/webp" srcset="/assets/living/portrait-phone-v3.webp">
+              <source type="image/webp" srcset="/assets/living/portrait-desktop-v2.webp">
+              <img src="/assets/living/portrait-original-1bec34c5.png" alt="Classical impasto oil painting portrait of Aarya Atluri framed by golden Corinthian columns, vermilion drapery, a laurel-bearing statue, and a sunlit rotunda">
+            </picture>
+          </noscript>
 
           <!-- Desktop Architectural Optical Loupes -->
           <div class="loupes" id="loupes" aria-label="Painting chapter landmarks">

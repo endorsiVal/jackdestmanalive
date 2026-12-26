@@ -1,0 +1,117 @@
+/// Native Blood Fresco Compiler: compiles canonical RGB artwork + depth maps into
+/// self-verifying lossless `BFSC` v1 containers and proves 100% bit-exact 1:1 round-trip
+/// pixel parity (`max_abs_diff == 0` and exact FNV-1a 64-bit checksum match) before emitting.
+namespace atelier.generator
+
+@derive(Copy)
+pub struct FrescoCompileReport {
+    pub width: u32
+    pub height: u32
+    pub raw_rgb_bytes: u64
+    pub bfsc_bytes: u64
+    pub fnv64: u64
+    pub verified_exact: bool
+}
+
+pub fn compile_bfsc_file(
+    rgb_path: str,
+    w: u32,
+    h: u32,
+    is_portrait: bool,
+    depth_path: str,
+    dw: u32,
+    dh: u32,
+    out_bfsc_path: str,
+    debug_dir: str,
+) -> FrescoCompileReport needs { std.sys.Fs } fails { std.sys.IoError } {
+    let rgb = std.sys.Fs.read(rgb_path)?
+    let depth: Vec<u8> = if dw > 0 && dh > 0 && !depth_path.is_empty() {
+        std.sys.Fs.read(depth_path)?
+    } else {
+        []
+    }
+
+    let expected_fnv = atelier.core.fnv1a_64_rgb(rgb)
+    let encoded = atelier.core.encode_bfsc(rgb, w, h, is_portrait, depth, dw, dh)
+
+    // Strict deterministic 1:1 round-trip verification inside Blood before emitting!
+    let wu = w.to_u64()
+    let hu = h.to_u64()
+    let decoded_rgba = Vec.filled<u8>(wu * hu * 4, 0u8)
+    let decoded_depth = Vec.filled<u8>(if dw > 0 && dh > 0 { dw.to_u64() * dh.to_u64() } else { 1 }, 0u8)
+    let got_fnv: u64 = 0u64
+    let ok_decode = atelier.core.decode_bfsc_rgba(
+        encoded,
+        mut decoded_rgba.view_of_mut(),
+        mut decoded_depth.view_of_mut(),
+        mut got_fnv,
+    )
+
+    let exact = ok_decode && got_fnv == expected_fnv
+    if exact {
+        let px_count = wu * hu
+        for i in 0..px_count {
+            let r_off = i * 3
+            let a_off = i * 4
+            if decoded_rgba[a_off] != rgb[r_off]
+                || decoded_rgba[a_off + 1] != rgb[r_off + 1]
+                || decoded_rgba[a_off + 2] != rgb[r_off + 2]
+                || decoded_rgba[a_off + 3] != 255u8
+            {
+                exact = false
+                break
+            }
+        }
+    }
+    if exact && dw > 0 && dh > 0 && depth.len() >= dw.to_u64() * dh.to_u64() {
+        for i in 0..(dw.to_u64() * dh.to_u64()) {
+            if decoded_depth[i] != depth[i] {
+                exact = false
+                break
+            }
+        }
+    }
+
+    let bfsc_len = encoded.len()
+    if exact {
+        std.sys.Fs.write(out_bfsc_path, encoded)?
+    }
+
+    // Optional: emit Blood-synthesized G-Buffer & parametric underpainting previews for visual audit
+    if exact && !debug_dir.is_empty() {
+        std.sys.Fs.make_dir_all(debug_dir)?
+        let gw = wu / 2
+        let gh = hu / 2
+        let relief_depth = Vec.filled<u8>(gw * gh * 4, 0u8)
+        let semantics = Vec.filled<u8>(gw * gh * 4, 0u8)
+        let _ = atelier.core.build_fresco_gbuffer(
+            decoded_rgba,
+            w,
+            h,
+            decoded_depth,
+            dw,
+            dh,
+            is_portrait,
+            mut relief_depth.view_of_mut(),
+            mut semantics.view_of_mut(),
+        )
+        let tag = if is_portrait { "phone" } else { "desktop" }
+        std.sys.Fs.write(std.path.join(debug_dir, "${tag}_relief_depth.rgba"), relief_depth)?
+        std.sys.Fs.write(std.path.join(debug_dir, "${tag}_semantics.rgba"), semantics)?
+
+        let uw: u32 = if is_portrait { 96 } else { 192 }
+        let uh: u32 = if is_portrait { 170 } else { 72 }
+        let underpaint = Vec.filled<u8>(uw.to_u64() * uh.to_u64() * 4, 0u8)
+        let _ = atelier.core.synthesize_parametric_underpaint(is_portrait, uw, uh, mut underpaint.view_of_mut())
+        std.sys.Fs.write(std.path.join(debug_dir, "${tag}_underpaint.rgba"), underpaint)?
+    }
+
+    FrescoCompileReport {
+        width: w,
+        height: h,
+        raw_rgb_bytes: rgb.len(),
+        bfsc_bytes: bfsc_len,
+        fnv64: got_fnv,
+        verified_exact: exact,
+    }
+}

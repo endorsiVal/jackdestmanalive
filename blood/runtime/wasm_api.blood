@@ -407,12 +407,101 @@ pub fn ab_copy_meta_str(kind: u32, idx: u32, mut dst: [u8]) -> u32 {
     copy_str_to_buf(text, mut dst)
 }
 
+// ── Multimodal Blood Fresco Codec, G-Buffer & Personification Exports ───────────────────────────
+
+@export("ab_bfsc_header_size")
+pub fn ab_bfsc_header_size() -> u32 {
+    std.mem.size_of<atelier.core.BfscHeader>().to_u32()
+}
+
+@export("ab_fresco_probe")
+pub fn ab_fresco_probe(data: [u8], mut out_hdr: atelier.core.BfscHeader) -> u32 {
+    if atelier.core.parse_bfsc_header(data, mut out_hdr) { 1 } else { 0 }
+}
+
+@export("ab_fresco_decode")
+pub fn ab_fresco_decode(
+    data: [u8],
+    mut out_rgba: [u8],
+    mut out_depth: [u8],
+    mut out_hash_u32: [u32],
+) -> u32 {
+    let fnv: u64 = 0u64
+    let ok = atelier.core.decode_bfsc_rgba(data, mut out_rgba, mut out_depth, mut fnv)
+    if out_hash_u32.len() >= 2 {
+        out_hash_u32[0] = (fnv & 0xffff_ffffu64).to_u32()
+        out_hash_u32[1] = (fnv >> 32u64).to_u32()
+    }
+    if ok { 1 } else { 0 }
+}
+
+@export("ab_fresco_build_gbuffer")
+pub fn ab_fresco_build_gbuffer(
+    rgba: [u8],
+    w: u32,
+    h: u32,
+    depth: [u8],
+    dw: u32,
+    dh: u32,
+    is_portrait: u32,
+    mut out_relief: [u8],
+    mut out_sem: [u8],
+) -> u32 {
+    if atelier.core.build_fresco_gbuffer(
+        rgba,
+        w,
+        h,
+        depth,
+        dw,
+        dh,
+        is_portrait != 0,
+        mut out_relief,
+        mut out_sem,
+    ) { 1 } else { 0 }
+}
+
+@export("ab_fresco_underpaint")
+pub fn ab_fresco_underpaint(is_portrait: u32, w: u32, h: u32, mut out_rgba: [u8]) -> u32 {
+    if atelier.core.synthesize_parametric_underpaint(is_portrait != 0, w, h, mut out_rgba) { 1 } else { 0 }
+}
+
+@export("ab_set_fresco_ready")
+pub fn ab_set_fresco_ready(mut s: atelier.core.EngineState, ready: u32) {
+    s.fresco_ready = if ready != 0 { 1 } else { 0 }
+}
+
+@export("ab_set_parity_mode")
+pub fn ab_set_parity_mode(mut s: atelier.core.EngineState, enabled: u32) {
+    s.parity_mode = if enabled != 0 { 1 } else { 0 }
+    if enabled != 0 {
+        s.interact_mix = 0.0
+        s.fresco_lens_mode = atelier.core.LENS_MODE_PURE
+        s.fresco_lens_radius = 0.0
+    }
+}
+
+@export("ab_set_hovered_loupe")
+pub fn ab_set_hovered_loupe(mut s: atelier.core.EngineState, ch_idx: i32) {
+    s.hovered_loupe = ch_idx
+}
+
+@export("ab_set_lens_mode")
+pub fn ab_set_lens_mode(mut s: atelier.core.EngineState, mode: u32) {
+    s.fresco_lens_mode = mode % atelier.core.LENS_MODE_COUNT
+}
+
+@export("ab_lens_mode")
+pub fn ab_lens_mode(s: atelier.core.EngineState) -> u32 {
+    s.fresco_lens_mode
+}
+
 /// Keep-alive cdylib anchor closing over every `@export` symbol so `wasm-ld` retains the full API.
 @export("ab_root")
 pub fn root(flag: u32) -> u32 {
     if flag == 0x4154_454c {
         let s = atelier.core.init_state()
         let f = atelier.core.empty_frame()
+        let hdr = atelier.core.empty_bfsc_header()
         let sf_in: [atelier.core.CachedSurface; 1] = [
             atelier.core.CachedSurface { left: 0.0, top: 0.0, width: 100.0, height: 100.0, is_card: 0, visible: 1 },
         ]
@@ -428,6 +517,7 @@ pub fn root(flag: u32) -> u32 {
         let ka = atelier.core.KeyAction { kind: 0, update_hash: 0 }
         let m = atelier.core.Mote2DOut { x: 0.0, y: 0.0, r: 0.0, alpha: 0.0 }
         let scratch: [u8; 4] = [0u8, 0u8, 0u8, 0u8]
+        let hash2: [u32; 2] = [0, 0]
         let _ = ab_state_size()
         let _ = ab_frame_size()
         let _ = ab_cached_surface_size()
@@ -436,6 +526,7 @@ pub fn root(flag: u32) -> u32 {
         let _ = ab_loupe_size()
         let _ = ab_key_action_size()
         let _ = ab_mote_size()
+        let _ = ab_bfsc_header_size()
         ab_init(mut s)
         let _ = ab_active_chapter(s)
         let _ = ab_is_expanded(s)
@@ -466,6 +557,11 @@ pub fn root(flag: u32) -> u32 {
         ab_toggle_expand(mut s)
         ab_set_hovered_tab(mut s, -1)
         ab_set_hovered_wish_chip(mut s, -1)
+        ab_set_hovered_loupe(mut s, -1)
+        ab_set_fresco_ready(mut s, 0)
+        ab_set_parity_mode(mut s, 0)
+        ab_set_lens_mode(mut s, 0)
+        let _ = ab_lens_mode(s)
         ab_layout(mut s, 1440.0, 900.0, 2048.0, 768.0, 0)
         ab_lens_target(mut s, 0.0, 40.0, 1)
         ab_wish_lens_target(mut s, 0.0, 48.0, 1)
@@ -495,6 +591,12 @@ pub fn root(flag: u32) -> u32 {
         let _ = ab_copy_shader_vs(mut scratch)
         let _ = ab_copy_shader_fs(mut scratch)
         let _ = ab_copy_meta_str(0, 0, mut scratch)
+        let scratch_a: [u8; 4] = [0u8, 0u8, 0u8, 0u8]
+        let scratch_b: [u8; 4] = [0u8, 0u8, 0u8, 0u8]
+        let _ = ab_fresco_probe(scratch, mut hdr)
+        let _ = ab_fresco_decode(scratch, mut scratch_a, mut scratch_b, mut hash2)
+        let _ = ab_fresco_build_gbuffer(scratch, 2, 2, scratch, 1, 1, 0, mut scratch_a, mut scratch_b)
+        let _ = ab_fresco_underpaint(0, 1, 1, mut scratch_a)
     }
     0x4154_454c
 }

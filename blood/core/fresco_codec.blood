@@ -1,0 +1,684 @@
+/// Pure Blood lossless multimodal Fresco Codec (`BFSC` v1 — Blood Fresco Scene Container).
+///
+/// Implements exact mod-256 reversible channel decorrelation (`G`, `R-G`, `B-G`),
+/// LOCO-I MED edge-preserving prediction, 64-context signed bias correction, and
+/// LSB-first adaptive Golomb-Rice entropy coding with embedded FNV-1a 64-bit pixel
+/// integrity verification.
+///
+/// Zero capabilities (`caps: []`), zero floating-point arithmetic, 100% bit-exact
+/// deterministic parity across x86-64, ARM64, and `wasm32-unknown-unknown`.
+namespace atelier.core
+
+pub const BFSC_MAGIC_0: u8 = 0x42u8 // 'B'
+pub const BFSC_MAGIC_1: u8 = 0x46u8 // 'F'
+pub const BFSC_MAGIC_2: u8 = 0x53u8 // 'S'
+pub const BFSC_MAGIC_3: u8 = 0x43u8 // 'C'
+pub const BFSC_VERSION: u32 = 1
+pub const BFSC_HEADER_SIZE: u64 = 44
+
+pub const BFSC_FLAG_PORTRAIT: u32 = 1
+pub const BFSC_FLAG_HAS_DEPTH: u32 = 2
+
+pub const BFSC_MAX_WIDTH: u64 = 2048
+
+const FNV64_OFFSET: u64 = 0xcbf2_9ce4_8422_2325u64
+const FNV64_PRIME: u64 = 0x0000_0100_0000_01b3u64
+
+@repr(C) @derive(Copy)
+pub struct BfscHeader {
+    pub width: u32
+    pub height: u32
+    pub flags: u32
+    pub depth_w: u32
+    pub depth_h: u32
+    pub depth_byte_len: u32
+    pub rgb_byte_len: u32
+    pub pad0: u32
+    pub rgb_fnv64: u64
+}
+
+pub fn empty_bfsc_header() -> BfscHeader {
+    BfscHeader {
+        width: 0,
+        height: 0,
+        flags: 0,
+        depth_w: 0,
+        depth_h: 0,
+        depth_byte_len: 0,
+        rgb_byte_len: 0,
+        pad0: 0,
+        rgb_fnv64: 0u64,
+    }
+}
+
+@overflow(wrap)
+pub fn fnv1a_64_step(h: u64, byte: u8) -> u64 {
+    (h ^ byte.to_u64()) * FNV64_PRIME
+}
+
+@overflow(wrap)
+pub fn fnv1a_64_rgb(rgb: [u8]) -> u64 {
+    let h: u64 = FNV64_OFFSET
+    for i in 0..rgb.len() {
+        h = (h ^ rgb[i].to_u64()) * FNV64_PRIME
+    }
+    h
+}
+
+@overflow(wrap)
+pub fn fnv1a_64_rgba_as_rgb(rgba: [u8], pixel_count: u64) -> u64 {
+    let h: u64 = FNV64_OFFSET
+    for i in 0..pixel_count {
+        let base = i * 4
+        h = (h ^ rgba[base].to_u64()) * FNV64_PRIME
+        h = (h ^ rgba[base + 1].to_u64()) * FNV64_PRIME
+        h = (h ^ rgba[base + 2].to_u64()) * FNV64_PRIME
+    }
+    h
+}
+
+priv fn read_u32_le(data: [u8], off: u64) -> u32 {
+    data[off].to_u32()
+        | (data[off + 1].to_u32() << 8)
+        | (data[off + 2].to_u32() << 16)
+        | (data[off + 3].to_u32() << 24)
+}
+
+priv fn read_u64_le(data: [u8], off: u64) -> u64 {
+    read_u32_le(data, off).to_u64() | (read_u32_le(data, off + 4).to_u64() << 32)
+}
+
+pub fn parse_bfsc_header(data: [u8], mut out: BfscHeader) -> bool {
+    if data.len() < BFSC_HEADER_SIZE {
+        return false
+    }
+    if data[0] != BFSC_MAGIC_0 || data[1] != BFSC_MAGIC_1 || data[2] != BFSC_MAGIC_2 || data[3] != BFSC_MAGIC_3 {
+        return false
+    }
+    let version = read_u32_le(data, 4)
+    if version != BFSC_VERSION {
+        return false
+    }
+    let width = read_u32_le(data, 8)
+    let height = read_u32_le(data, 12)
+    if width == 0 || height == 0 || width.to_u64() > BFSC_MAX_WIDTH {
+        return false
+    }
+    let flags = read_u32_le(data, 16)
+    let depth_w = read_u32_le(data, 20)
+    let depth_h = read_u32_le(data, 24)
+    let rgb_fnv64 = read_u64_le(data, 28)
+    let depth_byte_len = read_u32_le(data, 36)
+    let rgb_byte_len = read_u32_le(data, 40)
+    let expected_end = BFSC_HEADER_SIZE + depth_byte_len.to_u64() + rgb_byte_len.to_u64()
+    if data.len() < expected_end {
+        return false
+    }
+    if depth_w.to_u64() > BFSC_MAX_WIDTH {
+        return false
+    }
+    out = BfscHeader {
+        width,
+        height,
+        flags,
+        depth_w,
+        depth_h,
+        depth_byte_len,
+        rgb_byte_len,
+        pad0: 0,
+        rgb_fnv64,
+    }
+    true
+}
+
+// ── LOCO-I Exact Integer Context Model (64 contexts per channel) ────────────────────────────────
+
+struct LocoCtx {
+    a: [i32; 64]
+    n: [i32; 64]
+    b: [i32; 64]
+    c: [i32; 64]
+}
+
+priv fn new_loco_ctx() -> LocoCtx {
+    LocoCtx {
+        a: [4; 64],
+        n: [1; 64],
+        b: [0; 64],
+        c: [0; 64],
+    }
+}
+
+@overflow(wrap)
+priv fn asr1(x: i32) -> i32 {
+    if x >= 0 {
+        x / 2
+    } else {
+        -(((-x) + 1) / 2)
+    }
+}
+
+@inline(always) @overflow(wrap)
+priv fn quant_grad(v: i32) -> u64 {
+    let av = if v < 0 { -v } else { v }
+    if av == 0 {
+        0
+    } else if av <= 4 {
+        1
+    } else if av <= 14 {
+        2
+    } else {
+        3
+    }
+}
+
+@inline(always) @overflow(wrap)
+priv fn med_predict(a: i32, b: i32, c: i32) -> i32 {
+    let mn = if a < b { a } else { b }
+    let mx = if a < b { b } else { a }
+    if c >= mx {
+        mn
+    } else if c <= mn {
+        mx
+    } else {
+        a + b - c
+    }
+}
+
+@inline(always) @overflow(wrap)
+priv fn loco_context(a: i32, b: i32, c: i32, d: i32) -> (u64, i32) {
+    let g1 = d - b
+    let g2 = b - c
+    let g3 = c - a
+    let sign: i32 = 1
+    if g1 < 0 || (g1 == 0 && (g2 < 0 || (g2 == 0 && g3 < 0))) {
+        g1 = -g1
+        g2 = -g2
+        g3 = -g3
+        sign = -1
+    }
+    let idx = (quant_grad(g1) << 4) | (quant_grad(g2) << 2) | quant_grad(g3)
+    (idx, sign)
+}
+
+@inline(always) @overflow(wrap)
+priv fn loco_k(nv: i32, av: i32) -> u32 {
+    let k: u32 = 0
+    while (nv << k.to_i32()) < av && k < 7 {
+        k += 1
+    }
+    k
+}
+
+@inline(always) @overflow(wrap)
+priv fn loco_update(mut st: LocoCtx, idx: u64, s_err: i32) {
+    let av = st.a[idx]
+    let nv = st.n[idx]
+    let bv = st.b[idx] + s_err
+    let cv = st.c[idx]
+    let abs_e = if s_err < 0 { -s_err } else { s_err }
+    let new_a = av + abs_e
+    let new_n = nv + 1
+    if new_n >= 64 {
+        new_a = asr1(new_a)
+        bv = asr1(bv)
+        new_n = asr1(new_n)
+    }
+    if bv <= -new_n {
+        bv += new_n
+        if cv > -128 {
+            cv -= 1
+        }
+        if bv <= -new_n {
+            bv = -new_n + 1
+        }
+    } else if bv > 0 {
+        bv -= new_n
+        if cv < 127 {
+            cv += 1
+        }
+        if bv > 0 {
+            bv = 0
+        }
+    }
+    st.a[idx] = new_a
+    st.n[idx] = new_n
+    st.b[idx] = bv
+    st.c[idx] = cv
+}
+
+// ── LSB-First 64-bit Bit Writer & Fast Bit Reader ───────────────────────────────────────────────
+
+struct BitWriter {
+    buf: u64
+    nbits: u32
+    out: std.bytes.Bytes
+}
+
+priv fn new_bit_writer(cap: u64) -> BitWriter {
+    BitWriter {
+        buf: 0u64,
+        nbits: 0,
+        out: std.bytes.Bytes.with_capacity(cap),
+    }
+}
+
+@inline(always) @overflow(wrap)
+priv fn bw_put(mut bw: BitWriter, val: u64, count: u32) {
+    bw.buf |= val << bw.nbits.to_u64()
+    bw.nbits += count
+    while bw.nbits >= 8 {
+        bw.out.push_byte((bw.buf & 0xffu64).to_u8())
+        bw.buf >>= 8u64
+        bw.nbits -= 8
+    }
+}
+
+@inline(always) @overflow(wrap)
+priv fn bw_put_rice(mut bw: BitWriter, u: u32, k: u32) {
+    let q = u >> k
+    if q < 16 {
+        // q zero bits + 1 terminating one bit
+        bw_put(mut bw, 1u64 << q.to_u64(), q + 1)
+        if k > 0 {
+            let mask = (1u32 << k) - 1
+            bw_put(mut bw, (u & mask).to_u64(), k)
+        }
+    } else {
+        // Escape: 16 zero bits + 1 terminating one bit + 8 raw bits
+        bw_put(mut bw, 1u64 << 16u64, 17)
+        bw_put(mut bw, u.to_u64(), 8)
+    }
+}
+
+priv fn bw_finish(move bw: BitWriter) -> Vec<u8> {
+    if bw.nbits > 0 {
+        bw.out.push_byte((bw.buf & 0xffu64).to_u8())
+    }
+    std.bytes.Bytes.into_vec(move bw.out)
+}
+
+@derive(Copy)
+struct BitReader {
+    buf: u64
+    nbits: u32
+    pos: u64
+    end: u64
+}
+
+priv fn new_bit_reader(start: u64, end: u64) -> BitReader {
+    BitReader { buf: 0u64, nbits: 0, pos: start, end }
+}
+
+@inline(always) @overflow(wrap)
+priv fn br_refill(mut br: BitReader, data: [u8]) {
+    while br.nbits <= 56 && br.pos < br.end {
+        br.buf |= data[br.pos].to_u64() << br.nbits.to_u64()
+        br.pos += 1
+        br.nbits += 8
+    }
+}
+
+@inline(always) @overflow(wrap)
+priv fn br_get_rice(mut br: BitReader, data: [u8], k: u32) -> u32 {
+    if br.nbits < 32 {
+        br_refill(mut br, data)
+    }
+    let q: u32 = 0
+    while (br.buf & 1u64) == 0u64 && q < 16 {
+        br.buf >>= 1u64
+        br.nbits -= 1
+        q += 1
+    }
+    // Consume terminating 1 bit
+    br.buf >>= 1u64
+    br.nbits -= 1
+    if q < 16 {
+        if k == 0 {
+            return q
+        }
+        let mask = (1u64 << k.to_u64()) - 1u64
+        let rem = (br.buf & mask).to_u32()
+        br.buf >>= k.to_u64()
+        br.nbits -= k
+        (q << k) | rem
+    } else {
+        let raw = (br.buf & 0xffu64).to_u32()
+        br.buf >>= 8u64
+        br.nbits -= 8
+        raw
+    }
+}
+
+// ── Single-Sample Exact LOCO-I Encode / Decode ──────────────────────────────────────────────────
+
+@inline(always) @overflow(wrap)
+priv fn encode_sample(
+    mut bw: BitWriter,
+    mut st: LocoCtx,
+    val: u8,
+    a: i32,
+    b: i32,
+    c: i32,
+    d: i32,
+) {
+    let pred = med_predict(a, b, c)
+    let (idx, sign) = loco_context(a, b, c, d)
+    let pred_corr = (pred + sign * st.c[idx]) & 0xff
+    let raw_err = (val.to_i32() - pred_corr) & 0xff
+    let err = if raw_err >= 128 { raw_err - 256 } else { raw_err }
+    let s_err = if sign < 0 {
+        if err == -128 { -128 } else { -err }
+    } else {
+        err
+    }
+    let nv = st.n[idx]
+    let k = loco_k(nv, st.a[idx])
+    let shifted = k == 0 && (2 * st.b[idx]) <= -nv
+    let u: u32 = if shifted {
+        if s_err >= 0 { (s_err * 2 + 1).to_u32() } else { ((-s_err) * 2 - 2).to_u32() }
+    } else {
+        if s_err >= 0 { (s_err * 2).to_u32() } else { ((-s_err) * 2 - 1).to_u32() }
+    }
+    bw_put_rice(mut bw, u, k)
+    loco_update(mut st, idx, s_err)
+}
+
+@inline(always) @overflow(wrap)
+priv fn decode_sample(
+    mut br: BitReader,
+    data: [u8],
+    mut st: LocoCtx,
+    a: i32,
+    b: i32,
+    c: i32,
+    d: i32,
+) -> u8 {
+    let pred = med_predict(a, b, c)
+    let (idx, sign) = loco_context(a, b, c, d)
+    let pred_corr = (pred + sign * st.c[idx]) & 0xff
+    let nv = st.n[idx]
+    let k = loco_k(nv, st.a[idx])
+    let u = br_get_rice(mut br, data, k)
+    let shifted = k == 0 && (2 * st.b[idx]) <= -nv
+    let s_err: i32 = if shifted {
+        if (u & 1) == 1 { (u >> 1).to_i32() } else { -((u >> 1).to_i32() + 1) }
+    } else {
+        if (u & 1) == 0 { (u >> 1).to_i32() } else { -(((u + 1) >> 1).to_i32()) }
+    }
+    loco_update(mut st, idx, s_err)
+    let err = if sign < 0 {
+        if s_err == -128 { -128 } else { -s_err }
+    } else {
+        s_err
+    }
+    ((pred_corr + err) & 0xff).to_u8()
+}
+
+// ── Public Blood Fresco Encoder (Native Compiler) & Decoder (WASM32 / Native) ───────────────────
+
+/// Encodes a 1-channel plane (e.g., depth map) losslessly with Blood LOCO-I Golomb-Rice.
+pub fn encode_plane_u8(src: [u8], w: u32, h: u32) -> Vec<u8> {
+    let wu = w.to_u64()
+    let hu = h.to_u64()
+    let bw = new_bit_writer(wu * hu / 2 + 64)
+    let st = new_loco_ctx()
+    let prev: [u8; 2048] = [128u8; 2048]
+    let curr: [u8; 2048] = [128u8; 2048]
+
+    for y in 0..hu {
+        let row_off = y * wu
+        for x in 0..wu {
+            let a = if x > 0 { curr[x - 1].to_i32() } else if y > 0 { prev[0].to_i32() } else { 128 }
+            let b = if y > 0 { prev[x].to_i32() } else { a }
+            let c = if x > 0 && y > 0 { prev[x - 1].to_i32() } else if y > 0 { prev[0].to_i32() } else { 128 }
+            let d = if y > 0 {
+                if x + 1 < wu { prev[x + 1].to_i32() } else { prev[x].to_i32() }
+            } else {
+                b
+            }
+            let v = src[row_off + x]
+            encode_sample(mut bw, mut st, v, a, b, c, d)
+            curr[x] = v
+        }
+        for x in 0..wu {
+            prev[x] = curr[x]
+        }
+    }
+    bw_finish(move bw)
+}
+
+/// Decodes a 1-channel LOCO-I Golomb-Rice plane losslessly into `dst`.
+pub fn decode_plane_u8(data: [u8], start: u64, end: u64, w: u32, h: u32, mut dst: [u8]) -> bool {
+    let wu = w.to_u64()
+    let hu = h.to_u64()
+    if wu == 0 || hu == 0 || wu > BFSC_MAX_WIDTH || dst.len() < wu * hu {
+        return false
+    }
+    let br = new_bit_reader(start, end)
+    let st = new_loco_ctx()
+    let prev: [u8; 2048] = [128u8; 2048]
+    let curr: [u8; 2048] = [128u8; 2048]
+
+    for y in 0..hu {
+        let row_off = y * wu
+        for x in 0..wu {
+            let a = if x > 0 { curr[x - 1].to_i32() } else if y > 0 { prev[0].to_i32() } else { 128 }
+            let b = if y > 0 { prev[x].to_i32() } else { a }
+            let c = if x > 0 && y > 0 { prev[x - 1].to_i32() } else if y > 0 { prev[0].to_i32() } else { 128 }
+            let d = if y > 0 {
+                if x + 1 < wu { prev[x + 1].to_i32() } else { prev[x].to_i32() }
+            } else {
+                b
+            }
+            let v = decode_sample(mut br, data, mut st, a, b, c, d)
+            curr[x] = v
+            dst[row_off + x] = v
+        }
+        for x in 0..wu {
+            prev[x] = curr[x]
+        }
+    }
+    true
+}
+
+/// Encodes canonical RGB (`w * h * 3`) + optional depth plane into a self-verifying `BFSC` v1 container.
+@overflow(wrap)
+pub fn encode_bfsc(
+    rgb: [u8],
+    w: u32,
+    h: u32,
+    is_portrait: bool,
+    depth: [u8],
+    depth_w: u32,
+    depth_h: u32,
+) -> Vec<u8> {
+    let wu = w.to_u64()
+    let hu = h.to_u64()
+    let fnv64 = fnv1a_64_rgb(rgb)
+
+    let has_depth = depth_w > 0 && depth_h > 0 && depth.len() >= depth_w.to_u64() * depth_h.to_u64()
+    let depth_packed: Vec<u8> = if has_depth {
+        encode_plane_u8(depth, depth_w, depth_h)
+    } else {
+        []
+    }
+
+    let bw = new_bit_writer(wu * hu * 3 / 2 + 256)
+    let st0 = new_loco_ctx()
+    let st1 = new_loco_ctx()
+    let st2 = new_loco_ctx()
+
+    let p0: [u8; 2048] = [128u8; 2048]
+    let c0: [u8; 2048] = [128u8; 2048]
+    let p1: [u8; 2048] = [128u8; 2048]
+    let c1: [u8; 2048] = [128u8; 2048]
+    let p2: [u8; 2048] = [128u8; 2048]
+    let c2: [u8; 2048] = [128u8; 2048]
+
+    for y in 0..hu {
+        let row_px = y * wu
+        for x in 0..wu {
+            let off = (row_px + x) * 3
+            let r = rgb[off]
+            let g = rgb[off + 1]
+            let b_val = rgb[off + 2]
+            let v0 = g
+            let v1 = ((r.to_i32() - g.to_i32()) & 0xff).to_u8()
+            let v2 = ((b_val.to_i32() - g.to_i32()) & 0xff).to_u8()
+
+            // Channel 0 (G)
+            let a0 = if x > 0 { c0[x - 1].to_i32() } else if y > 0 { p0[0].to_i32() } else { 128 }
+            let b0 = if y > 0 { p0[x].to_i32() } else { a0 }
+            let x0 = if x > 0 && y > 0 { p0[x - 1].to_i32() } else if y > 0 { p0[0].to_i32() } else { 128 }
+            let d0 = if y > 0 { if x + 1 < wu { p0[x + 1].to_i32() } else { p0[x].to_i32() } } else { b0 }
+            encode_sample(mut bw, mut st0, v0, a0, b0, x0, d0)
+            c0[x] = v0
+
+            // Channel 1 (R - G mod 256)
+            let a1 = if x > 0 { c1[x - 1].to_i32() } else if y > 0 { p1[0].to_i32() } else { 128 }
+            let b1 = if y > 0 { p1[x].to_i32() } else { a1 }
+            let x1 = if x > 0 && y > 0 { p1[x - 1].to_i32() } else if y > 0 { p1[0].to_i32() } else { 128 }
+            let d1 = if y > 0 { if x + 1 < wu { p1[x + 1].to_i32() } else { p1[x].to_i32() } } else { b1 }
+            encode_sample(mut bw, mut st1, v1, a1, b1, x1, d1)
+            c1[x] = v1
+
+            // Channel 2 (B - G mod 256)
+            let a2 = if x > 0 { c2[x - 1].to_i32() } else if y > 0 { p2[0].to_i32() } else { 128 }
+            let b2 = if y > 0 { p2[x].to_i32() } else { a2 }
+            let x2 = if x > 0 && y > 0 { p2[x - 1].to_i32() } else if y > 0 { p2[0].to_i32() } else { 128 }
+            let d2 = if y > 0 { if x + 1 < wu { p2[x + 1].to_i32() } else { p2[x].to_i32() } } else { b2 }
+            encode_sample(mut bw, mut st2, v2, a2, b2, x2, d2)
+            c2[x] = v2
+        }
+        for x in 0..wu {
+            p0[x] = c0[x]
+            p1[x] = c1[x]
+            p2[x] = c2[x]
+        }
+    }
+    let rgb_packed = bw_finish(move bw)
+
+    let flags: u32 = (if is_portrait { BFSC_FLAG_PORTRAIT } else { 0 })
+        | (if has_depth { BFSC_FLAG_HAS_DEPTH } else { 0 })
+
+    let out = std.bytes.Bytes.with_capacity(BFSC_HEADER_SIZE + depth_packed.len() + rgb_packed.len())
+    out.push_byte(BFSC_MAGIC_0)
+    out.push_byte(BFSC_MAGIC_1)
+    out.push_byte(BFSC_MAGIC_2)
+    out.push_byte(BFSC_MAGIC_3)
+    out.push_u32_le(BFSC_VERSION)
+    out.push_u32_le(w)
+    out.push_u32_le(h)
+    out.push_u32_le(flags)
+    out.push_u32_le(if has_depth { depth_w } else { 0 })
+    out.push_u32_le(if has_depth { depth_h } else { 0 })
+    out.push_u64_le(fnv64)
+    out.push_u32_le(depth_packed.len().to_u32())
+    out.push_u32_le(rgb_packed.len().to_u32())
+    out.push_bytes(depth_packed)
+    out.push_bytes(rgb_packed)
+    std.bytes.Bytes.into_vec(move out)
+}
+
+/// Decodes a `BFSC` v1 container directly into `out_rgba` (`w * h * 4`) and optional `out_depth`
+/// (`depth_w * depth_h`), strictly verifying the embedded FNV-1a 64-bit pixel integrity checksum.
+/// Returns `true` iff decoding succeeded and every single decoded RGB pixel matched 1:1 bit-for-bit.
+@overflow(wrap)
+pub fn decode_bfsc_rgba(
+    data: [u8],
+    mut out_rgba: [u8],
+    mut out_depth: [u8],
+    mut out_fnv64: u64,
+) -> bool {
+    let hdr = empty_bfsc_header()
+    if !parse_bfsc_header(data, mut hdr) {
+        out_fnv64 = 0u64
+        return false
+    }
+    let wu = hdr.width.to_u64()
+    let hu = hdr.height.to_u64()
+    if out_rgba.len() < wu * hu * 4 {
+        out_fnv64 = 0u64
+        return false
+    }
+
+    let depth_start = BFSC_HEADER_SIZE
+    let depth_end = depth_start + hdr.depth_byte_len.to_u64()
+    if hdr.depth_byte_len > 0 && hdr.depth_w > 0 && hdr.depth_h > 0 {
+        let d_need = hdr.depth_w.to_u64() * hdr.depth_h.to_u64()
+        if out_depth.len() >= d_need {
+            if !decode_plane_u8(data, depth_start, depth_end, hdr.depth_w, hdr.depth_h, mut out_depth) {
+                out_fnv64 = 0u64
+                return false
+            }
+        }
+    }
+
+    let rgb_start = depth_end
+    let rgb_end = rgb_start + hdr.rgb_byte_len.to_u64()
+    let br = new_bit_reader(rgb_start, rgb_end)
+    let st0 = new_loco_ctx()
+    let st1 = new_loco_ctx()
+    let st2 = new_loco_ctx()
+
+    let p0: [u8; 2048] = [128u8; 2048]
+    let c0: [u8; 2048] = [128u8; 2048]
+    let p1: [u8; 2048] = [128u8; 2048]
+    let c1: [u8; 2048] = [128u8; 2048]
+    let p2: [u8; 2048] = [128u8; 2048]
+    let c2: [u8; 2048] = [128u8; 2048]
+
+    let hash: u64 = FNV64_OFFSET
+
+    for y in 0..hu {
+        let row_px = y * wu
+        for x in 0..wu {
+            // Channel 0 (G)
+            let a0 = if x > 0 { c0[x - 1].to_i32() } else if y > 0 { p0[0].to_i32() } else { 128 }
+            let b0 = if y > 0 { p0[x].to_i32() } else { a0 }
+            let x0 = if x > 0 && y > 0 { p0[x - 1].to_i32() } else if y > 0 { p0[0].to_i32() } else { 128 }
+            let d0 = if y > 0 { if x + 1 < wu { p0[x + 1].to_i32() } else { p0[x].to_i32() } } else { b0 }
+            let v0 = decode_sample(mut br, data, mut st0, a0, b0, x0, d0)
+            c0[x] = v0
+
+            // Channel 1 (R - G mod 256)
+            let a1 = if x > 0 { c1[x - 1].to_i32() } else if y > 0 { p1[0].to_i32() } else { 128 }
+            let b1 = if y > 0 { p1[x].to_i32() } else { a1 }
+            let x1 = if x > 0 && y > 0 { p1[x - 1].to_i32() } else if y > 0 { p1[0].to_i32() } else { 128 }
+            let d1 = if y > 0 { if x + 1 < wu { p1[x + 1].to_i32() } else { p1[x].to_i32() } } else { b1 }
+            let v1 = decode_sample(mut br, data, mut st1, a1, b1, x1, d1)
+            c1[x] = v1
+
+            // Channel 2 (B - G mod 256)
+            let a2 = if x > 0 { c2[x - 1].to_i32() } else if y > 0 { p2[0].to_i32() } else { 128 }
+            let b2 = if y > 0 { p2[x].to_i32() } else { a2 }
+            let x2 = if x > 0 && y > 0 { p2[x - 1].to_i32() } else if y > 0 { p2[0].to_i32() } else { 128 }
+            let d2 = if y > 0 { if x + 1 < wu { p2[x + 1].to_i32() } else { p2[x].to_i32() } } else { b2 }
+            let v2 = decode_sample(mut br, data, mut st2, a2, b2, x2, d2)
+            c2[x] = v2
+
+            let g = v0
+            let r = ((v0.to_i32() + v1.to_i32()) & 0xff).to_u8()
+            let b_val = ((v0.to_i32() + v2.to_i32()) & 0xff).to_u8()
+
+            let dst_off = (row_px + x) * 4
+            out_rgba[dst_off] = r
+            out_rgba[dst_off + 1] = g
+            out_rgba[dst_off + 2] = b_val
+            out_rgba[dst_off + 3] = 255u8
+
+            hash = (hash ^ r.to_u64()) * FNV64_PRIME
+            hash = (hash ^ g.to_u64()) * FNV64_PRIME
+            hash = (hash ^ b_val.to_u64()) * FNV64_PRIME
+        }
+        for x in 0..wu {
+            p0[x] = c0[x]
+            p1[x] = c1[x]
+            p2[x] = c2[x]
+        }
+    }
+
+    out_fnv64 = hash
+    hash == hdr.rgb_fnv64
+}
