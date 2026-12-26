@@ -527,6 +527,42 @@ export function distToGeodesicArc(dir, a, b) {
 }
 
 /**
+ * 6 Iconic Super Mario Galaxy Circular Floral Gardens placed on scenic emerald hillsides
+ * between roads & landmarks (e.g. golden-yellow hearts ringed by purple-violet blossoms,
+ * and lavender hearts ringed by ivory daisies — direct visual homage to Mario Galaxy!).
+ */
+export const FLOWER_GARDENS = [
+  { lat: 64, lon: -178, radius: 0.21, palette: 'gold-purple' },
+  { lat: 62, lon: -88,  radius: 0.19, palette: 'purple-white' },
+  { lat: 62, lon: 88,   radius: 0.19, palette: 'gold-purple' },
+  { lat: 18, lon: -135, radius: 0.20, palette: 'purple-white' },
+  { lat: 18, lon: 132,  radius: 0.20, palette: 'gold-purple' },
+  { lat: -44, lon: 18,  radius: 0.21, palette: 'gold-purple' }
+].map((g) => ({ ...g, dir: latLonToDir(g.lat, g.lon) }));
+
+/**
+ * Evaluate whether `dir` falls inside one of our iconic circular Mario-Galaxy flower gardens.
+ * Returns { inGarden, core, ring, palette } where core=1 in center, ring=1 on outer floral border.
+ */
+export function getFlowerGardenInfo(dir) {
+  for (let i = 0; i < FLOWER_GARDENS.length; i++) {
+    const g = FLOWER_GARDENS[i];
+    const ang = Math.acos(THREE.MathUtils.clamp(dir.dot(g.dir), -1, 1));
+    if (ang < g.radius) {
+      const t = ang / g.radius; // 0 at center -> 1 at rim
+      return {
+        inGarden: true,
+        t,
+        isRing: t > 0.64,
+        palette: g.palette,
+        strength: 1 - t * t * (3 - 2 * t)
+      };
+    }
+  }
+  return { inGarden: false, t: 1, isRing: false, palette: 'gold-purple', strength: 0 };
+}
+
+/**
  * Smooth deterministic terrain elevation offset at any unit direction on the planetoid.
  * Gently rolling sunlit Tuscan/Mario-Galaxy hills, seamlessly flattened to 0.0 inside
  * every landmark's plaza so buildings sit flush with zero floating seams.
@@ -561,7 +597,7 @@ export function getTerrainInfo(dir) {
 
   // Compute nearest road mask
   let roadMask = 0;
-  const roadHalfWidth = 0.052; // ~0.86 units wide Roman travertine road
+  const roadHalfWidth = 0.052;
   for (let i = 0; i < ROAD_SEGMENTS.length; i++) {
     const seg = ROAD_SEGMENTS[i];
     const d = distToGeodesicArc(dir, seg.a, seg.b);
@@ -576,22 +612,21 @@ export function getTerrainInfo(dir) {
   const h1 = Math.sin(x * 3.4 + z * 2.2) * Math.cos(y * 3.1 - x * 1.7);
   const h2 = Math.sin(y * 6.2 + z * 5.4) * Math.sin(x * 5.8 - y * 3.3);
   const h3 = Math.cos(x * 10.5 - z * 9.8 + y * 7.2);
-  const rawHill = (h1 * 0.42 + h2 * 0.16 + h3 * 0.05);
+  const rawHill = (h1 * 0.44 + h2 * 0.16 + h3 * 0.05);
 
-  // Flatten smoothly at plazas and gently damp along roads
   const flatten = Math.max(plazaMask, roadMask * 0.55);
   const height = rawHill * (1 - flatten);
 
-  // Wildflower meadow clusters (like Mario Galaxy's iconic floral circles on the green planet!)
-  const f1 = Math.sin(x * 4.8 - y * 3.6 + z * 4.1) * Math.cos(z * 5.2 + x * 2.9);
-  const flowerMask = THREE.MathUtils.clamp((f1 - 0.34) * 3.2, 0, 1) * (1 - plazaMask) * (1 - roadMask);
+  const garden = getFlowerGardenInfo(dir);
+  const flowerMask = (garden.inGarden ? 1.0 : 0.0) * (1 - plazaMask) * (1 - roadMask);
 
   return {
     height,
     plazaMask,
     roadMask,
     cragMask,
-    flowerMask
+    flowerMask,
+    garden
   };
 }
 

@@ -2,7 +2,7 @@
 <html lang="en" data-atmosphere="golden">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#162e4e">
   <title>Atlas — Aarya Atluri’s 3D Mini World</title>
   <meta name="description" content="Explore Aarya Atluri’s floating Roman-American 3D mini planetoid with Titan — visit the YouTube Capitol, Acropolis Climbing Gym, Redacted AI Research Lab, and Villa Atluri.">
@@ -16,7 +16,7 @@
   <link rel="preload" as="font" type="font/woff2" href="/assets/living/fonts/Geist-Variable.woff2" crossorigin>
   <link rel="preload" as="image" href="./textures/capitol-fresco.webp">
   <link rel="preload" as="image" href="./textures/climbing-hero.webp">
-  <link rel="stylesheet" href="./css/game.css?v=3">
+  <link rel="stylesheet" href="./css/game.css?v=6">
 </head>
 <body>
   <!-- Full-Bleed WebGL World Stage -->
@@ -34,14 +34,14 @@
     </div>
   </div>
 
-  <!-- Top-Left Editorial Crest & Current Zone Badge -->
+  <!-- Top-Left Editorial Crest & Zone Pill -->
   <header class="hud-masthead">
     <div class="masthead-top-row">
-      <a class="back-link lg-surface" href="../" title="Return to main portfolio">
+      <a class="back-link lg-clear lg-interactive" href="../" title="Return to main portfolio" aria-label="Return to portfolio">
         <span aria-hidden="true">←</span>
         <span>Portfolio</span>
       </a>
-      <button type="button" class="zone-badge lg-surface" id="zone-badge" title="Current Monument">
+      <button type="button" class="zone-badge lg-clear lg-interactive" id="zone-badge" title="Inspect current monument">
         <span class="zone-roman" id="zone-roman">I</span>
         <span class="zone-dot" aria-hidden="true"></span>
         <span id="zone-name">The Fresco Belvedere</span>
@@ -52,15 +52,15 @@
     </div>
   </header>
 
-  <!-- Top-Right Liquid Glass Utility Capsule -->
+  <!-- Top-Right iOS 26 Liquid Glass Utility Capsule -->
   <div class="hud-utility" role="toolbar" aria-label="World controls">
-    <div class="laurel-pill lg-surface" id="laurel-pill" title="Golden Laurels collected around the planet">
+    <div class="laurel-pill lg-clear" id="laurel-pill" title="Golden Laurels collected around the planet">
       <span class="laurel-star" aria-hidden="true">✦</span>
       <span id="laurel-count">0 / 18</span>
     </div>
 
-    <div class="utility-capsule lg-surface">
-      <button type="button" class="util-btn" id="atmosphere-btn" title="Switch sky lighting (Golden / Aegean / Nocturne)">
+    <div class="utility-capsule lg-clear">
+      <button type="button" class="util-btn" id="atmosphere-btn" title="Switch sky lighting (Golden / Aegean / Nocturne)" aria-label="Switch lighting atmosphere">
         <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="4"></circle>
           <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"></path>
@@ -68,7 +68,7 @@
         <span id="atmosphere-label">Golden</span>
       </button>
       <span class="util-sep" aria-hidden="true"></span>
-      <button type="button" class="util-btn is-icon is-muted" id="sound-btn" aria-pressed="false" aria-label="Toggle sound" title="Toggle ambient audio & sound effects">
+      <button type="button" class="util-btn is-icon is-muted" id="sound-btn" aria-pressed="false" aria-label="Toggle sound" title="Toggle sound">
         <svg class="sound-on-icon" style="display:none" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
           <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
@@ -91,10 +91,10 @@
   </div>
 
   <!-- Controls Popover -->
-  <section class="help-popover lg-surface" id="help-popover" aria-label="Game controls" hidden>
+  <section class="help-popover lg-regular" id="help-popover" aria-label="Game controls" hidden>
     <h3>Controls</h3>
     <ul class="help-list">
-      <li><span>Walk / Explore</span><kbd>WASD / Arrows</kbd></li>
+      <li><span>Roam the Globe</span><kbd>WASD / Arrows</kbd></li>
       <li><span>Sprint</span><kbd>Shift</kbd></li>
       <li><span>Jump / Star-Spin</span><kbd>Space ×2</kbd></li>
       <li><span>Call &amp; Pet Titan</span><kbd>T / Click Titan</kbd></li>
@@ -105,29 +105,55 @@
   </section>
 
   <!-- Toast Banner -->
-  <div class="toast-banner lg-surface" id="toast-banner" role="status" aria-live="polite"></div>
+  <div class="toast-banner lg-regular" id="toast-banner" role="status" aria-live="polite"></div>
 
-  <!-- Bottom-Center Contextual Prompt & Monument Quick-Travel Dock -->
+  <!-- Bottom-Center Contextual Prompt, Onboarding Pill & iOS 26 Floating Glass Dock -->
   <div class="bottom-hud">
-    <button type="button" class="proximity-pill lg-surface" id="proximity-pill">
+    <button type="button" class="proximity-pill lg-clear lg-interactive" id="proximity-pill">
       <span class="proximity-key">E</span>
       <span id="proximity-text">Enter Monument</span>
     </button>
-    <p class="controls-whisper" id="controls-whisper">WASD or Click globe to roam · Space to jump · T to pet Titan</p>
-    <nav class="atlas-dock lg-surface" id="atlas-dock" aria-label="Quick travel to landmarks"></nav>
+    <p class="onboard-pill lg-clear" id="controls-whisper">WASD or Click globe to roam · Space ×2 to Star-Spin · T to pet Titan</p>
+
+    <!-- Desktop / Tablet Floating iOS 26 Liquid Glass Tab Dock with Morphing Active Lens -->
+    <nav class="atlas-dock lg-regular" id="atlas-dock" aria-label="Quick travel to landmarks">
+      <span class="dock-lens" id="dock-lens" aria-hidden="true"></span>
+    </nav>
+
+    <!-- Mobile Phone Compact Places Trigger Pill (Keeps Left & Right Thumb Zones 100% Open!) -->
+    <button type="button" class="mobile-places-btn lg-regular lg-interactive" id="mobile-places-btn" aria-label="Open monument guide">
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle>
+        <polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8"></polygon>
+      </svg>
+      <span>Places</span>
+    </button>
   </div>
 
-  <!-- Bottom-Right Classical Astrolabe Orthographic Globe Minimap -->
-  <aside class="astrolabe-shell" aria-label="Interactive planet minimap">
-    <div class="astrolabe-tooltip lg-surface" id="astrolabe-tooltip"></div>
-    <div class="astrolabe-frame lg-surface">
-      <canvas id="minimap-canvas" width="336" height="336" aria-label="Live rotating globe minimap — click any landmark to travel"></canvas>
+  <!-- Classical Astrolabe Orthographic Globe Minimap (Expandable on Mobile!) -->
+  <aside class="astrolabe-shell" id="astrolabe-shell" aria-label="Interactive planet minimap">
+    <div class="astrolabe-tooltip lg-clear" id="astrolabe-tooltip"></div>
+    <div class="astrolabe-frame lg-clear lg-interactive" id="astrolabe-frame">
+      <canvas id="minimap-canvas" width="316" height="316" aria-label="Live rotating globe minimap — click any landmark to travel"></canvas>
     </div>
     <span class="astrolabe-caption">Astrolabe · Click to Travel</span>
   </aside>
 
-  <!-- Left-Anchored Liquid Glass Editorial Folio (Opens on Landmark Arrival) -->
-  <aside class="folio-modal" id="folio-modal" role="dialog" aria-modal="false" aria-hidden="true" aria-label="Landmark details">
+  <!-- Mobile Liquid Glass Places Picker Sheet -->
+  <section class="places-sheet lg-regular" id="places-sheet" aria-label="Travel to a monument" aria-hidden="true">
+    <div class="folio-grabber" aria-hidden="true"></div>
+    <div class="places-sheet-head">
+      <h3>Explore Atlas</h3>
+      <button type="button" class="folio-close-btn" id="places-close" aria-label="Close places sheet">
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+    </div>
+    <div class="places-grid" id="places-grid"></div>
+  </section>
+
+  <!-- Left-Anchored Liquid Glass Editorial Folio (Desktop) / Bottom Sheet (Mobile) -->
+  <aside class="folio-modal lg-regular" id="folio-modal" role="dialog" aria-modal="false" aria-hidden="true" aria-label="Landmark details">
+    <div class="folio-grabber" aria-hidden="true"></div>
     <div class="folio-header">
       <span class="folio-kicker" id="folio-kicker">Landmark</span>
       <button type="button" class="folio-close-btn" id="folio-close" aria-label="Close panel" title="Close (Esc)">
@@ -137,17 +163,26 @@
     <div class="folio-body" id="folio-body"></div>
   </aside>
 
-  <!-- Mobile Touch Controls -->
-  <div class="touch-controls" aria-hidden="true">
-    <div class="joystick-zone lg-surface" id="joystick-zone">
+  <!-- Mobile Touch Controls: Floating Dynamic Left-Thumb Liquid Glass Joystick & Right-Thumb Action Arc -->
+  <div class="touch-controls" id="touch-controls" aria-hidden="true">
+    <div class="floating-joy-surface" id="floating-joy-surface"></div>
+    <div class="joystick-ring lg-clear" id="joystick-ring">
       <div class="joystick-knob" id="joystick-knob"></div>
+      <span class="joystick-hint-label">Move</span>
     </div>
     <div class="touch-actions">
-      <button type="button" class="touch-action-btn lg-surface" id="touch-jump">Jump</button>
-      <button type="button" class="touch-action-btn lg-surface" id="touch-pet">Titan</button>
+      <button type="button" class="touch-orb touch-orb--titan lg-clear lg-interactive" id="touch-pet" aria-label="Pet Titan">
+        <img src="./textures/titan-portrait.webp" alt="Pet Titan">
+      </button>
+      <button type="button" class="touch-orb touch-orb--jump lg-clear lg-interactive" id="touch-jump" aria-label="Jump or double-tap to Star-Spin">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 19V5M6 11l6-6 6 6"></path>
+        </svg>
+        <span class="touch-orb-label">Jump</span>
+      </button>
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3"></script>
+  <script type="module" src="./js/main.js?v=6"></script>
 </body>
 </html>

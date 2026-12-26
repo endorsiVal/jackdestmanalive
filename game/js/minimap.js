@@ -8,15 +8,16 @@ import { LANDMARKS, ROAD_SEGMENTS } from './data.js';
  * and uncollected Golden Laurels — with hover preview & click-to-travel navigation!
  */
 export class AstrolabeMinimap {
-  constructor(canvas, tooltipEl, { onSelectLandmark }) {
+  constructor(canvas, tooltipEl, { onSelectLandmark, onCollapsedTap } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.tooltipEl = tooltipEl;
     this.onSelectLandmark = onSelectLandmark;
+    this.onCollapsedTap = onCollapsedTap;
 
-    this.size = 168;
+    this.size = 158;
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    this._resize();
+    this.resize();
 
     this.projectedMarkers = [];
     this.hoveredId = null;
@@ -29,23 +30,37 @@ export class AstrolabeMinimap {
     this._bindEvents();
   }
 
+  resize() {
+    this._resize();
+  }
+
   _resize() {
     const rect = this.canvas.getBoundingClientRect();
-    this.size = Math.round(rect.width || 168);
+    const nextSize = Math.round(rect.width || 158);
+    if (nextSize < 24) return;
+    this.size = nextSize;
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.canvas.width = this.size * this.dpr;
-    this.canvas.height = this.size * this.dpr;
+    const targetW = Math.round(this.size * this.dpr);
+    const targetH = Math.round(this.size * this.dpr);
+    if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
+      this.canvas.width = targetW;
+      this.canvas.height = targetH;
+    }
   }
 
   _bindEvents() {
     window.addEventListener('resize', () => this._resize());
+    if (typeof ResizeObserver !== 'undefined') {
+      this._ro = new ResizeObserver(() => this._resize());
+      this._ro.observe(this.canvas);
+    }
 
     const findHit = (clientX, clientY) => {
       const rect = this.canvas.getBoundingClientRect();
       const x = clientX - rect.left;
       const y = clientY - rect.top;
       let best = null;
-      let bestDist = 17;
+      let bestDist = Math.max(16, this.size * 0.11);
       for (const m of this.projectedMarkers) {
         const d = Math.hypot(x - m.x, y - m.y);
         if (d < bestDist) {
@@ -57,6 +72,7 @@ export class AstrolabeMinimap {
     };
 
     this.canvas.addEventListener('pointermove', (e) => {
+      if (this.size < 96) return;
       const hit = findHit(e.clientX, e.clientY);
       this.hoveredId = hit ? hit.landmark.id : null;
       this.canvas.style.cursor = hit ? 'pointer' : 'default';
@@ -76,6 +92,10 @@ export class AstrolabeMinimap {
     });
 
     this.canvas.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (this.onCollapsedTap && this.onCollapsedTap()) {
+        return;
+      }
       const hit = findHit(e.clientX, e.clientY);
       if (hit && this.onSelectLandmark) {
         this.onSelectLandmark(hit.landmark);
@@ -94,7 +114,8 @@ export class AstrolabeMinimap {
     }
     const cx = this.size * 0.5;
     const cy = this.size * 0.5;
-    const mapR = this.size * 0.41;
+    const isMini = this.size < 96;
+    const mapR = this.size * (isMini ? 0.44 : 0.41);
 
     const front = this._v.y >= 0;
     if (front) {
@@ -130,9 +151,11 @@ export class AstrolabeMinimap {
   }) {
     const ctx = this.ctx;
     const s = this.size;
+    const isMini = s < 96;
+    const scaleK = Math.max(0.55, s / 158);
     const cx = s * 0.5;
     const cy = s * 0.5;
-    const mapR = s * 0.41;
+    const mapR = s * (isMini ? 0.44 : 0.41);
 
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
@@ -145,9 +168,9 @@ export class AstrolabeMinimap {
       bgGrad.addColorStop(0.68, 'rgba(24, 52, 62, 0.80)');
       bgGrad.addColorStop(1, 'rgba(12, 24, 42, 0.92)');
     } else {
-      bgGrad.addColorStop(0, 'rgba(122, 168, 78, 0.72)');
-      bgGrad.addColorStop(0.68, 'rgba(72, 126, 62, 0.62)');
-      bgGrad.addColorStop(1, 'rgba(42, 92, 118, 0.68)');
+      bgGrad.addColorStop(0, 'rgba(104, 178, 84, 0.76)');
+      bgGrad.addColorStop(0.68, 'rgba(64, 134, 68, 0.66)');
+      bgGrad.addColorStop(1, 'rgba(38, 98, 128, 0.72)');
     }
     ctx.beginPath();
     ctx.arc(cx, cy, mapR, 0, Math.PI * 2);
@@ -162,7 +185,7 @@ export class AstrolabeMinimap {
 
     // Subtle astrolabe brass latitude rings
     ctx.strokeStyle = isNocturne ? 'rgba(235, 198, 122, 0.20)' : 'rgba(255, 246, 224, 0.30)';
-    ctx.lineWidth = 0.85;
+    ctx.lineWidth = isMini ? 0.65 : 0.85;
     for (const frac of [0.42, 0.76]) {
       ctx.beginPath();
       ctx.arc(cx, cy, mapR * frac, 0, Math.PI * 2);
@@ -177,8 +200,8 @@ export class AstrolabeMinimap {
     ctx.stroke();
 
     // 2. Curved projected Roman travertine roads on the visible hemisphere
-    ctx.strokeStyle = isNocturne ? 'rgba(235, 194, 116, 0.42)' : 'rgba(255, 243, 214, 0.56)';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = isNocturne ? 'rgba(235, 194, 116, 0.42)' : 'rgba(255, 243, 214, 0.58)';
+    ctx.lineWidth = Math.max(1.0, 1.6 * scaleK);
     ctx.lineCap = 'round';
     for (const seg of ROAD_SEGMENTS) {
       let drawing = false;
@@ -202,15 +225,15 @@ export class AstrolabeMinimap {
     }
 
     // 3. Uncollected Golden Laurels as delicate twinkling gold pips
-    if (laurels) {
+    if (laurels && !isMini) {
       for (const l of laurels) {
         if (l.collected) continue;
         const pt = this._project(l.dir, planetQuat, cameraYaw);
         if (!pt.front) continue;
         const twinkle = 0.65 + 0.35 * Math.sin(time * 3.5 + l.phase);
-        ctx.fillStyle = `rgba(255, 226, 126, ${0.85 * twinkle})`;
+        ctx.fillStyle = `rgba(255, 226, 126, ${0.88 * twinkle})`;
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 2.0, 0, Math.PI * 2);
+        ctx.arc(pt.x, pt.y, 2.0 * Math.min(1.25, scaleK), 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -219,11 +242,11 @@ export class AstrolabeMinimap {
     if (titanLocalDir) {
       const tp = this._project(titanLocalDir, planetQuat, cameraYaw);
       if (tp.front) {
-        ctx.fillStyle = 'rgba(255, 250, 238, 0.95)';
+        ctx.fillStyle = 'rgba(255, 250, 238, 0.96)';
         ctx.strokeStyle = '#c87e42';
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = isMini ? 1.2 : 1.8;
         ctx.beginPath();
-        ctx.arc(tp.x, tp.y, 3.6, 0, Math.PI * 2);
+        ctx.arc(tp.x, tp.y, isMini ? 2.2 : 3.6 * Math.min(1.25, scaleK), 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
@@ -232,14 +255,15 @@ export class AstrolabeMinimap {
     ctx.restore();
 
     // 5. Outer Engraved Classical Brass Rim
-    ctx.strokeStyle = isNocturne ? 'rgba(235, 198, 122, 0.65)' : 'rgba(200, 146, 70, 0.78)';
-    ctx.lineWidth = 2.0;
+    ctx.strokeStyle = isNocturne ? 'rgba(235, 198, 122, 0.68)' : 'rgba(200, 146, 70, 0.80)';
+    ctx.lineWidth = isMini ? 1.5 : 2.0;
     ctx.beginPath();
     ctx.arc(cx, cy, mapR + 1, 0, Math.PI * 2);
     ctx.stroke();
 
     // 6. Landmark Medallion Markers (front crisp + far hemisphere softly rim-pinned)
     this.projectedMarkers = [];
+    const markerScale = isMini ? 0.56 : Math.min(1.36, scaleK);
     for (const lm of LANDMARKS) {
       const pt = this._project(lm.dir, planetQuat, cameraYaw);
       const isHovered = this.hoveredId === lm.id;
@@ -248,9 +272,9 @@ export class AstrolabeMinimap {
 
       this.projectedMarkers.push({ landmark: lm, x: pt.x, y: pt.y, front: pt.front });
 
-      const radius = isHovered ? 7.2 : isActive ? 6.6 : pt.front ? 5.6 : 4.2;
+      const radius = (isHovered ? 7.2 : isActive ? 6.6 : pt.front ? 5.6 : 4.2) * markerScale;
 
-      if (isActive || isHovered) {
+      if ((isActive || isHovered) && !isMini) {
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, radius + 3.5 + Math.sin(time * 5) * 1.1, 0, Math.PI * 2);
         ctx.strokeStyle = 'rgba(255, 224, 138, 0.85)';
@@ -265,13 +289,13 @@ export class AstrolabeMinimap {
       ctx.fillStyle = lm.accent;
       ctx.fill();
       ctx.strokeStyle = isVisited ? '#ffe49b' : '#fffaf0';
-      ctx.lineWidth = isVisited ? 1.9 : 1.3;
+      ctx.lineWidth = isMini ? 1.0 : (isVisited ? 1.9 : 1.3);
       ctx.stroke();
 
-      // Tiny crisp Roman numeral inside front-hemisphere medallions
-      if (pt.front && radius >= 5.2) {
+      // Crisp Roman numeral inside front-hemisphere medallions when expanded/desktop
+      if (!isMini && pt.front && radius >= 5.0) {
         ctx.fillStyle = '#fffaf0';
-        ctx.font = '600 7.5px Geist, sans-serif';
+        ctx.font = `600 ${(7.5 * Math.min(1.3, scaleK)).toFixed(1)}px Geist, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(lm.roman, pt.x, pt.y + 0.5);
@@ -281,32 +305,35 @@ export class AstrolabeMinimap {
 
     // 7. Aarya's Central Golden Compass Arrow (points in live movement heading relative to screen!)
     const screenHeading = -(playerHeadingYaw - cameraYaw) + Math.PI;
+    const arrowK = isMini ? 0.66 : Math.min(1.25, scaleK);
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(screenHeading);
     ctx.beginPath();
-    ctx.moveTo(0, -7.2);
-    ctx.lineTo(5.0, 5.2);
-    ctx.lineTo(0, 2.5);
-    ctx.lineTo(-5.0, 5.2);
+    ctx.moveTo(0, -7.2 * arrowK);
+    ctx.lineTo(5.0 * arrowK, 5.2 * arrowK);
+    ctx.lineTo(0, 2.5 * arrowK);
+    ctx.lineTo(-5.0 * arrowK, 5.2 * arrowK);
     ctx.closePath();
     ctx.fillStyle = '#fffaf0';
     ctx.strokeStyle = '#10202e';
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = isMini ? 1.1 : 1.4;
     ctx.fill();
     ctx.stroke();
     ctx.restore();
 
-    // 8. Cardinal engraved letters around rim
-    ctx.fillStyle = isNocturne ? 'rgba(251, 244, 228, 0.72)' : 'rgba(15, 29, 40, 0.68)';
-    ctx.font = '600 8.5px Geist, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const cardR = mapR + 9.5;
-    ctx.fillText('N', cx, cy - cardR);
-    ctx.fillText('S', cx, cy + cardR);
-    ctx.fillText('E', cx + cardR, cy);
-    ctx.fillText('W', cx - cardR, cy);
+    // 8. Cardinal engraved letters around rim (desktop & expanded mobile)
+    if (!isMini) {
+      ctx.fillStyle = isNocturne ? 'rgba(251, 244, 228, 0.78)' : 'rgba(13, 27, 40, 0.72)';
+      ctx.font = `600 ${(8.5 * Math.min(1.22, scaleK)).toFixed(1)}px Geist, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const cardR = mapR + 9.2 * Math.min(1.25, scaleK);
+      ctx.fillText('N', cx, cy - cardR);
+      ctx.fillText('S', cx, cy + cardR);
+      ctx.fillText('E', cx + cardR, cy);
+      ctx.fillText('W', cx - cardR, cy);
+    }
 
     ctx.restore();
   }

@@ -18,9 +18,59 @@ import { buildAllLandmarksAndCollectibles } from './landmarks.js';
 import { AstrolabeMinimap } from './minimap.js';
 import { SoundEngine } from './audio.js';
 
+function createHeartGeometry() {
+  const s = new THREE.Shape();
+  s.moveTo(0, -0.42);
+  s.bezierCurveTo(-0.08, -0.34, -0.46, -0.06, -0.46, 0.18);
+  s.bezierCurveTo(-0.46, 0.39, -0.28, 0.48, -0.14, 0.44);
+  s.bezierCurveTo(-0.06, 0.41, -0.02, 0.34, 0, 0.28);
+  s.bezierCurveTo(0.02, 0.34, 0.06, 0.41, 0.14, 0.44);
+  s.bezierCurveTo(0.28, 0.48, 0.46, 0.39, 0.46, 0.18);
+  s.bezierCurveTo(0.46, -0.06, 0.08, -0.34, 0, -0.42);
+
+  const geo = new THREE.ExtrudeGeometry(s, {
+    depth: 0.14,
+    bevelEnabled: true,
+    bevelSegments: 4,
+    steps: 1,
+    bevelSize: 0.055,
+    bevelThickness: 0.055,
+    curveSegments: 14
+  });
+  geo.center();
+  geo.scale(0.32, 0.32, 0.32);
+  return geo;
+}
+
+function createStarBitGeometry() {
+  const s = new THREE.Shape();
+  const points = 5;
+  const outerR = 0.20;
+  const innerR = 0.088;
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const a = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    if (i === 0) s.moveTo(x, y);
+    else s.lineTo(x, y);
+  }
+  s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, {
+    depth: 0.055,
+    bevelEnabled: true,
+    bevelSegments: 2,
+    steps: 1,
+    bevelSize: 0.024,
+    bevelThickness: 0.024
+  });
+  geo.center();
+  return geo;
+}
+
 /**
  * Lightweight zero-GC 3D particle burst system for footsteps, Mario-Galaxy star-spins,
- * Golden Laurel collection sparkles, petting Titan hearts, and 18/18 victory fireworks.
+ * Golden Laurel collection 5-point stars, sculpted 3D petting Titan hearts, and 18/18 fireworks.
  */
 class ParticleSystem {
   constructor(parent) {
@@ -29,15 +79,15 @@ class ParticleSystem {
     parent.add(this.group);
 
     this.particles = [];
-    const dustGeo = new THREE.SphereGeometry(0.11, 7, 6);
-    const starGeo = new THREE.OctahedronGeometry(0.12, 0);
-    const heartGeo = new THREE.DodecahedronGeometry(0.12, 0);
+    const dustGeo = new THREE.SphereGeometry(0.115, 10, 8);
+    const starGeo = createStarBitGeometry();
+    const heartGeo = createHeartGeometry();
 
-    for (let i = 0; i < 84; i++) {
-      const kind = i < 36 ? 'dust' : i < 68 ? 'star' : 'heart';
+    for (let i = 0; i < 88; i++) {
+      const kind = i < 36 ? 'dust' : i < 70 ? 'star' : 'heart';
       const geo = kind === 'dust' ? dustGeo : kind === 'star' ? starGeo : heartGeo;
       const mat = new THREE.MeshBasicMaterial({
-        color: kind === 'dust' ? '#f5ebd6' : kind === 'star' ? '#ffe082' : '#e85a4a',
+        color: kind === 'dust' ? '#f8f0df' : kind === 'star' ? '#ffe082' : '#f25560',
         transparent: true,
         opacity: 0
       });
@@ -52,7 +102,8 @@ class ParticleSystem {
         life: 0,
         maxLife: 1,
         vel: new THREE.Vector3(),
-        gravity: 0
+        gravity: 0,
+        phase: Math.random() * Math.PI * 2
       });
     }
   }
@@ -66,13 +117,14 @@ class ParticleSystem {
       p.maxLife = p.life;
       p.mesh.visible = true;
       p.mesh.position.copy(origin);
-      p.mesh.scale.setScalar(0.75 + Math.random() * 0.65);
+      p.mesh.rotation.set(0, Math.random() * Math.PI * 2, 0);
+      p.mesh.scale.setScalar(0.78 + Math.random() * 0.55);
       if (color) p.mat.color.set(color);
 
       const angle = Math.random() * Math.PI * 2;
       const spd = speed * (0.45 + Math.random() * 0.75);
-      p.vel.set(Math.cos(angle) * spd, upBoost * (0.65 + Math.random() * 0.6), Math.sin(angle) * spd);
-      p.gravity = kind === 'dust' ? -1.4 : kind === 'heart' ? 0.6 : -3.8;
+      p.vel.set(Math.cos(angle) * spd, upBoost * (0.68 + Math.random() * 0.58), Math.sin(angle) * spd);
+      p.gravity = kind === 'dust' ? -1.4 : kind === 'heart' ? 0.45 : -3.6;
       spawned++;
       if (spawned >= count) break;
     }
@@ -89,13 +141,28 @@ class ParticleSystem {
       }
       p.vel.y += p.gravity * dt;
       p.mesh.position.addScaledVector(p.vel, dt);
-      p.mesh.rotation.y += dt * 4.2;
-      p.mesh.rotation.x += dt * 2.8;
+      if (p.kind === 'heart') {
+        p.mesh.rotation.y += dt * 3.1;
+        p.mesh.rotation.z = Math.sin(p.life * 6.5 + p.phase) * 0.22;
+      } else {
+        p.mesh.rotation.y += dt * 4.2;
+        p.mesh.rotation.x += dt * 2.8;
+      }
       const t = p.life / p.maxLife;
-      p.mat.opacity = Math.min(1, t * 1.4) * (p.kind === 'dust' ? 0.55 : 0.92);
-      const sc = p.kind === 'dust' ? (1.4 - t * 0.6) : (0.5 + t * 0.7);
+      p.mat.opacity = Math.min(1, t * 1.45) * (p.kind === 'dust' ? 0.56 : 0.94);
+      const sc = p.kind === 'dust'
+        ? (1.45 - t * 0.6)
+        : p.kind === 'heart'
+          ? (0.65 + Math.sin(Math.min(1, (1 - t) * 2.5) * Math.PI * 0.5) * 0.55 * t)
+          : (0.55 + t * 0.72);
       p.mesh.scale.setScalar(sc);
     }
+  }
+}
+
+function haptic(pattern = 10) {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try { navigator.vibrate(pattern); } catch {}
   }
 }
 
@@ -125,60 +192,96 @@ async function boot() {
   const proximityText = document.getElementById('proximity-text');
   const whisperEl = document.getElementById('controls-whisper');
   const atlasDock = document.getElementById('atlas-dock');
+  const dockLens = document.getElementById('dock-lens');
+  const mobilePlacesBtn = document.getElementById('mobile-places-btn');
+  const placesSheet = document.getElementById('places-sheet');
+  const placesGrid = document.getElementById('places-grid');
+  const placesCloseBtn = document.getElementById('places-close');
   const toastEl = document.getElementById('toast-banner');
   const folioModal = document.getElementById('folio-modal');
   const folioKicker = document.getElementById('folio-kicker');
   const folioBody = document.getElementById('folio-body');
   const folioCloseBtn = document.getElementById('folio-close');
+  const astrolabeShell = document.getElementById('astrolabe-shell');
   const minimapCanvas = document.getElementById('minimap-canvas');
   const minimapTooltip = document.getElementById('astrolabe-tooltip');
-  const joyZone = document.getElementById('joystick-zone');
+  const floatingJoySurface = document.getElementById('floating-joy-surface');
+  const joyRing = document.getElementById('joystick-ring');
   const joyKnob = document.getElementById('joystick-knob');
   const touchJumpBtn = document.getElementById('touch-jump');
   const touchPetBtn = document.getElementById('touch-pet');
 
-  // --- 1. WebGL Renderer Setup ---
+  const isMobileViewport = () => window.innerWidth <= 760;
+  const isTouchDevice = () => window.matchMedia('(pointer: coarse)').matches || isMobileViewport();
+  const getDefaultCameraDist = () => (isMobileViewport() ? 20.0 : 17.4);
+
+  const proximityKeyEl = proximityPill ? proximityPill.querySelector('.proximity-key') : null;
+  const astrolabeCaptionEl = astrolabeShell ? astrolabeShell.querySelector('.astrolabe-caption') : null;
+
+  // Adapt micro-copy natively for touch vs keyboard-mouse devices
+  if (isTouchDevice()) {
+    if (whisperEl) whisperEl.textContent = 'Drag left to roam · Drag right to orbit';
+    if (proximityKeyEl) proximityKeyEl.textContent = '✦';
+    if (astrolabeCaptionEl) astrolabeCaptionEl.textContent = 'Astrolabe · Tap to Travel';
+  }
+  if (whisperEl) {
+    setTimeout(() => {
+      whisperEl.classList.add('is-faded');
+    }, 8500);
+  }
+
+  // --- 1. WebGL Renderer Setup (Hardware-Full 2x DPR & 2048 Shadows; Smooth Auto-Tune on CPU WebGL) ---
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
     powerPreference: 'high-performance'
   });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  let isSoftwareRenderer = false;
+  try {
+    const gl = renderer.getContext();
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const rName = String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '');
+    isSoftwareRenderer = /swiftshader|llvmpipe|software|mesa offscreen/i.test(rName);
+  } catch {}
+
+  const maxDpr = isSoftwareRenderer ? 1 : 2;
+  renderer.setPixelRatio(Math.min(maxDpr, window.devicePixelRatio || 1));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  renderer.toneMappingExposure = 1.08;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
 
-  const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.25, 420);
+  const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.25, 420);
 
   // --- 2. Load Authentic Wallpaper Textures & Materials ---
   const mats = await createMaterialLibrary(renderer);
 
   // --- 3. Lighting Rig (Heroic Left-Side Golden Hour Key Light Matching Wallpaper!) ---
-  const hemiLight = new THREE.HemisphereLight('#8bc5f8', '#c59252', 1.08);
+  const hemiLight = new THREE.HemisphereLight('#8bc5f8', '#c59252', 1.12);
   scene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight('#ffe5b4', 2.65);
+  const sunLight = new THREE.DirectionalLight('#ffe5b4', 2.72);
   sunLight.position.set(-22, 34, 14);
   sunLight.target.position.set(0, PLANET_RADIUS, 0);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(2048, 2048);
+  const shadowRes = isSoftwareRenderer ? 1024 : 2048;
+  sunLight.shadow.mapSize.set(shadowRes, shadowRes);
   sunLight.shadow.camera.near = 4;
-  sunLight.shadow.camera.far = 68;
-  sunLight.shadow.camera.left = -22;
-  sunLight.shadow.camera.right = 22;
-  sunLight.shadow.camera.top = 22;
-  sunLight.shadow.camera.bottom = -22;
+  sunLight.shadow.camera.far = 72;
+  sunLight.shadow.camera.left = -24;
+  sunLight.shadow.camera.right = 24;
+  sunLight.shadow.camera.top = 24;
+  sunLight.shadow.camera.bottom = -24;
   sunLight.shadow.bias = -0.0005;
   sunLight.shadow.normalBias = 0.035;
   scene.add(sunLight, sunLight.target);
 
   // Subtle cerulean atmospheric bounce from the right/rear so shadows feel oil-painted, never muddy black
-  const fillLight = new THREE.DirectionalLight('#7bbef5', 0.62);
+  const fillLight = new THREE.DirectionalLight('#7bbef5', 0.68);
   fillLight.position.set(20, 12, -18);
   scene.add(fillLight);
 
@@ -241,13 +344,13 @@ async function boot() {
   let stepAccum = 0;
   let hasMovedOnce = false;
 
-  // Camera orbit & smooth folio framing offset
+  // Slightly zoomed-out Mario Galaxy miniature-globe hero camera + welcoming settle-in glide!
   let cameraYaw = 0;
   let targetCameraYaw = 0;
-  let cameraPitch = 0.46; // ~26.5 deg classic Mario Galaxy crest framing!
-  let targetCameraPitch = 0.46;
-  let cameraDist = 14.0;
-  let targetCameraDist = 14.0;
+  let cameraPitch = 0.50; // ~28.6 deg — reveals lush circular flower gardens & curved horizon monuments!
+  let targetCameraPitch = 0.50;
+  let targetCameraDist = getDefaultCameraDist();
+  let cameraDist = targetCameraDist + 3.0;
   let folioCameraShift = 0;
 
   // Landmark proximity, auto-popup latch & autopilot navigation
@@ -256,9 +359,10 @@ async function boot() {
   let dismissedLandmarkId = null;
   let autopilot = null; // { targetDir: Vector3, landmark: Landmark|null }
 
-  // Virtual touch joystick vector
+  // Virtual floating touch joystick vector & auto-sprint
   let joyX = 0;
   let joyY = 0;
+  let joySprinting = false;
 
   // Toast helper
   let toastTimeout = null;
@@ -485,14 +589,60 @@ async function boot() {
     if (Math.hypot(monW.x, monW.z) > 0.04) {
       // Aim camera across Aarya & Titan straight toward the monument's front facade with a refined 3/4 offset
       targetCameraYaw = Math.atan2(-monW.x, -monW.z) + 0.24;
-      targetCameraPitch = 0.42;
+      targetCameraPitch = 0.45;
       // Face Aarya warmly in 3/4 toward the monument & camera
       headingYaw = Math.atan2(monW.x, monW.z) - 0.35;
     }
   }
 
+  // --- Expandable Mobile Astrolabe & Mobile Places Sheet Helpers ---
+  let placesOpen = false;
+  let astrolabeExpanded = false;
+
+  function collapseAstrolabe() {
+    if (!astrolabeExpanded || !astrolabeShell) return;
+    astrolabeExpanded = false;
+    astrolabeShell.classList.remove('is-expanded');
+    document.body.classList.remove('has-astrolabe-open');
+    minimap.resize();
+    setTimeout(() => minimap.resize(), 340);
+  }
+
+  function expandAstrolabe() {
+    if (!astrolabeShell || !isMobileViewport()) return;
+    closePlacesSheet();
+    closeLandmarkFolio();
+    astrolabeExpanded = true;
+    astrolabeShell.classList.add('is-expanded');
+    document.body.classList.add('has-astrolabe-open');
+    haptic(10);
+    minimap.resize();
+    setTimeout(() => minimap.resize(), 340);
+  }
+
+  function openPlacesSheet() {
+    if (!placesSheet) return;
+    collapseAstrolabe();
+    closeLandmarkFolio();
+    placesOpen = true;
+    placesSheet.classList.add('is-open');
+    placesSheet.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('has-places-open');
+    haptic(10);
+  }
+
+  function closePlacesSheet() {
+    if (!placesOpen || !placesSheet) return;
+    placesOpen = false;
+    placesSheet.classList.remove('is-open');
+    placesSheet.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('has-places-open');
+  }
+
   function openLandmarkFolio(lm) {
     if (!lm) return;
+    closePlacesSheet();
+    collapseAstrolabe();
     openLandmark = lm;
     visitedLandmarks.add(lm.id);
     renderFolioContent(lm);
@@ -501,7 +651,10 @@ async function boot() {
     folioModal.setAttribute('aria-hidden', 'false');
     document.body.classList.add('has-folio-open');
     audio.playLandmarkArrive();
+    haptic(12);
     syncDockButtons();
+    requestAnimationFrame(() => updateDockLens());
+    setTimeout(() => updateDockLens(), 400);
   }
 
   function closeLandmarkFolio() {
@@ -512,12 +665,55 @@ async function boot() {
     folioModal.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('has-folio-open');
     syncDockButtons();
+    requestAnimationFrame(() => updateDockLens());
+    setTimeout(() => updateDockLens(), 400);
   }
 
   folioCloseBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     closeLandmarkFolio();
   });
+
+  if (mobilePlacesBtn) {
+    mobilePlacesBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (placesOpen) closePlacesSheet();
+      else openPlacesSheet();
+    });
+  }
+  if (placesCloseBtn) {
+    placesCloseBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closePlacesSheet();
+    });
+  }
+
+  // Native iOS feel: swipe down on mobile bottom sheet headers/grabbers to dismiss!
+  function bindSwipeDismiss(sheetEl, onDismiss) {
+    if (!sheetEl) return;
+    let startY = 0;
+    let tracking = false;
+    sheetEl.addEventListener('pointerdown', (e) => {
+      if (window.innerWidth > 960) return;
+      if (e.target.closest('button, a')) return;
+      const bodyScroll = sheetEl.querySelector('.folio-body');
+      if (bodyScroll && bodyScroll.contains(e.target) && bodyScroll.scrollTop > 4) return;
+      startY = e.clientY;
+      tracking = true;
+    }, { passive: true });
+    sheetEl.addEventListener('pointermove', (e) => {
+      if (!tracking) return;
+      if (e.clientY - startY > 56) {
+        tracking = false;
+        onDismiss();
+      }
+    }, { passive: true });
+    const stop = () => { tracking = false; };
+    sheetEl.addEventListener('pointerup', stop, { passive: true });
+    sheetEl.addEventListener('pointercancel', stop, { passive: true });
+  }
+  bindSwipeDismiss(folioModal, closeLandmarkFolio);
+  bindSwipeDismiss(placesSheet, closePlacesSheet);
 
   if (zoneBadgeBtn) {
     zoneBadgeBtn.addEventListener('click', (e) => {
@@ -527,9 +723,21 @@ async function boot() {
     });
   }
 
-  // --- 10. Quick-Travel Bottom Dock & Astrolabe Minimap ---
+  // Dismiss expanded mobile Astrolabe or Places sheet when tapping outside them
+  window.addEventListener('pointerdown', (e) => {
+    if (astrolabeExpanded && astrolabeShell && !astrolabeShell.contains(e.target)) {
+      collapseAstrolabe();
+    }
+    if (placesOpen && placesSheet && !placesSheet.contains(e.target) && (!mobilePlacesBtn || !mobilePlacesBtn.contains(e.target))) {
+      closePlacesSheet();
+    }
+  });
+
+  // --- 10. Quick-Travel iOS 26 Liquid Glass Dock, Morphing Lens, Places Sheet & Astrolabe ---
   function travelToLandmark(lm) {
     if (!lm) return;
+    closePlacesSheet();
+    collapseAstrolabe();
     dismissedLandmarkId = null;
     if (openLandmark && openLandmark.id !== lm.id) {
       closeLandmarkFolio();
@@ -545,22 +753,52 @@ async function boot() {
   }
 
   function petTitan() {
+    closePlacesSheet();
     aarya.triggerPet();
     titan.triggerPetResponse();
     audio.playBark();
+    haptic([12, 26, 12]);
     const titanWorldPos = titan.root.getWorldPosition(new THREE.Vector3());
-    titanWorldPos.y += 0.65;
-    particles.emit('heart', titanWorldPos, 8, { speed: 1.4, upBoost: 2.2, maxLife: 1.05 });
+    titanWorldPos.y += 0.68;
+    particles.emit('heart', titanWorldPos, 9, { speed: 1.5, upBoost: 2.35, maxLife: 1.15 });
     showToast('Titan loves the pats! ♥');
   }
 
-  // Build bottom quick-travel dock buttons
+  // Build desktop floating Liquid Glass dock buttons + morphing sliding glass lens!
   const dockButtons = new Map();
+  let hoveredDockBtn = null;
+
+  function updateDockLens(targetBtn = null) {
+    if (!dockLens || !atlasDock || atlasDock.offsetParent === null) return;
+    let activeBtn = targetBtn || hoveredDockBtn;
+    if (!activeBtn) {
+      const actId = (openLandmark && openLandmark.id)
+        || (autopilot && autopilot.landmark && autopilot.landmark.id)
+        || (nearbyLandmark && nearbyLandmark.id !== 'belvedere' ? nearbyLandmark.id : null);
+      if (actId && dockButtons.has(actId)) {
+        activeBtn = dockButtons.get(actId);
+      }
+    }
+    if (activeBtn) {
+      const leftOffset = activeBtn.offsetLeft - 5;
+      const width = activeBtn.offsetWidth;
+      dockLens.style.width = `${width}px`;
+      dockLens.style.transform = `translateX(${leftOffset}px)`;
+      dockLens.classList.add('is-visible');
+    } else {
+      dockLens.classList.remove('is-visible');
+    }
+  }
+
   LANDMARKS.filter((l) => l.id !== 'belvedere').forEach((lm) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'dock-btn';
     btn.innerHTML = `<span class="dock-dot" style="background:${lm.accent}"></span><span>${lm.shortName}</span>`;
+    btn.addEventListener('pointerenter', () => {
+      hoveredDockBtn = btn;
+      updateDockLens(btn);
+    });
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       travelToLandmark(lm);
@@ -578,11 +816,61 @@ async function boot() {
   titanBtn.className = 'dock-btn dock-titan-btn';
   titanBtn.title = 'Call & Pet Titan (T)';
   titanBtn.innerHTML = `<img class="dock-titan-avatar" src="./textures/titan-portrait.webp" alt="Titan"><span>Pet Titan</span>`;
+  titanBtn.addEventListener('pointerenter', () => {
+    hoveredDockBtn = titanBtn;
+    updateDockLens(titanBtn);
+  });
   titanBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     petTitan();
   });
   atlasDock.appendChild(titanBtn);
+
+  atlasDock.addEventListener('pointerleave', () => {
+    hoveredDockBtn = null;
+    updateDockLens();
+  });
+
+  // Populate Mobile Liquid Glass Places Picker Sheet (6 Monuments + Full-Span Pet Titan Card)
+  if (placesGrid) {
+    LANDMARKS.filter((l) => l.id !== 'belvedere').forEach((lm) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'place-card-btn';
+      card.innerHTML = `
+        <span class="place-card-top">
+          <span class="dock-dot" style="background:${lm.accent}"></span>
+          <span>${lm.shortName}</span>
+        </span>
+        <span class="place-card-sub">${lm.roman} · ${lm.name}</span>
+      `;
+      card.addEventListener('click', (e) => {
+        e.stopPropagation();
+        travelToLandmark(lm);
+      });
+      placesGrid.appendChild(card);
+    });
+
+    const titanCard = document.createElement('button');
+    titanCard.type = 'button';
+    titanCard.className = 'place-card-btn';
+    titanCard.style.gridColumn = '1 / -1';
+    titanCard.style.flexDirection = 'row';
+    titanCard.style.alignItems = 'center';
+    titanCard.style.gap = '11px';
+    titanCard.innerHTML = `
+      <img class="dock-titan-avatar" style="width:34px;height:34px" src="./textures/titan-portrait.webp" alt="Titan">
+      <span style="display:flex;flex-direction:column;gap:2px">
+        <span class="place-card-top">Call &amp; Pet Titan</span>
+        <span class="place-card-sub">Give Titan happy pats &amp; 3D floating hearts</span>
+      </span>
+    `;
+    titanCard.addEventListener('click', (e) => {
+      e.stopPropagation();
+      petTitan();
+    });
+    placesGrid.appendChild(titanCard);
+  }
 
   function syncDockButtons() {
     for (const [id, btn] of dockButtons.entries()) {
@@ -590,11 +878,24 @@ async function boot() {
       btn.classList.toggle('is-active', Boolean(isAct));
       btn.classList.toggle('is-visited', visitedLandmarks.has(id));
     }
+    updateDockLens();
   }
   syncDockButtons();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => updateDockLens());
+  }
 
   const minimap = new AstrolabeMinimap(minimapCanvas, minimapTooltip, {
-    onSelectLandmark: (lm) => travelToLandmark(lm)
+    onCollapsedTap: () => {
+      if (isMobileViewport() && !astrolabeExpanded) {
+        expandAstrolabe();
+        return true;
+      }
+      return false;
+    },
+    onSelectLandmark: (lm) => {
+      travelToLandmark(lm);
+    }
   });
 
   proximityPill.addEventListener('click', (e) => {
@@ -602,7 +903,7 @@ async function boot() {
     if (nearbyLandmark) openLandmarkFolio(nearbyLandmark);
   });
 
-  // --- 11. Keyboard, Pointer Orbit, Click-to-Move & Touch Joystick ---
+  // --- 11. Keyboard, Multi-Touch Orbit/Pinch, Click-to-Move & Floating Dynamic Touch Joystick ---
   function triggerJump() {
     if (isGrounded) {
       isGrounded = false;
@@ -610,6 +911,7 @@ async function boot() {
       hasDoubleJumped = false;
       aarya.triggerSquash(1.22);
       audio.playJump(false);
+      haptic(10);
       particles.emit('dust', aarya.root.position.clone().add(new THREE.Vector3(0, 0.1, 0)), 7, { speed: 2.1, upBoost: 1.1 });
       titan.triggerHop(4.1);
     } else if (!hasDoubleJumped) {
@@ -618,7 +920,8 @@ async function boot() {
       spinTimer = 0.42;
       aarya.triggerSquash(1.18);
       audio.playJump(true);
-      particles.emit('star', aarya.root.position.clone().add(new THREE.Vector3(0, jumpHeight + 0.85, 0)), 10, { speed: 3.1, upBoost: 1.4, maxLife: 0.65 });
+      haptic(16);
+      particles.emit('star', aarya.root.position.clone().add(new THREE.Vector3(0, jumpHeight + 0.85, 0)), 11, { speed: 3.1, upBoost: 1.4, maxLife: 0.65 });
     }
   }
 
@@ -629,6 +932,8 @@ async function boot() {
     }
     if (code === 'Escape') {
       closeLandmarkFolio();
+      closePlacesSheet();
+      collapseAstrolabe();
       helpPopover.setAttribute('hidden', '');
       return;
     }
@@ -650,8 +955,8 @@ async function boot() {
     }
     if (code === 'KeyR' && !e.repeat) {
       targetCameraYaw = 0;
-      targetCameraPitch = 0.46;
-      targetCameraDist = 14.0;
+      targetCameraPitch = 0.50;
+      targetCameraDist = getDefaultCameraDist();
       return;
     }
     keys.add(code);
@@ -669,45 +974,69 @@ async function boot() {
     keys.delete(e.code);
   });
 
-  // Pointer drag to orbit camera + clean click to walk / inspect building / pet Titan!
+  // Multi-touch Camera Orbit + Two-Finger Pinch-to-Zoom + Single Tap Raycast on Canvas!
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
-  let isDragging = false;
-  let dragMoved = false;
-  let downX = 0;
-  let downY = 0;
-  let lastX = 0;
-  let lastY = 0;
+  const canvasPointers = new Map(); // pointerId -> { downX, downY, x, y, moved }
+  let prevPinchDist = null;
+  let wasMultiTouch = false;
 
   canvas.addEventListener('pointerdown', (e) => {
     if (e.target !== canvas) return;
-    isDragging = true;
-    dragMoved = false;
-    downX = lastX = e.clientX;
-    downY = lastY = e.clientY;
-    canvas.setPointerCapture(e.pointerId);
+    canvasPointers.set(e.pointerId, {
+      downX: e.clientX,
+      downY: e.clientY,
+      x: e.clientX,
+      y: e.clientY,
+      moved: false
+    });
+    if (canvasPointers.size >= 2) {
+      wasMultiTouch = true;
+      const pts = Array.from(canvasPointers.values());
+      prevPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    } else {
+      wasMultiTouch = false;
+      prevPinchDist = null;
+    }
+    try { canvas.setPointerCapture(e.pointerId); } catch {}
   });
 
   canvas.addEventListener('pointermove', (e) => {
-    if (!isDragging) return;
-    const dx = e.clientX - lastX;
-    const dy = e.clientY - lastY;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) {
-      dragMoved = true;
+    const pt = canvasPointers.get(e.pointerId);
+    if (!pt) return;
+    const dx = e.clientX - pt.x;
+    const dy = e.clientY - pt.y;
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+
+    if (canvasPointers.size >= 2) {
+      const pts = Array.from(canvasPointers.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (prevPinchDist !== null) {
+        const delta = prevPinchDist - dist;
+        targetCameraDist = THREE.MathUtils.clamp(targetCameraDist + delta * 0.048, 10.2, 26.5);
+      }
+      prevPinchDist = dist;
+      pt.moved = true;
+      return;
+    }
+
+    if (Math.hypot(e.clientX - pt.downX, e.clientY - pt.downY) > 7) {
+      pt.moved = true;
       canvas.classList.add('is-dragging');
-      targetCameraYaw -= dx * 0.0065;
-      targetCameraPitch = THREE.MathUtils.clamp(targetCameraPitch + dy * 0.0045, 0.22, 0.92);
+      targetCameraYaw -= dx * 0.0068;
+      targetCameraPitch = THREE.MathUtils.clamp(targetCameraPitch + dy * 0.0046, 0.24, 0.94);
     }
   });
 
-  canvas.addEventListener('pointerup', (e) => {
-    isDragging = false;
-    canvas.classList.remove('is-dragging');
-    if (dragMoved) return;
+  const endCanvasPointer = (e, allowTap) => {
+    const pt = canvasPointers.get(e.pointerId);
+    canvasPointers.delete(e.pointerId);
+    if (canvasPointers.size < 2) prevPinchDist = null;
+    if (canvasPointers.size === 0) canvas.classList.remove('is-dragging');
+    if (!allowTap || !pt || pt.moved || wasMultiTouch || canvasPointers.size > 0) return;
 
-    // Clean single click: check Titan, Landmark buildings, or planet surface!
+    // Clean single tap / click: check Titan, Landmark buildings, or planet surface!
     const rect = canvas.getBoundingClientRect();
     pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -741,59 +1070,104 @@ async function boot() {
       whisperEl.classList.add('is-faded');
       particles.emit('star', worldPt.clone().add(new THREE.Vector3(0, 0.3, 0)), 4, { speed: 1.2, upBoost: 1.4, maxLife: 0.45 });
     }
-  });
+  };
+  canvas.addEventListener('pointerup', (e) => endCanvasPointer(e, true));
+  canvas.addEventListener('pointercancel', (e) => endCanvasPointer(e, false));
 
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    targetCameraDist = THREE.MathUtils.clamp(targetCameraDist + e.deltaY * 0.008, 8.8, 22.5);
+    targetCameraDist = THREE.MathUtils.clamp(targetCameraDist + e.deltaY * 0.0085, 10.2, 26.5);
   }, { passive: false });
 
-  // Mobile Virtual Joystick
-  if (joyZone && joyKnob) {
+  // Mobile Floating Dynamic Left-Thumb Liquid Glass Joystick (spawns under thumb + auto-sprint!)
+  if (floatingJoySurface && joyRing && joyKnob) {
     let joyPointerId = null;
+    let anchorX = 0;
+    let anchorY = 0;
+    const maxR = 38;
+
     const updateJoy = (clientX, clientY) => {
-      const r = joyZone.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-      const maxR = r.width * 0.36;
-      const dx = clientX - cx;
-      const dy = clientY - cy;
+      const dx = clientX - anchorX;
+      const dy = clientY - anchorY;
       const dist = Math.hypot(dx, dy);
       const clamped = Math.min(dist, maxR);
       const nx = dist > 1 ? (dx / dist) * (clamped / maxR) : 0;
       const ny = dist > 1 ? (dy / dist) * (clamped / maxR) : 0;
       joyX = nx;
       joyY = ny;
+      const mag = Math.hypot(nx, ny);
+      joySprinting = mag > 0.76;
+      joyRing.classList.toggle('is-sprinting', joySprinting);
       joyKnob.style.transform = `translate(${nx * maxR}px, ${ny * maxR}px)`;
-      if (Math.hypot(nx, ny) > 0.12) autopilot = null;
+      if (mag > 0.10) {
+        autopilot = null;
+        if (!hasMovedOnce) {
+          hasMovedOnce = true;
+          whisperEl.classList.add('is-faded');
+        }
+      }
     };
-    joyZone.addEventListener('pointerdown', (e) => {
+
+    floatingJoySurface.addEventListener('pointerdown', (e) => {
+      if (joyPointerId !== null) return;
       joyPointerId = e.pointerId;
-      joyZone.setPointerCapture(e.pointerId);
+      try { floatingJoySurface.setPointerCapture(e.pointerId); } catch {}
+
+      anchorX = THREE.MathUtils.clamp(e.clientX, 62, window.innerWidth * 0.45);
+      anchorY = THREE.MathUtils.clamp(e.clientY, window.innerHeight * 0.48, window.innerHeight - 72);
+      joyRing.style.left = `${anchorX - 51}px`;
+      joyRing.style.top = `${anchorY - 51}px`;
+      joyRing.style.bottom = 'auto';
+      joyRing.classList.add('is-active', 'has-used');
       updateJoy(e.clientX, e.clientY);
     });
-    joyZone.addEventListener('pointermove', (e) => {
+
+    floatingJoySurface.addEventListener('pointermove', (e) => {
       if (e.pointerId === joyPointerId) updateJoy(e.clientX, e.clientY);
     });
+
     const endJoy = (e) => {
       if (e.pointerId === joyPointerId) {
         joyPointerId = null;
         joyX = 0;
         joyY = 0;
+        joySprinting = false;
+        joyRing.classList.remove('is-active', 'is-sprinting');
+        joyRing.style.left = '';
+        joyRing.style.top = '';
+        joyRing.style.bottom = '';
         joyKnob.style.transform = 'translate(0px, 0px)';
       }
     };
-    joyZone.addEventListener('pointerup', endJoy);
-    joyZone.addEventListener('pointercancel', endJoy);
+    floatingJoySurface.addEventListener('pointerup', endJoy);
+    floatingJoySurface.addEventListener('pointercancel', endJoy);
   }
-  if (touchJumpBtn) touchJumpBtn.addEventListener('click', triggerJump);
-  if (touchPetBtn) touchPetBtn.addEventListener('click', petTitan);
+  if (touchJumpBtn) {
+    touchJumpBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      triggerJump();
+    });
+  }
+  if (touchPetBtn) {
+    touchPetBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      petTitan();
+    });
+  }
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.setPixelRatio(Math.min(maxDpr, window.devicePixelRatio || 1));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
+    if (!isMobileViewport()) {
+      collapseAstrolabe();
+      closePlacesSheet();
+    }
+    updateDockLens();
+    minimap.resize();
   });
 
   // --- 12. Reusable Math Scratch Objects (Zero Per-Frame Allocations!) ---
@@ -850,7 +1224,7 @@ async function boot() {
     if (keys.has('KeyQ')) targetCameraYaw += dt * 1.9;
     if (keys.has('KeyE') && !nearbyLandmark) targetCameraYaw -= dt * 1.9;
 
-    const isSprinting = keys.has('ShiftLeft') || keys.has('ShiftRight') || Boolean(autopilot);
+    const isSprinting = keys.has('ShiftLeft') || keys.has('ShiftRight') || joySprinting || Boolean(autopilot);
     const maxSpeed = isSprinting ? 13.2 : 8.4;
 
     let desiredVx = 0;
@@ -1003,12 +1377,15 @@ async function boot() {
           laurelPillEl.classList.add('is-bump');
           setTimeout(() => laurelPillEl.classList.remove('is-bump'), 260);
           audio.playLaurel(collectedLaurels);
+          aarya.triggerCheer();
+          haptic(14);
 
           _laurelWorldPos.copy(l.dir).multiplyScalar(l.surfR + l.altitude).applyQuaternion(planetRoot.quaternion);
-          particles.emit('star', _laurelWorldPos, 14, { speed: 3.4, upBoost: 2.5, maxLife: 0.9 });
+          particles.emit('star', _laurelWorldPos, 15, { speed: 3.5, upBoost: 2.6, maxLife: 0.95 });
 
           if (collectedLaurels === laurels.length && !celebrationFired) {
             celebrationFired = true;
+            laurelPillEl.classList.add('is-complete');
             showToast('✦ All 18 Golden Laurels Collected! Crown of Atlas Unlocked ✦');
             for (let k = 0; k < 3; k++) {
               setTimeout(() => {
@@ -1057,7 +1434,11 @@ async function boot() {
       dismissedLandmarkId = null;
     }
 
+    const prevNearbyId = nearbyLandmark ? nearbyLandmark.id : null;
     nearbyLandmark = activePadLm;
+    if ((nearbyLandmark ? nearbyLandmark.id : null) !== prevNearbyId) {
+      updateDockLens();
+    }
 
     // Auto-open Landmark Folio smoothly when Aarya walks onto a building's Golden Arrival Pad!
     if (activePadLm && activePadLm.autoPopup && !openLandmark && dismissedLandmarkId !== activePadLm.id && !autopilot) {
@@ -1074,18 +1455,20 @@ async function boot() {
 
     // Contextual bottom proximity prompt pill
     if (nearbyLandmark && (!openLandmark || openLandmark.id !== nearbyLandmark.id)) {
-      proximityText.textContent = `Enter ${nearbyLandmark.name}`;
+      proximityText.textContent = isMobileViewport()
+        ? `Open ${nearbyLandmark.shortName}`
+        : `Enter ${nearbyLandmark.name}`;
       proximityPill.classList.add('is-visible');
     } else {
       proximityPill.classList.remove('is-visible');
     }
 
-    // G. Smooth Cinematic Camera Choreography
+    // G. Smooth Zoomed-Out Mario Galaxy Miniature-Globe Camera Choreography
     cameraYaw += angleDiff(cameraYaw, targetCameraYaw) * Math.min(1, dt * 8.5);
     cameraPitch = THREE.MathUtils.lerp(cameraPitch, targetCameraPitch, Math.min(1, dt * 8.5));
-    cameraDist = THREE.MathUtils.lerp(cameraDist, targetCameraDist, Math.min(1, dt * 8.5));
+    cameraDist = THREE.MathUtils.lerp(cameraDist, targetCameraDist, Math.min(1, dt * 6.0));
 
-    const wantShift = (openLandmark && window.innerWidth > 960) ? -2.35 : 0;
+    const wantShift = (openLandmark && window.innerWidth > 960) ? -2.65 : 0;
     folioCameraShift = THREE.MathUtils.lerp(folioCameraShift, wantShift, Math.min(1, dt * 6.5));
 
     const cosP = Math.cos(cameraPitch);
@@ -1093,16 +1476,16 @@ async function boot() {
     const cosY = Math.cos(cameraYaw);
     const sinY = Math.sin(cameraYaw);
 
-    // Camera orbits gracefully above Aarya's crown, looking slightly past Aarya toward the curved horizon!
-    const lookAhead = 1.65;
+    // Camera orbits generously above Aarya's crown, showcasing the curved globe, flower gardens & horizon monuments!
+    const lookAhead = 1.85;
     _camTarget.set(
       -sinY * lookAhead + cosY * folioCameraShift,
-      groundR + 0.85 + jumpHeight * 0.25,
+      groundR + 0.88 + jumpHeight * 0.25,
       -cosY * lookAhead - sinY * folioCameraShift
     );
     _camPos.set(
       sinY * cosP * cameraDist + cosY * folioCameraShift,
-      groundR + 1.45 + sinP * cameraDist,
+      groundR + 1.52 + sinP * cameraDist,
       cosY * cosP * cameraDist - sinY * folioCameraShift
     );
 
@@ -1139,6 +1522,9 @@ async function boot() {
       visited: Array.from(visitedLandmarks),
       openLandmark: openLandmark ? openLandmark.id : null,
       nearbyLandmark: nearbyLandmark ? nearbyLandmark.id : null,
+      placesOpen,
+      astrolabeExpanded,
+      cameraDist,
       playerDir: _playerLocalDir.toArray(),
       titanDir: titan.state.dir.toArray()
     }),
@@ -1175,8 +1561,25 @@ async function boot() {
     },
     petTitan,
     jump: triggerJump,
-    closeFolio: closeLandmarkFolio
+    closeFolio: closeLandmarkFolio,
+    openPlaces: openPlacesSheet,
+    closePlaces: closePlacesSheet,
+    expandAstrolabe,
+    collapseAstrolabe
   };
+
+  // Interactive optical specular sheen gliding across iOS 26 Liquid Glass pills & sheets
+  document.querySelectorAll('.atlas-dock, .utility-capsule, .places-sheet').forEach((el) => {
+    el.addEventListener('pointermove', (e) => {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', `${(e.clientX - r.left).toFixed(1)}px`);
+      el.style.setProperty('--my', `${(e.clientY - r.top).toFixed(1)}px`);
+      el.style.setProperty('--sheen-op', '1');
+    }, { passive: true });
+    el.addEventListener('pointerleave', () => {
+      el.style.setProperty('--sheen-op', '0');
+    }, { passive: true });
+  });
 
   // Fade out opening fresco curtain gracefully once first frame is ready!
   requestAnimationFrame(tick);
