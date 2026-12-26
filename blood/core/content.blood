@@ -3,7 +3,7 @@
 /// and the wasm32 browser interactive runtime (`atelier-runtime`).
 namespace atelier.core
 
-pub const ASSET_VERSION: str = "20261226a"
+pub const ASSET_VERSION: str = "20261226b"
 pub const SITE_TITLE: str = "Aarya Atluri — Athlete & Engineer"
 pub const SITE_DESCRIPTION: str = "Aarya Atluri — Product & ML Software Engineer at YouTube, Founder & CEO at Redacted AI Lab, Athlete & Engineer."
 pub const OG_TITLE: str = "Aarya Atluri — Athlete & Engineer"

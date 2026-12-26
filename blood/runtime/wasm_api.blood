@@ -1,6 +1,5 @@
-/// WebAssembly C-ABI exports for `atelier-blood.wasm`.
-/// All application state, camera kinematics, spring physics, pointer optics, caustic ripples,
-/// wishlist filtering, keyboard routing, metadata tables, and WebGL2 shaders live here in Blood.
+/// WebAssembly C-ABI exports for `atelier-blood.wasm` (v2 — Fluidity & Zero-Reflow Optics).
+/// Zero host imports, zero GC, zero per-frame heap allocations.
 namespace atelier.runtime
 
 priv fn copy_str_to_buf(src: str, mut dst: [u8]) -> u32 {
@@ -39,9 +38,24 @@ pub fn ab_frame_size() -> u32 {
     std.mem.size_of<atelier.core.FrameOut>().to_u32()
 }
 
+@export("ab_cached_surface_size")
+pub fn ab_cached_surface_size() -> u32 {
+    std.mem.size_of<atelier.core.CachedSurface>().to_u32()
+}
+
 @export("ab_surface_size")
 pub fn ab_surface_size() -> u32 {
     std.mem.size_of<atelier.core.SurfaceEvalOut>().to_u32()
+}
+
+@export("ab_cached_loupe_size")
+pub fn ab_cached_loupe_size() -> u32 {
+    std.mem.size_of<atelier.core.CachedLoupe>().to_u32()
+}
+
+@export("ab_loupe_size")
+pub fn ab_loupe_size() -> u32 {
+    std.mem.size_of<atelier.core.LoupeEvalOut>().to_u32()
 }
 
 @export("ab_key_action_size")
@@ -96,9 +110,19 @@ pub fn ab_wish_filter(s: atelier.core.EngineState) -> u32 {
     s.wish_filter
 }
 
+@export("ab_sheet_detent")
+pub fn ab_sheet_detent(s: atelier.core.EngineState) -> u32 {
+    s.sheet_detent
+}
+
 @export("ab_active_tab_index")
 pub fn ab_active_tab_index(s: atelier.core.EngineState) -> u32 {
     atelier.core.active_tab_index(s)
+}
+
+@export("ab_active_wish_chip_index")
+pub fn ab_active_wish_chip_index(s: atelier.core.EngineState) -> u32 {
+    atelier.core.active_wish_chip_index(s)
 }
 
 @export("ab_rw")
@@ -138,9 +162,14 @@ pub fn ab_c2d_height(s: atelier.core.EngineState) -> u32 {
 
 // ── State Transitions ───────────────────────────────────────────────────────────────────────────
 
+@export("ab_note_input")
+pub fn ab_note_input(mut s: atelier.core.EngineState, now_sec: f64) {
+    atelier.core.note_input(mut s, now_sec)
+}
+
 @export("ab_set_atmosphere")
-pub fn ab_set_atmosphere(mut s: atelier.core.EngineState, idx: i32) {
-    atelier.core.set_atmosphere(mut s, idx)
+pub fn ab_set_atmosphere(mut s: atelier.core.EngineState, idx: i32, instant: u32) {
+    atelier.core.set_atmosphere(mut s, idx, instant != 0)
 }
 
 @export("ab_set_cinema")
@@ -188,6 +217,11 @@ pub fn ab_set_hovered_tab(mut s: atelier.core.EngineState, tab_idx: i32) {
     s.hovered_tab = tab_idx
 }
 
+@export("ab_set_hovered_wish_chip")
+pub fn ab_set_hovered_wish_chip(mut s: atelier.core.EngineState, chip_idx: i32) {
+    s.hovered_wish_chip = chip_idx
+}
+
 @export("ab_layout")
 pub fn ab_layout(mut s: atelier.core.EngineState, vw: f64, vh: f64, iw: f64, ih: f64, portrait: u32) {
     atelier.core.layout_painting(mut s, vw, vh, iw, ih, portrait != 0)
@@ -198,14 +232,19 @@ pub fn ab_lens_target(mut s: atelier.core.EngineState, target_x: f64, target_w: 
     atelier.core.set_lens_target(mut s, target_x, target_w, instant != 0)
 }
 
+@export("ab_wish_lens_target")
+pub fn ab_wish_lens_target(mut s: atelier.core.EngineState, target_x: f64, target_w: f64, instant: u32) {
+    atelier.core.set_wish_lens_target(mut s, target_x, target_w, instant != 0)
+}
+
 @export("ab_stage_drag_start")
-pub fn ab_stage_drag_start(mut s: atelier.core.EngineState, client_x: f64) -> u32 {
-    if atelier.core.start_stage_drag(mut s, client_x) { 1 } else { 0 }
+pub fn ab_stage_drag_start(mut s: atelier.core.EngineState, client_x: f64, now_sec: f64) -> u32 {
+    if atelier.core.start_stage_drag(mut s, client_x, now_sec) { 1 } else { 0 }
 }
 
 @export("ab_stage_drag_move")
-pub fn ab_stage_drag_move(mut s: atelier.core.EngineState, client_x: f64) {
-    atelier.core.move_stage_drag(mut s, client_x)
+pub fn ab_stage_drag_move(mut s: atelier.core.EngineState, client_x: f64, now_sec: f64) {
+    atelier.core.move_stage_drag(mut s, client_x, now_sec)
 }
 
 @export("ab_stage_drag_end")
@@ -213,9 +252,14 @@ pub fn ab_stage_drag_end(mut s: atelier.core.EngineState, u: f64, v: f64, now_se
     if atelier.core.end_stage_drag(mut s, u, v, now_sec) { 1 } else { 0 }
 }
 
+@export("ab_wheel_pan")
+pub fn ab_wheel_pan(mut s: atelier.core.EngineState, delta_x: f64, delta_y: f64, now_sec: f64) -> u32 {
+    if atelier.core.apply_wheel_pan(mut s, delta_x, delta_y, now_sec) { 1 } else { 0 }
+}
+
 @export("ab_compass_scrub")
-pub fn ab_compass_scrub(mut s: atelier.core.EngineState, client_x: f64, track_left: f64, track_width: f64) {
-    atelier.core.scrub_compass(mut s, client_x, track_left, track_width)
+pub fn ab_compass_scrub(mut s: atelier.core.EngineState, client_x: f64, track_left: f64, track_width: f64, now_sec: f64) {
+    atelier.core.scrub_compass(mut s, client_x, track_left, track_width, now_sec)
 }
 
 @export("ab_spawn_ripple")
@@ -223,9 +267,19 @@ pub fn ab_spawn_ripple(mut s: atelier.core.EngineState, u: f64, v: f64, now_sec:
     atelier.core.spawn_ripple(mut s, u, v, now_sec)
 }
 
+@export("ab_push_wake")
+pub fn ab_push_wake(mut s: atelier.core.EngineState, u: f64, v: f64, now_sec: f64) -> u32 {
+    if atelier.core.push_wake(mut s, u, v, now_sec) { 1 } else { 0 }
+}
+
 @export("ab_set_pointer")
-pub fn ab_set_pointer(mut s: atelier.core.EngineState, client_x: f64, client_y: f64) {
-    atelier.core.set_pointer(mut s, client_x, client_y)
+pub fn ab_set_pointer(mut s: atelier.core.EngineState, client_x: f64, client_y: f64, now_sec: f64) {
+    atelier.core.set_pointer(mut s, client_x, client_y, now_sec)
+}
+
+@export("ab_clear_pointer")
+pub fn ab_clear_pointer(mut s: atelier.core.EngineState) {
+    atelier.core.clear_pointer(mut s)
 }
 
 @export("ab_set_wish_filter")
@@ -238,42 +292,53 @@ pub fn ab_scroll_progress(scroll_top: f64, scroll_height: f64, client_height: f6
     atelier.core.compute_scroll_progress(scroll_top, scroll_height, client_height)
 }
 
+@export("ab_sheet_drag_offset")
+pub fn ab_sheet_drag_offset(raw_dy: f64, current_detent: u32) -> f64 {
+    atelier.core.sheet_drag_offset(raw_dy, current_detent)
+}
+
+@export("ab_sheet_release")
+pub fn ab_sheet_release(mut s: atelier.core.EngineState, raw_dy: f64, vel_px_ms: f64) -> u32 {
+    atelier.core.eval_sheet_release(mut s, raw_dy, vel_px_ms)
+}
+
+@export("ab_sheet_swipe_chapter")
+pub fn ab_sheet_swipe_chapter(dx: f64, dy: f64, vel_x_px_ms: f64) -> i32 {
+    atelier.core.eval_sheet_horizontal_swipe(dx, dy, vel_x_px_ms)
+}
+
 @export("ab_sheet_dismiss")
 pub fn ab_sheet_dismiss(start_y: f64, end_y: f64) -> u32 {
     if atelier.core.should_dismiss_sheet(start_y, end_y) { 1 } else { 0 }
 }
 
-@export("ab_eval_surface")
-pub fn ab_eval_surface(
+// ── Zero-Reflow Batch Pointer Optics & Magnetic Loupes ──────────────────────────────────────────
+
+@export("ab_eval_surfaces_batch")
+pub fn ab_eval_surfaces_batch(
     px: f64,
     py: f64,
-    left: f64,
-    top: f64,
-    width: f64,
-    height: f64,
     reduced_motion: u32,
-    is_card: u32,
-    mut out: atelier.core.SurfaceEvalOut,
+    surfaces: [atelier.core.CachedSurface],
+    mut results: [atelier.core.SurfaceEvalOut],
 ) {
-    out = atelier.core.eval_surface_pointer(
-        px,
-        py,
-        left,
-        top,
-        width,
-        height,
-        atelier.core.SurfaceEvalFlags { reduced_motion: reduced_motion != 0, is_card: is_card != 0 },
-    )
+    atelier.core.eval_surfaces_batch(px, py, reduced_motion != 0, surfaces, mut results)
 }
 
-@export("ab_loupe_near")
-pub fn ab_loupe_near(px: f64, py: f64, left: f64, top: f64, width: f64, height: f64) -> u32 {
-    if atelier.core.is_loupe_near(px, py, left, top, width, height) { 1 } else { 0 }
+@export("ab_eval_loupes_batch")
+pub fn ab_eval_loupes_batch(
+    px: f64,
+    py: f64,
+    reduced_motion: u32,
+    loupes: [atelier.core.CachedLoupe],
+    mut results: [atelier.core.LoupeEvalOut],
+) {
+    atelier.core.eval_loupes_batch(px, py, reduced_motion != 0, loupes, mut results)
 }
 
 @export("ab_handle_key")
-pub fn ab_handle_key(mut s: atelier.core.EngineState, key_code: u32, mut out: atelier.core.KeyAction) {
-    out = atelier.core.handle_key(mut s, key_code)
+pub fn ab_handle_key(mut s: atelier.core.EngineState, key_code: u32, now_sec: f64, mut out: atelier.core.KeyAction) {
+    out = atelier.core.handle_key(mut s, key_code, now_sec)
 }
 
 @export("ab_tick")
@@ -317,26 +382,16 @@ pub fn ab_wish_filter_from_slug(data: [u8]) -> i32 {
     0
 }
 
-/// Copies WebGL2 GLSL ES 3.00 Vertex Shader into caller buffer (or returns byte length if dst is empty).
 @export("ab_copy_shader_vs")
 pub fn ab_copy_shader_vs(mut dst: [u8]) -> u32 {
     copy_str_to_buf(atelier.core.VERTEX_SHADER, mut dst)
 }
 
-/// Copies WebGL2 GLSL ES 3.00 Fragment Shader into caller buffer (or returns byte length if dst is empty).
 @export("ab_copy_shader_fs")
 pub fn ab_copy_shader_fs(mut dst: [u8]) -> u32 {
     copy_str_to_buf(atelier.core.FRAGMENT_SHADER, mut dst)
 }
 
-/// Metadata string export table:
-///   kind 0 = chapter slug (0..5)
-///   kind 1 = chapter roman numeral (0..5)
-///   kind 2 = chapter label (0..5)
-///   kind 3 = atmosphere slug (0..2)
-///   kind 4 = atmosphere label (0..2)
-///   kind 5 = atmosphere theme-color (0..2)
-///   kind 6 = wishlist count label (idx = visible count 0..8)
 @export("ab_copy_meta_str")
 pub fn ab_copy_meta_str(kind: u32, idx: u32, mut dst: [u8]) -> u32 {
     let text: str = match kind {
@@ -358,13 +413,27 @@ pub fn root(flag: u32) -> u32 {
     if flag == 0x4154_454c {
         let s = atelier.core.init_state()
         let f = atelier.core.empty_frame()
-        let sv = atelier.core.SurfaceEvalOut { lx_pct: 0.0, ly_pct: 0.0, rx_deg: 0.0, ry_deg: 0.0, in_range: 0, in_bounds: 0 }
+        let sf_in: [atelier.core.CachedSurface; 1] = [
+            atelier.core.CachedSurface { left: 0.0, top: 0.0, width: 100.0, height: 100.0, is_card: 0, visible: 1 },
+        ]
+        let sf_out: [atelier.core.SurfaceEvalOut; 1] = [
+            atelier.core.SurfaceEvalOut { lx_pct: 0.0, ly_pct: 0.0, rx_deg: 0.0, ry_deg: 0.0, light_angle_deg: 0.0, in_range: 0, in_bounds: 0 },
+        ]
+        let lp_in: [atelier.core.CachedLoupe; 1] = [
+            atelier.core.CachedLoupe { left: 0.0, top: 0.0, width: 36.0, height: 36.0 },
+        ]
+        let lp_out: [atelier.core.LoupeEvalOut; 1] = [
+            atelier.core.LoupeEvalOut { mx_px: 0.0, my_px: 0.0, is_near: 0, pad: 0 },
+        ]
         let ka = atelier.core.KeyAction { kind: 0, update_hash: 0 }
         let m = atelier.core.Mote2DOut { x: 0.0, y: 0.0, r: 0.0, alpha: 0.0 }
         let scratch: [u8; 4] = [0u8, 0u8, 0u8, 0u8]
         let _ = ab_state_size()
         let _ = ab_frame_size()
+        let _ = ab_cached_surface_size()
         let _ = ab_surface_size()
+        let _ = ab_cached_loupe_size()
+        let _ = ab_loupe_size()
         let _ = ab_key_action_size()
         let _ = ab_mote_size()
         ab_init(mut s)
@@ -375,7 +444,9 @@ pub fn root(flag: u32) -> u32 {
         let _ = ab_has_interacted(s)
         let _ = ab_atmosphere_index(s)
         let _ = ab_wish_filter(s)
+        let _ = ab_sheet_detent(s)
         let _ = ab_active_tab_index(s)
+        let _ = ab_active_wish_chip_index(s)
         let _ = ab_rw(s)
         let _ = ab_rh(s)
         let _ = ab_pan_range_x(s)
@@ -383,7 +454,8 @@ pub fn root(flag: u32) -> u32 {
         let _ = ab_gl_height(s)
         let _ = ab_c2d_width(s)
         let _ = ab_c2d_height(s)
-        ab_set_atmosphere(mut s, 0)
+        ab_note_input(mut s, 0.0)
+        ab_set_atmosphere(mut s, 0, 1)
         ab_set_cinema(mut s, 0)
         ab_mark_interacted(mut s)
         ab_set_reduced_motion(mut s, 0)
@@ -393,20 +465,28 @@ pub fn root(flag: u32) -> u32 {
         ab_step_chapter(mut s, 1)
         ab_toggle_expand(mut s)
         ab_set_hovered_tab(mut s, -1)
+        ab_set_hovered_wish_chip(mut s, -1)
         ab_layout(mut s, 1440.0, 900.0, 2048.0, 768.0, 0)
         ab_lens_target(mut s, 0.0, 40.0, 1)
-        let _ = ab_stage_drag_start(mut s, 0.0)
-        ab_stage_drag_move(mut s, 0.0)
+        ab_wish_lens_target(mut s, 0.0, 48.0, 1)
+        let _ = ab_stage_drag_start(mut s, 0.0, 0.0)
+        ab_stage_drag_move(mut s, 0.0, 0.0)
         let _ = ab_stage_drag_end(mut s, 0.5, 0.5, 0.0)
-        ab_compass_scrub(mut s, 0.0, 0.0, 100.0)
+        let _ = ab_wheel_pan(mut s, 0.0, 0.0, 0.0)
+        ab_compass_scrub(mut s, 0.0, 0.0, 100.0, 0.0)
         ab_spawn_ripple(mut s, 0.5, 0.5, 0.0)
-        ab_set_pointer(mut s, 100.0, 100.0)
+        let _ = ab_push_wake(mut s, 0.5, 0.5, 0.0)
+        ab_set_pointer(mut s, 100.0, 100.0, 0.0)
+        ab_clear_pointer(mut s)
         let _ = ab_set_wish_filter(mut s, 0)
         let _ = ab_scroll_progress(0.0, 100.0, 50.0)
+        let _ = ab_sheet_drag_offset(0.0, 0)
+        let _ = ab_sheet_release(mut s, 0.0, 0.0)
+        let _ = ab_sheet_swipe_chapter(0.0, 0.0, 0.0)
         let _ = ab_sheet_dismiss(0.0, 0.0)
-        ab_eval_surface(0.0, 0.0, 0.0, 0.0, 100.0, 100.0, 0, 0, mut sv)
-        let _ = ab_loupe_near(0.0, 0.0, 0.0, 0.0, 10.0, 10.0)
-        ab_handle_key(mut s, 0, mut ka)
+        ab_eval_surfaces_batch(0.0, 0.0, 0, sf_in, mut sf_out)
+        ab_eval_loupes_batch(0.0, 0.0, 0, lp_in, mut lp_out)
+        ab_handle_key(mut s, 0, 0.0, mut ka)
         ab_tick(mut s, 0.016, 0.0, mut f)
         ab_mote_2d(0, 0.0, 100.0, 100.0, mut m)
         let _ = ab_chapter_from_hash(scratch)

@@ -1,5 +1,6 @@
-/// WebGL2 GLSL ES 3.00 Depth-Occluded Atmospheric Light & Chromatic Caustic Shaders.
-/// Stored in Blood and exported directly through WebAssembly linear memory at runtime.
+/// WebGL2 GLSL ES 3.00 Living Sunlit Impasto & Fluid Optical Caustic Shaders.
+/// Portrait pixels remain 100% untouched: all optics composite on a separate screen-blended
+/// premultiplied-alpha canvas driven by Blood WASM uniforms at up to 120Hz.
 namespace atelier.core
 
 pub const VERTEX_SHADER: str = r#"#version 300 es
@@ -21,8 +22,11 @@ uniform float uHasDepth;
 uniform float uTime;
 uniform vec2 uResolution;
 uniform vec2 uPointer;
-uniform float uMode;
+uniform vec2 uPointerVel;
+uniform float uPanU;
+uniform vec3 uAtmosWeights;
 uniform vec3 uRipples[4];
+uniform vec3 uWakes[8];
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -52,108 +56,162 @@ float fbm(vec2 p) {
   return v;
 }
 
-float motesLayer(vec2 uv, float scale, float speed, float time, vec2 ptr) {
+float motesLayer(vec2 uv, float scale, float speed, float time, vec2 ptr, vec2 ptrVel) {
   vec2 aspect = vec2(uResolution.x / max(1.0, uResolution.y), 1.0);
   vec2 p = uv * aspect * scale;
-  p.x -= time * speed * 0.42;
-  p.y += sin(time * 0.35 + p.x * 0.5) * 0.25;
+  p.x -= time * speed * 0.44;
+  p.y += sin(time * 0.36 + p.x * 0.52) * 0.26;
 
+  // Fluid slipstream deflection around cursor + velocity wake
   vec2 delta = (uv - ptr) * aspect;
   float ptrDist = length(delta);
-  p += normalize(delta + 0.0001) * exp(-ptrDist * 7.0) * 0.20;
+  float influence = exp(-ptrDist * 6.5);
+  p += normalize(delta + 0.0001) * influence * 0.22;
+  p -= ptrVel * influence * 0.16;
 
   vec2 id = floor(p);
   vec2 gv = fract(p) - 0.5;
   float rnd = hash(id);
   vec2 offset = vec2(
-    sin(time * (0.4 + rnd * 0.5) + rnd * 6.283) * 0.28,
-    cos(time * (0.35 + rnd * 0.4) + rnd * 12.56) * 0.28
+    sin(time * (0.42 + rnd * 0.52) + rnd * 6.283) * 0.28,
+    cos(time * (0.36 + rnd * 0.42) + rnd * 12.56) * 0.28
   );
   float d = length(gv - offset);
-  float size = mix(0.025, 0.08, hash(id + 3.17));
-  float twinkle = 0.55 + 0.45 * sin(time * (1.2 + rnd * 2.0) + rnd * 19.0);
-  return smoothstep(size, size * 0.12, d) * twinkle * step(0.64, rnd);
+  float size = mix(0.024, 0.082, hash(id + 3.17));
+  float twinkle = 0.52 + 0.48 * sin(time * (1.25 + rnd * 2.1) + rnd * 19.0);
+  return smoothstep(size, size * 0.10, d) * twinkle * step(0.62, rnd);
 }
 
 void main() {
   vec2 uv = vUv;
   float aspect = uResolution.x / max(1.0, uResolution.y);
 
+  vec2 ptrDelta = (uv - uPointer) * vec2(aspect, 1.0);
+  float ptrDistSq = dot(ptrDelta, ptrDelta);
+
   float depth = 0.0;
   float edgeRim = 0.0;
+  float impastoSpec = 0.0;
+
   if (uHasDepth > 0.5) {
     depth = texture(uDepth, uv).r;
     vec2 texel = vec2(2.0 / 640.0, 2.0 / 240.0);
     float dL = texture(uDepth, uv - vec2(texel.x, 0.0)).r;
     float dU = texture(uDepth, uv - vec2(0.0, texel.y)).r;
+
     float leftEdge = clamp((depth - dL) * 2.6, 0.0, 1.0);
-    float topEdge = clamp((depth - dU) * 1.8, 0.0, 1.0);
-    edgeRim = (leftEdge * 0.72 + topEdge * 0.45) * smoothstep(0.18, 0.72, depth);
+    float topEdge = clamp((depth - dU) * 1.85, 0.0, 1.0);
+    edgeRim = (leftEdge * 0.72 + topEdge * 0.46) * smoothstep(0.18, 0.72, depth);
+
+    // Pointer-coupled impasto relief shimmer (only sample dR/dD inside cursor radius)
+    if (ptrDistSq < 0.45 && depth > 0.14) {
+      float dR = texture(uDepth, uv + vec2(texel.x, 0.0)).r;
+      float dD = texture(uDepth, uv + vec2(0.0, texel.y)).r;
+      vec3 reliefN = normalize(vec3((dL - dR) * 3.4, (dU - dD) * 3.4, 0.42));
+      vec3 ptrLightDir = normalize(vec3(-ptrDelta, 0.58));
+      vec3 halfVec = normalize(ptrLightDir + vec3(0.0, 0.0, 1.0));
+      float ndh = max(dot(reliefN, halfVec), 0.0);
+      float ndh2 = ndh * ndh;
+      float ndh4 = ndh2 * ndh2;
+      float ndh14 = ndh4 * ndh4 * ndh4 * ndh2;
+      float ptrFalloff = exp(-ptrDistSq * 5.2);
+      float gradMag = clamp(length(vec2(dR - dL, dD - dU)) * 4.5, 0.0, 1.0);
+      impastoSpec = ndh14 * gradMag * ptrFalloff * smoothstep(0.14, 0.78, depth) * 0.24;
+    }
   }
 
-  // Depth-occluded crepuscular Mediterranean sunbeams
-  vec2 sunOrigin = vec2(0.06, 0.14);
+  // Pan-coupled depth-occluded crepuscular Mediterranean sunbeams
+  vec2 sunOrigin = vec2(0.04 + (uPanU - 0.5) * 0.14, 0.12);
   vec2 toSun = uv - sunOrigin;
   float angle = atan(toSun.y, toSun.x * aspect);
   float dist = length(vec2(toSun.x * aspect, toSun.y));
-  float rayNoise = fbm(vec2(angle * 7.5 + uTime * 0.04, dist * 1.4 - uTime * 0.06));
-  float shafts = pow(clamp(rayNoise, 0.0, 1.0), 2.1);
-  float radialFade = smoothstep(1.9, 0.05, dist);
+  float rayNoise = fbm(vec2(angle * 7.8 + uTime * 0.042 + uPanU * 0.35, dist * 1.45 - uTime * 0.065));
+  float rn = clamp(rayNoise, 0.0, 1.0);
+  float shafts = rn * rn;
+  float radialFade = smoothstep(1.95, 0.04, dist);
   float skyVisibility = 1.0 - depth * 0.84;
-  float crepuscular = shafts * radialFade * skyVisibility * 0.14;
+  float crepuscular = shafts * radialFade * skyVisibility * 0.16;
 
-  float cloudBreath = fbm(uv * vec2(3.6, 2.4) + vec2(uTime * 0.02, -uTime * 0.012));
-  float skyBand = smoothstep(0.66, 0.05, uv.y) * skyVisibility;
-  float skyGlow = smoothstep(0.45, 0.85, cloudBreath) * skyBand * 0.07;
+  float cloudBreath = noise(uv * vec2(3.6, 2.4) + vec2(uTime * 0.022, -uTime * 0.013)) * 0.67
+    + noise(uv * vec2(7.3, 4.9) + vec2(11.3 + uTime * 0.04, 7.1 - uTime * 0.025)) * 0.33;
+  float skyBand = smoothstep(0.68, 0.04, uv.y) * skyVisibility;
+  float skyGlow = smoothstep(0.42, 0.86, cloudBreath) * skyBand * 0.075;
 
-  float m1 = motesLayer(uv, 7.5, 0.055, uTime, uPointer);
-  float m2 = motesLayer(uv + vec2(0.37, 0.19), 13.0, 0.032, uTime, uPointer) * 0.65;
-  float motes = (m1 + m2) * (0.26 + 0.22 * skyBand);
+  float m1 = motesLayer(uv, 7.5, 0.056, uTime, uPointer, uPointerVel);
+  float m2 = motesLayer(uv + vec2(0.37, 0.19), 13.0, 0.034, uTime, uPointer, uPointerVel) * 0.68;
+  float motes = (m1 + m2) * (0.28 + 0.24 * skyBand);
 
-  // Interactive expanding prismatic water-caustic ripples
+  // Interactive expanding prismatic water-caustic click ripples (4 slots)
   vec3 causticRGB = vec3(0.0);
   for (int i = 0; i < 4; i++) {
     float age = uRipples[i].z;
     if (age > 0.0 && age < 2.8) {
       vec2 d = (uv - uRipples[i].xy) * vec2(aspect, 1.0);
+      float waveR = age * 0.35;
       float r = length(d) - depth * 0.028;
-      float waveR = age * 0.34;
-      float shimmer = 0.65 + 0.35 * sin(atan(d.y, d.x) * 9.0 + uTime * 3.2);
-      float fade = (1.0 - age / 2.8) * smoothstep(0.0, 0.07, age);
-      float ringR = exp(-pow((r - (waveR + 0.005)) * 25.0, 2.0));
-      float ringG = exp(-pow((r - waveR) * 26.0, 2.0));
-      float ringB = exp(-pow((r - (waveR - 0.005)) * 25.0, 2.0));
-      float subRing = exp(-pow((r - waveR * 0.83) * 34.0, 2.0)) * 0.50;
-      causticRGB += vec3(ringR + subRing * 0.9, ringG + subRing, ringB + subRing * 1.12) * shimmer * fade * 0.38;
+      if (abs(r - waveR) < 0.26) {
+        float shimmer = 0.65 + 0.35 * sin(atan(d.y, d.x) * 9.0 + uTime * 3.2);
+        float fade = (1.0 - age / 2.8) * smoothstep(0.0, 0.06, age);
+        float drR = (r - (waveR + 0.0055)) * 25.0;
+        float drG = (r - waveR) * 26.0;
+        float drB = (r - (waveR - 0.0055)) * 25.0;
+        float drS = (r - waveR * 0.82) * 34.0;
+        float ringR = exp(-(drR * drR));
+        float ringG = exp(-(drG * drG));
+        float ringB = exp(-(drB * drB));
+        float subRing = exp(-(drS * drS)) * 0.52;
+        causticRGB += vec3(ringR + subRing * 0.9, ringG + subRing, ringB + subRing * 1.14) * shimmer * fade * 0.40;
+      }
     }
   }
 
-  vec2 ptrDelta = (uv - uPointer) * vec2(aspect, 1.0);
-  float ptrGlow = exp(-dot(ptrDelta, ptrDelta) * 16.0) * 0.06;
-
-  vec3 sunColor = vec3(1.0, 0.88, 0.66);
-  vec3 rimColor = vec3(1.0, 0.86, 0.58);
-  vec3 causticTint = vec3(1.0, 0.94, 0.84);
-
-  if (uMode > 0.5 && uMode < 1.5) {
-    sunColor = vec3(0.84, 0.94, 1.0);
-    rimColor = vec3(0.88, 0.95, 1.0);
-    causticTint = vec3(0.82, 0.95, 1.0);
-  } else if (uMode > 1.5) {
-    sunColor = vec3(0.96, 0.68, 0.36);
-    rimColor = vec3(1.0, 0.74, 0.42);
-    causticTint = vec3(1.0, 0.80, 0.56);
-    crepuscular *= 0.82;
-    edgeRim *= 1.35;
+  // Continuous evaporating fluid light-wake ribbon (8 nodes) on cursor/touch glide
+  vec3 wakeRGB = vec3(0.0);
+  for (int i = 0; i < 8; i++) {
+    float age = uWakes[i].z;
+    if (age > 0.0 && age < 1.15) {
+      vec2 d = (uv - uWakes[i].xy) * vec2(aspect, 1.0);
+      float d2 = dot(d, d);
+      if (d2 < 0.055) {
+        float r = sqrt(d2) - depth * 0.012;
+        float invAge = 1.0 - age / 1.15;
+        float fade = invAge * invAge * smoothstep(0.0, 0.03, age);
+        float core = exp(-d2 / (0.0011 + age * 0.0042));
+        float drW = (r - (0.014 + age * 0.095)) * 34.0;
+        float ring = exp(-(drW * drW)) * 0.42;
+        wakeRGB += vec3(core * 1.04 + ring * 1.08, core + ring, core * 0.94 + ring * 1.12) * fade * 0.13;
+      }
+    }
   }
 
-  vec3 col =
-    sunColor * (crepuscular + skyGlow + ptrGlow) +
-    rimColor * (edgeRim * 0.19) +
-    sunColor * (motes * 0.82) +
-    causticRGB * causticTint;
+  float velBoost = clamp(length(uPointerVel) * 0.35, 0.0, 0.045);
+  float ptrGlow = exp(-ptrDistSq * 14.0) * (0.065 + velBoost);
 
-  float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 0.85);
+  // Smoothly crossfaded 3-atmosphere optical palette (Golden / Aegean / Nocturne)
+  vec3 w = uAtmosWeights;
+  vec3 sunColor =
+    vec3(1.00, 0.88, 0.66) * w.x +
+    vec3(0.84, 0.94, 1.00) * w.y +
+    vec3(0.96, 0.68, 0.36) * w.z;
+  vec3 rimColor =
+    vec3(1.00, 0.86, 0.58) * w.x +
+    vec3(0.88, 0.95, 1.00) * w.y +
+    vec3(1.00, 0.74, 0.42) * w.z;
+  vec3 causticTint =
+    vec3(1.00, 0.94, 0.84) * w.x +
+    vec3(0.82, 0.95, 1.00) * w.y +
+    vec3(1.00, 0.80, 0.56) * w.z;
+
+  float crepScale = 1.0 * w.x + 1.04 * w.y + 0.82 * w.z;
+  float rimScale = 1.0 * w.x + 1.06 * w.y + 1.38 * w.z;
+
+  vec3 col =
+    sunColor * (crepuscular * crepScale + skyGlow + ptrGlow) +
+    rimColor * (edgeRim * 0.20 * rimScale + impastoSpec * rimScale) +
+    sunColor * (motes * 0.85) +
+    (causticRGB + wakeRGB) * causticTint;
+
+  float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 0.86);
   // Strictly premultiplied output for WebKit/Blink compositor correctness
   fragColor = vec4(min(col, vec3(alpha)), alpha);
 }"#

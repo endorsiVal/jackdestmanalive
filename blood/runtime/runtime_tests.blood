@@ -1,15 +1,18 @@
 /// ABI layout and export verification tests for `atelier-runtime`.
 namespace atelier.runtime
 
-test "ABI struct sizes match zero-padding wire contract" {
-    assert ab_frame_size() == 160
-    assert ab_surface_size() == 40
+test "ABI struct sizes match zero-padding v2 wire contract" {
+    assert ab_frame_size() == 328
+    assert ab_cached_surface_size() == 40
+    assert ab_surface_size() == 48
+    assert ab_cached_loupe_size() == 32
+    assert ab_loupe_size() == 24
     assert ab_key_action_size() == 8
     assert ab_mote_size() == 32
-    assert ab_state_size() >= 384
+    assert ab_state_size() >= 640
 }
 
-test "WASM string and slug exports round-trip accurately" {
+test "WASM string, slug, and upgraded shader exports round-trip accurately" {
     assert ab_chapter_from_hash(b"intro") == 0
     assert ab_chapter_from_hash(b"wishlist") == 4
     assert ab_chapter_from_hash(b"contact") == 5
@@ -25,7 +28,7 @@ test "WASM string and slug exports round-trip accurately" {
 
     let empty: [u8; 0] = []
     assert ab_copy_shader_vs(mut empty) > 100
-    assert ab_copy_shader_fs(mut empty) > 1500
+    assert ab_copy_shader_fs(mut empty) > 3000
 
     let buf: [u8; 32] = [0u8; 32]
     let n = ab_copy_meta_str(6, 8, mut buf)

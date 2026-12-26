@@ -23,9 +23,10 @@ test "generator emits complete portfolio site into MemFs with all sections and B
         let index = std.sys.Fs.read_text("/site/index.html")?
         assert index.contains("<!doctype html>")
         assert index.contains("Aarya Atluri — Athlete &amp; Engineer")
-        assert index.contains("atelier-blood.css?v=20261226a")
-        assert index.contains("atelier-blood.wasm?v=20261226a")
-        assert index.contains("atelier-blood-host.js?v=20261226a")
+        assert index.contains("atelier-blood.css?v=20261226b")
+        assert index.contains("atelier-blood.wasm?v=20261226b")
+        assert index.contains("atelier-blood-host.js?v=20261226b")
+        assert index.contains("id=\"wish-lens\"")
         assert index.contains("id=\"intro\"")
         assert index.contains("id=\"work\"")
         assert index.contains("id=\"projects\"")
@@ -56,12 +57,19 @@ test "generator emits complete portfolio site into MemFs with all sections and B
         let css = std.sys.Fs.read_text("/site/assets/living/atelier-blood.css")?
         assert css.contains(":root[data-atmosphere='aegean']")
         assert css.contains(":root[data-atmosphere='nocturne']")
+        assert css.contains("--glass-fresnel-warm")
+        assert css.contains(".wish-lens")
+        assert css.contains(".folio-shell.is-tall")
         assert css.contains("prefers-reduced-motion: reduce")
         assert css.contains("prefers-reduced-transparency: reduce")
 
         let host = std.sys.Fs.read_text("/site/assets/living/atelier-blood-host.js")?
         assert host.contains("WebAssembly.instantiateStreaming")
         assert host.contains("ab_tick")
+        assert host.contains("ab_eval_surfaces_batch")
+        assert host.contains("ab_eval_loupes_batch")
+        assert host.contains("ab_wheel_pan")
+        assert host.contains("ab_sheet_release")
         assert host.contains("ab_copy_shader_fs")
     }
 }

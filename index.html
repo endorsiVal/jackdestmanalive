@@ -17,9 +17,9 @@
   <link rel="preload" as="font" type="font/woff2" href="/assets/living/fonts/Geist-Variable.woff2" crossorigin>
   <link rel="preload" as="image" type="image/webp" href="/assets/living/portrait-desktop-v2.webp" media="(min-width: 1025px), (orientation: landscape)">
   <link rel="preload" as="image" type="image/webp" href="/assets/living/portrait-phone-v3.webp" media="(orientation: portrait) and (max-width: 1024px)">
-  <link rel="preload" as="fetch" href="/assets/living/atelier-blood.wasm?v=20261226a" crossorigin>
-  <link rel="stylesheet" href="/assets/living/atelier-blood.css?v=20261226a">
-  <script defer src="/assets/living/atelier-blood-host.js?v=20261226a" data-wasm="/assets/living/atelier-blood.wasm?v=20261226a"></script>
+  <link rel="preload" as="fetch" href="/assets/living/atelier-blood.wasm?v=20261226b" crossorigin>
+  <link rel="stylesheet" href="/assets/living/atelier-blood.css?v=20261226b">
+  <script defer src="/assets/living/atelier-blood-host.js?v=20261226b" data-wasm="/assets/living/atelier-blood.wasm?v=20261226b"></script>
 </head>
 <body>
   <main class="atelier" id="atelier">
@@ -168,13 +168,13 @@
             </figure>
 
             <p class="editorial-prose">
-              My name is Aarya Atluri and I am an engineer at YouTube. I really enjoy rock climbing, playing video games, reading, and listening to music. I love most music, some of my favorite artists are Kanye West, Lana Del Rey, Ludwin Goransson, Dominic Fike, Shawn Mendes, and Frank Ocean. I also love watching basketball and my favorite players are Kobe, Rose, Luka, and Lebron(MJ is terrible btw). Also, if you think Ja Morant is good, please just block me on platforms.
+              My name is Aarya Atluri and I am a computer engineering student at The Univeristy of Texas at Austin. I really enjoy rock climbing, playing video games, reading, and listening to music. I love most music, some of my favorite artists are Kanye West, Lana Del Rey, Ludwin Goransson, Dominic Fike, Shawn Mendes, and Frank Ocean. I also love watching basketball and my favorite players are Kobe, Rose, Luka, and Lebron(MJ is terrible btw). Also, if you think Ja Morant is good, please just block me on platforms.
             </p>
 
             <div class="quote-plaque">
               <p class="quote-label">Current Fav Quote</p>
-              <blockquote>“In all timelines, in all possibilities... only you can show me this.”</blockquote>
-              <cite>— Viktor in ‘Arcane’</cite>
+              <blockquote>“Fuck you, Watch this”</blockquote>
+              <cite>— Jeremy Allen White in ‘The Bear’</cite>
             </div>
 
             <figure class="gallery-plate gallery-plate--friends" data-lightbox>
@@ -408,7 +408,8 @@
               <p class="chapter-sub" id="wish-count">8 Curated Objects</p>
             </div>
 
-            <div class="wish-filters" role="group" aria-label="Filter wishlist by category">
+            <div class="wish-filters" id="wish-filters" role="group" aria-label="Filter wishlist by category">
+              <span class="wish-lens" id="wish-lens" aria-hidden="true"></span>
               <button type="button" class="wish-chip is-active" data-wish-filter="all" aria-pressed="true">All</button>
               <button type="button" class="wish-chip" data-wish-filter="grails" aria-pressed="false">Grails</button>
               <button type="button" class="wish-chip" data-wish-filter="climbing" aria-pressed="false">Climbing</button>

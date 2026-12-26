@@ -10,17 +10,17 @@ blood/
 ├── core/                      # Pure, zero-capability Blood library (caps: [])
 │   ├── content.blood          # Typed portfolio catalog (chapters, work, projects, blog, wishlist, contact, redirects)
 │   ├── theme.blood            # Sampled portrait pigments & 3 Liquid Glass atmospheres (Golden, Aegean, Nocturne)
-│   ├── shaders.blood          # WebGL2 GLSL ES 3.00 depth-occluded sunbeam & chromatic caustic shaders
-│   ├── engine.blood           # Zero-allocation 60fps interactive engine (camera, spring lens, ripples, tilt, routing)
-│   └── core_tests.blood       # Unit tests + shrinking property-based tests (std.Tape)
+│   ├── shaders.blood          # WebGL2 GLSL ES 3.00 impasto relief, pan-coupled sunbeams, 8-node wakes & 4-slot caustics
+│   ├── engine.blood           # Zero-allocation (@budget(max_heap_allocs: 0)) 120Hz engine (momentum pan, dual lenses, batch optics, mobile detents)
+│   └── core_tests.blood       # Unit tests, zero-alloc budget proof & shrinking property tests (std.Tape)
 ├── runtime/                   # WebAssembly target (wasm32-unknown-unknown --emit cdylib)
-│   ├── wasm_api.blood         # 59 @export("ab_*") C-ABI entrypoints -> assets/living/atelier-blood.wasm
+│   ├── wasm_api.blood         # 68 @export("ab_*") C-ABI entrypoints -> assets/living/atelier-blood.wasm
 │   └── runtime_tests.blood    # ABI layout and string-export verification tests
 └── generator/                 # Native Blood static-site & CSS compiler (caps: [.Fs, .Stdio, .Env])
     ├── html.blood             # Escaping HTML buffer helpers
-    ├── css.blood              # Compiles core.theme tokens + Liquid Glass rules -> assets/living/atelier-blood.css
+    ├── css.blood              # Compiles core.theme tokens + Living Fresnel Liquid Glass CSS -> assets/living/atelier-blood.css
     ├── pages.blood            # Compiles index.html, post1.html, and 404.html from core.content
-    ├── host_js.blood          # Emits thin WASM-to-DOM/WebGL2 FFI adapter -> assets/living/atelier-blood-host.js
+    ├── host_js.blood          # Emits zero-reflow WASM-to-DOM/WebGL2 FFI adapter -> assets/living/atelier-blood-host.js
     ├── main.blood             # Native Blood CLI (`blood run atelier.generator.main -- --out ..`)
     └── generator_tests.blood  # Full in-memory filesystem (std.sys.MemFs) build verification tests
 ```
