@@ -1,0 +1,159 @@
+/// WebGL2 GLSL ES 3.00 Depth-Occluded Atmospheric Light & Chromatic Caustic Shaders.
+/// Stored in Blood and exported directly through WebAssembly linear memory at runtime.
+namespace atelier.core
+
+pub const VERTEX_SHADER: str = r#"#version 300 es
+in vec2 aPos;
+out vec2 vUv;
+void main() {
+  vUv = aPos * 0.5 + 0.5;
+  vUv.y = 1.0 - vUv.y;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}"#
+
+pub const FRAGMENT_SHADER: str = r#"#version 300 es
+precision mediump float;
+in vec2 vUv;
+out vec4 fragColor;
+
+uniform sampler2D uDepth;
+uniform float uHasDepth;
+uniform float uTime;
+uniform vec2 uResolution;
+uniform vec2 uPointer;
+uniform float uMode;
+uniform vec3 uRipples[4];
+
+float hash(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash(i);
+  float b = hash(i + vec2(1.0, 0.0));
+  float c = hash(i + vec2(0.0, 1.0));
+  float d = hash(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 3; i++) {
+    v += a * noise(p);
+    p = p * 2.02 + vec2(11.3, 7.1);
+    a *= 0.5;
+  }
+  return v;
+}
+
+float motesLayer(vec2 uv, float scale, float speed, float time, vec2 ptr) {
+  vec2 aspect = vec2(uResolution.x / max(1.0, uResolution.y), 1.0);
+  vec2 p = uv * aspect * scale;
+  p.x -= time * speed * 0.42;
+  p.y += sin(time * 0.35 + p.x * 0.5) * 0.25;
+
+  vec2 delta = (uv - ptr) * aspect;
+  float ptrDist = length(delta);
+  p += normalize(delta + 0.0001) * exp(-ptrDist * 7.0) * 0.20;
+
+  vec2 id = floor(p);
+  vec2 gv = fract(p) - 0.5;
+  float rnd = hash(id);
+  vec2 offset = vec2(
+    sin(time * (0.4 + rnd * 0.5) + rnd * 6.283) * 0.28,
+    cos(time * (0.35 + rnd * 0.4) + rnd * 12.56) * 0.28
+  );
+  float d = length(gv - offset);
+  float size = mix(0.025, 0.08, hash(id + 3.17));
+  float twinkle = 0.55 + 0.45 * sin(time * (1.2 + rnd * 2.0) + rnd * 19.0);
+  return smoothstep(size, size * 0.12, d) * twinkle * step(0.64, rnd);
+}
+
+void main() {
+  vec2 uv = vUv;
+  float aspect = uResolution.x / max(1.0, uResolution.y);
+
+  float depth = 0.0;
+  float edgeRim = 0.0;
+  if (uHasDepth > 0.5) {
+    depth = texture(uDepth, uv).r;
+    vec2 texel = vec2(2.0 / 640.0, 2.0 / 240.0);
+    float dL = texture(uDepth, uv - vec2(texel.x, 0.0)).r;
+    float dU = texture(uDepth, uv - vec2(0.0, texel.y)).r;
+    float leftEdge = clamp((depth - dL) * 2.6, 0.0, 1.0);
+    float topEdge = clamp((depth - dU) * 1.8, 0.0, 1.0);
+    edgeRim = (leftEdge * 0.72 + topEdge * 0.45) * smoothstep(0.18, 0.72, depth);
+  }
+
+  // Depth-occluded crepuscular Mediterranean sunbeams
+  vec2 sunOrigin = vec2(0.06, 0.14);
+  vec2 toSun = uv - sunOrigin;
+  float angle = atan(toSun.y, toSun.x * aspect);
+  float dist = length(vec2(toSun.x * aspect, toSun.y));
+  float rayNoise = fbm(vec2(angle * 7.5 + uTime * 0.04, dist * 1.4 - uTime * 0.06));
+  float shafts = pow(clamp(rayNoise, 0.0, 1.0), 2.1);
+  float radialFade = smoothstep(1.9, 0.05, dist);
+  float skyVisibility = 1.0 - depth * 0.84;
+  float crepuscular = shafts * radialFade * skyVisibility * 0.14;
+
+  float cloudBreath = fbm(uv * vec2(3.6, 2.4) + vec2(uTime * 0.02, -uTime * 0.012));
+  float skyBand = smoothstep(0.66, 0.05, uv.y) * skyVisibility;
+  float skyGlow = smoothstep(0.45, 0.85, cloudBreath) * skyBand * 0.07;
+
+  float m1 = motesLayer(uv, 7.5, 0.055, uTime, uPointer);
+  float m2 = motesLayer(uv + vec2(0.37, 0.19), 13.0, 0.032, uTime, uPointer) * 0.65;
+  float motes = (m1 + m2) * (0.26 + 0.22 * skyBand);
+
+  // Interactive expanding prismatic water-caustic ripples
+  vec3 causticRGB = vec3(0.0);
+  for (int i = 0; i < 4; i++) {
+    float age = uRipples[i].z;
+    if (age > 0.0 && age < 2.8) {
+      vec2 d = (uv - uRipples[i].xy) * vec2(aspect, 1.0);
+      float r = length(d) - depth * 0.028;
+      float waveR = age * 0.34;
+      float shimmer = 0.65 + 0.35 * sin(atan(d.y, d.x) * 9.0 + uTime * 3.2);
+      float fade = (1.0 - age / 2.8) * smoothstep(0.0, 0.07, age);
+      float ringR = exp(-pow((r - (waveR + 0.005)) * 25.0, 2.0));
+      float ringG = exp(-pow((r - waveR) * 26.0, 2.0));
+      float ringB = exp(-pow((r - (waveR - 0.005)) * 25.0, 2.0));
+      float subRing = exp(-pow((r - waveR * 0.83) * 34.0, 2.0)) * 0.50;
+      causticRGB += vec3(ringR + subRing * 0.9, ringG + subRing, ringB + subRing * 1.12) * shimmer * fade * 0.38;
+    }
+  }
+
+  vec2 ptrDelta = (uv - uPointer) * vec2(aspect, 1.0);
+  float ptrGlow = exp(-dot(ptrDelta, ptrDelta) * 16.0) * 0.06;
+
+  vec3 sunColor = vec3(1.0, 0.88, 0.66);
+  vec3 rimColor = vec3(1.0, 0.86, 0.58);
+  vec3 causticTint = vec3(1.0, 0.94, 0.84);
+
+  if (uMode > 0.5 && uMode < 1.5) {
+    sunColor = vec3(0.84, 0.94, 1.0);
+    rimColor = vec3(0.88, 0.95, 1.0);
+    causticTint = vec3(0.82, 0.95, 1.0);
+  } else if (uMode > 1.5) {
+    sunColor = vec3(0.96, 0.68, 0.36);
+    rimColor = vec3(1.0, 0.74, 0.42);
+    causticTint = vec3(1.0, 0.80, 0.56);
+    crepuscular *= 0.82;
+    edgeRim *= 1.35;
+  }
+
+  vec3 col =
+    sunColor * (crepuscular + skyGlow + ptrGlow) +
+    rimColor * (edgeRim * 0.19) +
+    sunColor * (motes * 0.82) +
+    causticRGB * causticTint;
+
+  float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 0.85);
+  // Strictly premultiplied output for WebKit/Blink compositor correctness
+  fragColor = vec4(min(col, vec3(alpha)), alpha);
+}"#

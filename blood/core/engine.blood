@@ -1,0 +1,700 @@
+/// Pure, zero-allocation 60fps interactive engine for Aarya Atluri's portfolio.
+/// Compiles cleanly to both native x86-64/arm64 (for tests & verification) and
+/// `wasm32-unknown-unknown` (loaded live by the browser).
+namespace atelier.core
+
+pub const KEY_ESCAPE: u32 = 1
+pub const KEY_F: u32 = 2
+pub const KEY_DIGIT_1: u32 = 10
+pub const KEY_DIGIT_6: u32 = 15
+pub const KEY_ARROW_RIGHT: u32 = 20
+pub const KEY_ARROW_LEFT: u32 = 21
+
+pub const ACT_NONE: u32 = 0
+pub const ACT_CLOSE_LIGHTBOX: u32 = 1
+pub const ACT_STATE_CHANGED: u32 = 2
+pub const ACT_PAN_UPDATED: u32 = 3
+pub const ACT_PREVENT_DEFAULT_STATE_CHANGED: u32 = 4
+
+@repr(C)
+pub struct EngineState {
+    pub active_chapter: i32
+    pub is_expanded: u32
+    pub is_cinema: u32
+    pub has_interacted: u32
+    pub atmosphere_index: u32
+    pub wish_filter: u32
+    pub lightbox_open: u32
+    pub is_portrait: u32
+    pub reduced_motion: u32
+    pub is_dragging: u32
+    pub pointer_active: u32
+    pub lens_initialized: u32
+    pub hovered_tab: i32
+    pub ripple_count: u32
+    pub vw: f64
+    pub vh: f64
+    pub rw: f64
+    pub rh: f64
+    pub pan_range_x: f64
+    pub pan_range_y: f64
+    pub u_target: f64
+    pub u_current: f64
+    pub v_target: f64
+    pub v_current: f64
+    pub zoom_target: f64
+    pub zoom_current: f64
+    pub px_target: f64
+    pub py_target: f64
+    pub px_current: f64
+    pub py_current: f64
+    pub drag_start_x: f64
+    pub drag_start_u: f64
+    pub drag_moved: f64
+    pub pointer_x: f64
+    pub pointer_y: f64
+    pub ptr_u: f64
+    pub ptr_v: f64
+    pub lens_x: f64
+    pub lens_w: f64
+    pub lens_vx: f64
+    pub lens_vw: f64
+    pub lens_target_x: f64
+    pub lens_target_w: f64
+    pub r0_x: f64
+    pub r0_y: f64
+    pub r0_start: f64
+    pub r1_x: f64
+    pub r1_y: f64
+    pub r1_start: f64
+    pub r2_x: f64
+    pub r2_y: f64
+    pub r2_start: f64
+    pub r3_x: f64
+    pub r3_y: f64
+    pub r3_start: f64
+    pub gl_width: u32
+    pub gl_height: u32
+    pub c2d_width: u32
+    pub c2d_height: u32
+}
+
+@repr(C)
+pub struct FrameOut {
+    pub tx: f64
+    pub ty: f64
+    pub zoom: f64
+    pub thumb_left_pct: f64
+    pub ptr_u: f64
+    pub ptr_v: f64
+    pub lens_x: f64
+    pub lens_w: f64
+    pub lens_scale_x: f64
+    pub lens_scale_y: f64
+    pub gl_mode_index: f32
+    pub gl_ripples: [f32; 12]
+    pub gl_width: u32
+    pub gl_height: u32
+    pub is_pannable: u32
+    pub compass_hidden: u32
+    pub camera_origin_mode: u32
+    pub lens_visible: u32
+    pub has_depth_active: u32
+}
+
+@derive(Copy, Eq)
+pub struct SurfaceEvalFlags {
+    pub reduced_motion: bool
+    pub is_card: bool
+}
+
+@repr(C) @derive(Copy)
+pub struct SurfaceEvalOut {
+    pub lx_pct: f64
+    pub ly_pct: f64
+    pub rx_deg: f64
+    pub ry_deg: f64
+    pub in_range: u32
+    pub in_bounds: u32
+}
+
+@repr(C) @derive(Copy)
+pub struct KeyAction {
+    pub kind: u32
+    pub update_hash: u32
+}
+
+@repr(C) @derive(Copy)
+pub struct Mote2DOut {
+    pub x: f64
+    pub y: f64
+    pub r: f64
+    pub alpha: f64
+}
+
+pub fn init_state() -> EngineState {
+    EngineState {
+        active_chapter: -1,
+        is_expanded: 0,
+        is_cinema: 0,
+        has_interacted: 0,
+        atmosphere_index: 0,
+        wish_filter: 0,
+        lightbox_open: 0,
+        is_portrait: 0,
+        reduced_motion: 0,
+        is_dragging: 0,
+        pointer_active: 0,
+        lens_initialized: 0,
+        hovered_tab: -1,
+        ripple_count: 0,
+        vw: 1440.0,
+        vh: 900.0,
+        rw: 1440.0,
+        rh: 900.0,
+        pan_range_x: 0.0,
+        pan_range_y: 0.0,
+        u_target: 0.76,
+        u_current: 0.76,
+        v_target: 0.5,
+        v_current: 0.5,
+        zoom_target: 1.0,
+        zoom_current: 1.0,
+        px_target: 0.0,
+        py_target: 0.0,
+        px_current: 0.0,
+        py_current: 0.0,
+        drag_start_x: 0.0,
+        drag_start_u: 0.76,
+        drag_moved: 0.0,
+        pointer_x: 0.5,
+        pointer_y: 0.4,
+        ptr_u: 0.5,
+        ptr_v: 0.4,
+        lens_x: 0.0,
+        lens_w: 40.0,
+        lens_vx: 0.0,
+        lens_vw: 0.0,
+        lens_target_x: 0.0,
+        lens_target_w: 40.0,
+        r0_x: 0.0,
+        r0_y: 0.0,
+        r0_start: 0.0,
+        r1_x: 0.0,
+        r1_y: 0.0,
+        r1_start: 0.0,
+        r2_x: 0.0,
+        r2_y: 0.0,
+        r2_start: 0.0,
+        r3_x: 0.0,
+        r3_y: 0.0,
+        r3_start: 0.0,
+        gl_width: 960,
+        gl_height: 540,
+        c2d_width: 720,
+        c2d_height: 405,
+    }
+}
+
+pub fn empty_frame() -> FrameOut {
+    FrameOut {
+        tx: 0.0,
+        ty: 0.0,
+        zoom: 1.0,
+        thumb_left_pct: 50.0,
+        ptr_u: 0.5,
+        ptr_v: 0.4,
+        lens_x: 0.0,
+        lens_w: 40.0,
+        lens_scale_x: 1.0,
+        lens_scale_y: 1.0,
+        gl_mode_index: 0.0,
+        gl_ripples: [
+            0.0, 0.0, 99.0,
+            0.0, 0.0, 99.0,
+            0.0, 0.0, 99.0,
+            0.0, 0.0, 99.0,
+        ],
+        gl_width: 960,
+        gl_height: 540,
+        is_pannable: 0,
+        compass_hidden: 1,
+        camera_origin_mode: 0,
+        lens_visible: 0,
+        has_depth_active: 0,
+    }
+}
+
+priv fn clamp_f64(x: f64, lo: f64, hi: f64) -> f64 {
+    if x < lo { lo } else if x > hi { hi } else { x }
+}
+
+priv fn pos_mod_i32(x: i32, m: i32) -> u32 {
+    let r: i32 = ((x % m) + m) % m
+    r.to_u32()
+}
+
+pub fn set_atmosphere(mut s: EngineState, idx: i32) {
+    s.atmosphere_index = pos_mod_i32(idx, ATMOSPHERE_COUNT.to_i32())
+}
+
+pub fn mark_interacted(mut s: EngineState) {
+    s.has_interacted = 1
+}
+
+pub fn set_cinema(mut s: EngineState, enabled: bool) {
+    s.is_cinema = if enabled { 1 } else { 0 }
+    if enabled && s.active_chapter >= 0 {
+        close_chapter(mut s)
+    }
+}
+
+pub fn open_chapter(mut s: EngineState, ch_idx: u32) -> bool {
+    let .Some(ch) = chapter_from_index(ch_idx) else { return false }
+    if s.is_cinema != 0 {
+        s.is_cinema = 0
+    }
+    s.has_interacted = 1
+    s.active_chapter = ch_idx.to_i32()
+    if s.is_portrait == 0 {
+        s.u_target = chapter_camera_u(ch)
+        s.v_target = 0.5
+        s.zoom_target = chapter_camera_zoom(ch)
+    } else {
+        s.zoom_target = 1.03
+    }
+    true
+}
+
+pub fn close_chapter(mut s: EngineState) {
+    s.active_chapter = -1
+    s.is_expanded = 0
+    s.u_target = 0.76
+    s.v_target = 0.5
+    s.zoom_target = 1.0
+}
+
+pub fn step_chapter(mut s: EngineState, delta: i32) {
+    if s.active_chapter < 0 {
+        let target: u32 = if delta > 0 { 0 } else { CHAPTER_COUNT - 1 }
+        let _ = open_chapter(mut s, target)
+        return
+    }
+    let next: u32 = pos_mod_i32(s.active_chapter + delta, CHAPTER_COUNT.to_i32())
+    let _ = open_chapter(mut s, next)
+}
+
+pub fn toggle_expand(mut s: EngineState) {
+    s.is_expanded = if s.is_expanded != 0 { 0 } else { 1 }
+}
+
+pub fn is_folio_wide(s: EngineState) -> bool {
+    if s.is_expanded != 0 || s.active_chapter < 0 {
+        return false
+    }
+    let .Some(ch) = chapter_from_index(s.active_chapter.to_u32()) else { return false }
+    chapter_is_wide(ch)
+}
+
+pub fn layout_painting(mut s: EngineState, vw: f64, vh: f64, iw: f64, ih: f64, portrait: bool) {
+    let vw_safe = std.f64.max(1.0, vw)
+    let vh_safe = std.f64.max(1.0, vh)
+    s.vw = vw_safe
+    s.vh = vh_safe
+    s.is_portrait = if portrait { 1 } else { 0 }
+
+    if portrait {
+        s.rw = vw_safe
+        s.rh = vh_safe
+        s.pan_range_x = 0.0
+        s.pan_range_y = 0.0
+        update_canvas_sizes(mut s, vw_safe, vh_safe)
+        return
+    }
+
+    let iw_eff = if iw > 0.0 { iw } else { 2048.0 }
+    let ih_eff = if ih > 0.0 { ih } else { 768.0 }
+    let cover_scale = std.f64.max(vw_safe / iw_eff, vh_safe / ih_eff)
+    s.rw = std.f64.ceil(iw_eff * cover_scale)
+    s.rh = std.f64.ceil(ih_eff * cover_scale)
+    s.pan_range_x = std.f64.max(0.0, s.rw - vw_safe)
+    s.pan_range_y = std.f64.max(0.0, s.rh - vh_safe)
+    update_canvas_sizes(mut s, s.rw, s.rh)
+}
+
+priv fn update_canvas_sizes(mut s: EngineState, w: f64, h: f64) {
+    let max_dim = std.f64.max(std.f64.max(w, h), 1.0)
+    let gl_scale = std.f64.min(0.65, 960.0 / max_dim)
+    s.gl_width = std.f64.max(1.0, std.f64.round(w * gl_scale)).to_u32()
+    s.gl_height = std.f64.max(1.0, std.f64.round(h * gl_scale)).to_u32()
+
+    let c2d_scale = std.f64.min(0.5, 720.0 / max_dim)
+    s.c2d_width = std.f64.max(1.0, std.f64.round(w * c2d_scale)).to_u32()
+    s.c2d_height = std.f64.max(1.0, std.f64.round(h * c2d_scale)).to_u32()
+}
+
+pub fn set_lens_target(mut s: EngineState, target_x: f64, target_w: f64, instant: bool) {
+    if target_w <= 0.0 { return }
+    s.lens_target_x = target_x
+    s.lens_target_w = target_w
+    if instant || s.lens_initialized == 0 || s.reduced_motion != 0 {
+        s.lens_x = target_x
+        s.lens_w = target_w
+        s.lens_vx = 0.0
+        s.lens_vw = 0.0
+        s.lens_initialized = 1
+    }
+}
+
+pub fn active_tab_index(s: EngineState) -> u32 {
+    if s.hovered_tab >= 0 {
+        return s.hovered_tab.to_u32()
+    }
+    if s.active_chapter < 0 {
+        0
+    } else {
+        (s.active_chapter + 1).to_u32()
+    }
+}
+
+pub fn start_stage_drag(mut s: EngineState, client_x: f64) -> bool {
+    if s.is_portrait != 0 || s.pan_range_x <= 24.0 {
+        return false
+    }
+    s.is_dragging = 1
+    s.drag_start_x = client_x
+    s.drag_start_u = s.u_target
+    s.drag_moved = 0.0
+    true
+}
+
+pub fn move_stage_drag(mut s: EngineState, client_x: f64) {
+    if s.is_dragging == 0 || s.pan_range_x <= 24.0 { return }
+    let dx = client_x - s.drag_start_x
+    s.drag_moved = std.f64.max(s.drag_moved, std.f64.abs(dx))
+    if s.drag_moved > 5.0 {
+        s.has_interacted = 1
+    }
+    s.u_target = clamp_f64(s.drag_start_u - dx / s.pan_range_x, 0.0, 1.0)
+}
+
+pub fn end_stage_drag(mut s: EngineState, click_u: f64, click_v: f64, now_sec: f64) -> bool {
+    if s.is_dragging == 0 { return false }
+    s.is_dragging = 0
+    if s.drag_moved < 8.0 && s.active_chapter < 0 {
+        spawn_ripple(mut s, click_u, click_v, now_sec)
+        return true
+    }
+    false
+}
+
+pub fn scrub_compass(mut s: EngineState, client_x: f64, track_left: f64, track_width: f64) {
+    let denom = std.f64.max(1.0, track_width)
+    s.u_target = clamp_f64((client_x - track_left) / denom, 0.0, 1.0)
+    s.has_interacted = 1
+}
+
+pub fn spawn_ripple(mut s: EngineState, u: f64, v: f64, now_sec: f64) {
+    if s.ripple_count == 0 {
+        s.r0_x = u
+        s.r0_y = v
+        s.r0_start = now_sec
+        s.ripple_count = 1
+    } else if s.ripple_count == 1 {
+        s.r1_x = u
+        s.r1_y = v
+        s.r1_start = now_sec
+        s.ripple_count = 2
+    } else if s.ripple_count == 2 {
+        s.r2_x = u
+        s.r2_y = v
+        s.r2_start = now_sec
+        s.ripple_count = 3
+    } else if s.ripple_count == 3 {
+        s.r3_x = u
+        s.r3_y = v
+        s.r3_start = now_sec
+        s.ripple_count = 4
+    } else {
+        // FIFO shift matching JS push + shift when > 4
+        s.r0_x = s.r1_x
+        s.r0_y = s.r1_y
+        s.r0_start = s.r1_start
+        s.r1_x = s.r2_x
+        s.r1_y = s.r2_y
+        s.r1_start = s.r2_start
+        s.r2_x = s.r3_x
+        s.r2_y = s.r3_y
+        s.r2_start = s.r3_start
+        s.r3_x = u
+        s.r3_y = v
+        s.r3_start = now_sec
+        s.ripple_count = 4
+    }
+}
+
+pub fn set_pointer(mut s: EngineState, client_x: f64, client_y: f64) {
+    s.pointer_x = client_x / std.f64.max(1.0, s.vw)
+    s.pointer_y = client_y / std.f64.max(1.0, s.vh)
+    s.pointer_active = 1
+}
+
+/// Applies wishlist filter (0=All, 1=Grails, 2=Climbing, 3=Footwear, 4=Carry).
+/// Returns `(visible_count << 8) | visibility_bitmask` for all 8 wishlist cards.
+pub fn set_wish_filter(mut s: EngineState, filter_idx: u32) -> u32 {
+    let f: u32 = if filter_idx < WISH_CATEGORY_COUNT { filter_idx } else { 0 }
+    s.wish_filter = f
+    let mask: u32 = 0
+    let visible: u32 = 0
+    for i in 0u32..WISH_ITEM_COUNT {
+        let show = f == 0 || wish_item_category_index(i) == f
+        if show {
+            mask |= 1u32 << i
+            visible += 1
+        }
+    }
+    (visible << 8) | mask
+}
+
+pub fn compute_scroll_progress(scroll_top: f64, scroll_height: f64, client_height: f64) -> f64 {
+    let max_scroll = scroll_height - client_height
+    if max_scroll > 4.0 {
+        clamp_f64(scroll_top / max_scroll, 0.0, 1.0)
+    } else {
+        0.0
+    }
+}
+
+pub fn should_dismiss_sheet(start_y: f64, end_y: f64) -> bool {
+    (end_y - start_y) > 70.0
+}
+
+pub fn eval_surface_pointer(
+    px: f64,
+    py: f64,
+    left: f64,
+    top: f64,
+    width: f64,
+    height: f64,
+    flags: SurfaceEvalFlags,
+) -> SurfaceEvalOut {
+    if width <= 0.0 || height <= 0.0 {
+        return SurfaceEvalOut {
+            in_range: 0,
+            in_bounds: 0,
+            lx_pct: 50.0,
+            ly_pct: 50.0,
+            rx_deg: 0.0,
+            ry_deg: 0.0,
+        }
+    }
+    let pad = 160.0
+    let right = left + width
+    let bottom = top + height
+    if px < left - pad || px > right + pad || py < top - pad || py > bottom + pad {
+        return SurfaceEvalOut {
+            in_range: 0,
+            in_bounds: 0,
+            lx_pct: 50.0,
+            ly_pct: 50.0,
+            rx_deg: 0.0,
+            ry_deg: 0.0,
+        }
+    }
+    let nx = (px - left) / width
+    let ny = (py - top) / height
+    let in_b = flags.is_card && !flags.reduced_motion && nx >= 0.0 && nx <= 1.0 && ny >= 0.0 && ny <= 1.0
+    SurfaceEvalOut {
+        in_range: 1,
+        in_bounds: if in_b { 1 } else { 0 },
+        lx_pct: nx * 100.0,
+        ly_pct: ny * 100.0,
+        rx_deg: if in_b { (0.5 - ny) * 3.2 } else { 0.0 },
+        ry_deg: if in_b { (nx - 0.5) * 3.6 } else { 0.0 },
+    }
+}
+
+pub fn is_loupe_near(px: f64, py: f64, left: f64, top: f64, width: f64, height: f64) -> bool {
+    let cx = left + width * 0.5
+    let cy = top + height * 0.5
+    std.f64.hypot(px - cx, py - cy) < 135.0
+}
+
+pub fn handle_key(mut s: EngineState, key_code: u32) -> KeyAction {
+    if key_code == KEY_ESCAPE {
+        if s.lightbox_open != 0 {
+            s.lightbox_open = 0
+            return KeyAction { kind: ACT_CLOSE_LIGHTBOX, update_hash: 0 }
+        }
+        if s.is_cinema != 0 {
+            set_cinema(mut s, false)
+            return KeyAction { kind: ACT_STATE_CHANGED, update_hash: 0 }
+        }
+        if s.active_chapter >= 0 {
+            close_chapter(mut s)
+            return KeyAction { kind: ACT_STATE_CHANGED, update_hash: 1 }
+        }
+        return KeyAction { kind: ACT_NONE, update_hash: 0 }
+    }
+    if key_code == KEY_F {
+        set_cinema(mut s, s.is_cinema == 0)
+        return KeyAction { kind: ACT_PREVENT_DEFAULT_STATE_CHANGED, update_hash: 0 }
+    }
+    if key_code >= KEY_DIGIT_1 && key_code <= KEY_DIGIT_6 {
+        let ch_idx = key_code - KEY_DIGIT_1
+        if open_chapter(mut s, ch_idx) {
+            return KeyAction { kind: ACT_STATE_CHANGED, update_hash: 1 }
+        }
+        return KeyAction { kind: ACT_NONE, update_hash: 0 }
+    }
+    if key_code == KEY_ARROW_RIGHT {
+        if s.active_chapter >= 0 {
+            step_chapter(mut s, 1)
+            return KeyAction { kind: ACT_STATE_CHANGED, update_hash: 1 }
+        }
+        if s.pan_range_x > 24.0 {
+            s.u_target = std.f64.min(1.0, s.u_target + 0.12)
+            return KeyAction { kind: ACT_PAN_UPDATED, update_hash: 0 }
+        }
+        return KeyAction { kind: ACT_NONE, update_hash: 0 }
+    }
+    if key_code == KEY_ARROW_LEFT {
+        if s.active_chapter >= 0 {
+            step_chapter(mut s, -1)
+            return KeyAction { kind: ACT_STATE_CHANGED, update_hash: 1 }
+        }
+        if s.pan_range_x > 24.0 {
+            s.u_target = std.f64.max(0.0, s.u_target - 0.12)
+            return KeyAction { kind: ACT_PAN_UPDATED, update_hash: 0 }
+        }
+        return KeyAction { kind: ACT_NONE, update_hash: 0 }
+    }
+    KeyAction { kind: ACT_NONE, update_hash: 0 }
+}
+
+pub fn tick_frame(mut s: EngineState, dt_raw: f64, now_sec: f64, mut out: FrameOut) {
+    let dt = clamp_f64(dt_raw, 0.001, 0.05)
+    let smooth = if s.reduced_motion != 0 { 1.0 } else { 1.0 - std.f64.exp(-6.2 * dt) }
+    let drag_smooth = if s.is_dragging != 0 { 1.0 - std.f64.exp(-16.0 * dt) } else { smooth }
+
+    s.zoom_current += (s.zoom_target - s.zoom_current) * smooth
+
+    let tx: f64 = 0.0
+    let ty: f64 = 0.0
+    let thumb_left_pct: f64 = 50.0
+
+    if s.is_portrait == 0 {
+        if s.active_chapter < 0 && s.is_dragging == 0 && s.pointer_active != 0 {
+            let dx = (s.pointer_x - 0.5) * 2.0
+            let dy = (s.pointer_y - 0.5) * 2.0
+            s.px_target = -dx * std.f64.min(34.0, s.pan_range_x * 0.055)
+            s.py_target = -dy * 6.0
+        } else {
+            s.px_target = 0.0
+            s.py_target = 0.0
+        }
+
+        s.u_current += (s.u_target - s.u_current) * drag_smooth
+        s.v_current += (s.v_target - s.v_current) * smooth
+        s.px_current += (s.px_target - s.px_current) * smooth
+        s.py_current += (s.py_target - s.py_current) * smooth
+
+        tx = clamp_f64(-s.u_current * s.pan_range_x + s.px_current, -s.pan_range_x, 0.0)
+        ty = clamp_f64(-s.v_current * s.pan_range_y + s.py_current, -s.pan_range_y, 0.0)
+
+        if s.pan_range_x > 24.0 {
+            let clamped_u = clamp_f64(-tx / s.pan_range_x, 0.0, 1.0)
+            thumb_left_pct = 12.0 + clamped_u * 76.0
+        }
+
+        s.ptr_u = (s.pointer_x * s.vw - tx) / std.f64.max(1.0, s.rw)
+        s.ptr_v = (s.pointer_y * s.vh - ty) / std.f64.max(1.0, s.rh)
+    } else {
+        s.ptr_u = s.pointer_x
+        s.ptr_v = s.pointer_y
+    }
+
+    // Spring-physics liquid navigation droplet lens
+    let lens_scale_x: f64 = 1.0
+    let lens_scale_y: f64 = 1.0
+    if s.lens_initialized != 0 {
+        if s.reduced_motion != 0 {
+            s.lens_x = s.lens_target_x
+            s.lens_w = s.lens_target_w
+            s.lens_vx = 0.0
+            s.lens_vw = 0.0
+        } else {
+            let k = 340.0
+            let d = 27.0
+            let ax = (s.lens_target_x - s.lens_x) * k - s.lens_vx * d
+            let aw = (s.lens_target_w - s.lens_w) * k - s.lens_vw * d
+            s.lens_vx += ax * dt
+            s.lens_vw += aw * dt
+            s.lens_x += s.lens_vx * dt
+            s.lens_w += s.lens_vw * dt
+            let speed = std.f64.abs(s.lens_vx)
+            let stretch = std.f64.min(0.13, speed * 0.00018)
+            lens_scale_x = 1.0 + stretch
+            lens_scale_y = 1.0 - stretch * 0.42
+        }
+    }
+
+    out.tx = tx
+    out.ty = ty
+    out.zoom = s.zoom_current
+    out.thumb_left_pct = thumb_left_pct
+    out.ptr_u = s.ptr_u
+    out.ptr_v = s.ptr_v
+    out.lens_x = s.lens_x
+    out.lens_w = std.f64.max(24.0, s.lens_w)
+    out.lens_scale_x = lens_scale_x
+    out.lens_scale_y = lens_scale_y
+    out.gl_mode_index = s.atmosphere_index.to_f32()
+    out.gl_width = s.gl_width
+    out.gl_height = s.gl_height
+    out.is_pannable = if s.is_portrait == 0 && s.pan_range_x > 24.0 && s.active_chapter < 0 { 1 } else { 0 }
+    out.compass_hidden = if s.is_portrait != 0 || s.pan_range_x <= 24.0 { 1 } else { 0 }
+    out.camera_origin_mode = s.is_portrait
+    out.lens_visible = s.lens_initialized
+    out.has_depth_active = if s.is_portrait == 0 { 1 } else { 0 }
+
+    // Pack 4 caustic ripples as vec3[4] for gl.uniform3fv
+    pack_ripple_slot(mut out.gl_ripples, 0, s.ripple_count > 0, s.r0_x, s.r0_y, s.r0_start, now_sec)
+    pack_ripple_slot(mut out.gl_ripples, 3, s.ripple_count > 1, s.r1_x, s.r1_y, s.r1_start, now_sec)
+    pack_ripple_slot(mut out.gl_ripples, 6, s.ripple_count > 2, s.r2_x, s.r2_y, s.r2_start, now_sec)
+    pack_ripple_slot(mut out.gl_ripples, 9, s.ripple_count > 3, s.r3_x, s.r3_y, s.r3_start, now_sec)
+}
+
+priv fn pack_ripple_slot(
+    mut arr: [f32; 12],
+    base: u64,
+    active: bool,
+    x: f64,
+    y: f64,
+    start: f64,
+    now_sec: f64,
+) {
+    if active {
+        arr[base] = x.to_f32()
+        arr[base + 1] = y.to_f32()
+        arr[base + 2] = std.f64.max(0.0, now_sec - start).to_f32()
+    } else {
+        arr[base] = 0.0
+        arr[base + 1] = 0.0
+        arr[base + 2] = 99.0
+    }
+}
+
+/// Evaluates one of 28 golden-ratio atmospheric motes for Canvas2D fallback rendering.
+pub fn eval_mote_2d(idx: u32, t: f64, w: f64, h: f64) -> Mote2DOut {
+    let fi = idx.to_f64()
+    let mx = std.f64.fract(fi * 0.6180339)
+    let my = std.f64.rem_euclid(fi * 0.381966, 0.72) + 0.06
+    let r = 1.4 + (idx % 4).to_f64() * 0.85
+    let speed = 0.005 + (idx % 5).to_f64() * 0.002
+    let phase = fi * 1.7
+    let x = std.f64.rem_euclid(mx + t * speed, 1.0) * w
+    let y = (my + std.f64.sin(t * 0.6 + phase) * 0.018) * h
+    let alpha = 0.22 + 0.2 * std.f64.sin(t * 1.4 + phase)
+    Mote2DOut { x, y, r, alpha }
+}

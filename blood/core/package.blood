@@ -1,0 +1,8 @@
+/// `atelier-core`: Pure, zero-capability domain model, visual design tokens, WebGL2 shaders,
+/// and 60fps interactive engine for Aarya Atluri's portfolio (jackdestmanalive.com).
+Package {
+    name: "atelier-core"
+    src: "."
+    caps: []
+    test_caps: []
+}

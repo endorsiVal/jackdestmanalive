@@ -1,0 +1,34 @@
+/// ABI layout and export verification tests for `atelier-runtime`.
+namespace atelier.runtime
+
+test "ABI struct sizes match zero-padding wire contract" {
+    assert ab_frame_size() == 160
+    assert ab_surface_size() == 40
+    assert ab_key_action_size() == 8
+    assert ab_mote_size() == 32
+    assert ab_state_size() >= 384
+}
+
+test "WASM string and slug exports round-trip accurately" {
+    assert ab_chapter_from_hash(b"intro") == 0
+    assert ab_chapter_from_hash(b"wishlist") == 4
+    assert ab_chapter_from_hash(b"contact") == 5
+    assert ab_chapter_from_hash(b"nope") == -1
+
+    assert ab_atmosphere_from_name(b"golden") == 0
+    assert ab_atmosphere_from_name(b"aegean") == 1
+    assert ab_atmosphere_from_name(b"nocturne") == 2
+
+    assert ab_wish_filter_from_slug(b"all") == 0
+    assert ab_wish_filter_from_slug(b"grails") == 1
+    assert ab_wish_filter_from_slug(b"carry") == 4
+
+    let empty: [u8; 0] = []
+    assert ab_copy_shader_vs(mut empty) > 100
+    assert ab_copy_shader_fs(mut empty) > 1500
+
+    let buf: [u8; 32] = [0u8; 32]
+    let n = ab_copy_meta_str(6, 8, mut buf)
+    assert n == 17
+    assert std.text.from_utf8_slice(buf[..n.to_u64()])? == "8 Curated Objects"
+}

@@ -1,0 +1,13 @@
+/// `atelier-runtime`: WebAssembly (`wasm32-unknown-unknown`) browser runtime for jackdestmanalive.com.
+/// Zero host imports, zero capabilities, zero GC — pure Blood compiled to native WASM.
+Package {
+    name: "atelier-runtime"
+    src: "."
+    entry: "atelier.runtime.root"
+    deps: [Dep { name: "atelier-core", caps: [] }]
+    caps: []
+    test_caps: []
+    ffi: Ffi {
+        symbols: ["ab_*"]
+    }
+}

@@ -1,0 +1,67 @@
+/// In-memory filesystem and output verification tests for `atelier-generator`.
+namespace atelier.generator
+
+test "HTML escaper neutralizes special characters cleanly" {
+    let b = std.bytes.Bytes.new()
+    push_escaped_text(mut b, "Athlete & Engineer <UT> \"Austin\"")
+    assert b.to_str()? == "Athlete &amp; Engineer &lt;UT&gt; \"Austin\""
+
+    let a = std.bytes.Bytes.new()
+    push_escaped_attr(mut a, "A & \"B\" <C>")
+    assert a.to_str()? == "A &amp; &quot;B&quot; &lt;C&gt;"
+}
+
+test "generator emits complete portfolio site into MemFs with all sections and Blood WASM hooks" {
+    provide { std.sys.MemFs } {
+        let rep = generate_site("/site")?
+        assert rep.index_bytes > 35_000
+        assert rep.post1_bytes > 5_000
+        assert rep.not_found_bytes > 1_800
+        assert rep.css_bytes > 40_000
+        assert rep.host_js_bytes > 10_000
+
+        let index = std.sys.Fs.read_text("/site/index.html")?
+        assert index.contains("<!doctype html>")
+        assert index.contains("Aarya Atluri — Athlete &amp; Engineer")
+        assert index.contains("atelier-blood.css?v=20261226a")
+        assert index.contains("atelier-blood.wasm?v=20261226a")
+        assert index.contains("atelier-blood-host.js?v=20261226a")
+        assert index.contains("id=\"intro\"")
+        assert index.contains("id=\"work\"")
+        assert index.contains("id=\"projects\"")
+        assert index.contains("id=\"blog\"")
+        assert index.contains("id=\"wishlist\"")
+        assert index.contains("id=\"contact\"")
+        assert index.contains("Seamaster Aqua Terra 007")
+        assert index.contains("Platinum Blue-Eyes White Dragon")
+        assert index.contains("Benchmade Tactical Knife")
+        assert index.contains("Kawa Climbing Puffer Jacket")
+        assert index.contains("Faza Climbing Brush")
+        assert index.contains("Arc’teryx Bouldering Pants")
+        assert index.contains("Arc’teryx Kragg Shoes")
+        assert index.contains("VIBAe Sandal Slides")
+        assert index.contains("YouTube")
+        assert index.contains("Redacted AI Lab")
+        assert index.contains("Freedom AI")
+        assert index.contains("aaryaatluri@utexas.edu")
+
+        let post1 = std.sys.Fs.read_text("/site/post1.html")?
+        assert post1.contains("HOW TO GET JACKED")
+        assert post1.contains("index.html#blog")
+
+        let nf = std.sys.Fs.read_text("/site/404.html")?
+        assert nf.starts_with("---\nlayout: null\npermalink: /404.html\n---")
+        assert nf.contains("/freedomlabs/")
+
+        let css = std.sys.Fs.read_text("/site/assets/living/atelier-blood.css")?
+        assert css.contains(":root[data-atmosphere='aegean']")
+        assert css.contains(":root[data-atmosphere='nocturne']")
+        assert css.contains("prefers-reduced-motion: reduce")
+        assert css.contains("prefers-reduced-transparency: reduce")
+
+        let host = std.sys.Fs.read_text("/site/assets/living/atelier-blood-host.js")?
+        assert host.contains("WebAssembly.instantiateStreaming")
+        assert host.contains("ab_tick")
+        assert host.contains("ab_copy_shader_fs")
+    }
+}

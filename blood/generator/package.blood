@@ -1,0 +1,9 @@
+/// `atelier-generator`: Native Blood static site, CSS, and WASM host compiler for jackdestmanalive.com.
+Package {
+    name: "atelier-generator"
+    src: "."
+    entry: "atelier.generator.main"
+    deps: [Dep { name: "atelier-core", caps: [] }]
+    caps: [.Fs, .Stdio, .Env]
+    test_caps: [.Fs, .Stdio, .Env]
+}

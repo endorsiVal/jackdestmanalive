@@ -1,0 +1,617 @@
+/// Complete strongly-typed portfolio catalog for jackdestmanalive.com.
+/// Single source of truth shared between the native HTML/CSS compiler (`atelier-generator`)
+/// and the wasm32 browser interactive runtime (`atelier-runtime`).
+namespace atelier.core
+
+pub const ASSET_VERSION: str = "20261226a"
+pub const SITE_TITLE: str = "Aarya Atluri — Athlete & Engineer"
+pub const SITE_DESCRIPTION: str = "Aarya Atluri — Product & ML Software Engineer at YouTube, Founder & CEO at Redacted AI Lab, Athlete & Engineer."
+pub const OG_TITLE: str = "Aarya Atluri — Athlete & Engineer"
+pub const OG_DESCRIPTION: str = "Portfolio of Aarya Atluri: Product & ML Software Engineer, Founder & CEO at Redacted AI Lab, interactive AI systems, and engineering works."
+pub const OG_IMAGE: str = "https://jackdestmanalive.com/assets/living/portrait-original-1bec34c5.png"
+pub const FAVICON_DATA_URI: str = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23234569'/%3E%3Cstop offset='1' stop-color='%23101d28'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Crect x='3' y='3' width='58' height='58' rx='15' fill='none' stroke='%23e7c27c' stroke-opacity='.65' stroke-width='1.5'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-style='italic' font-size='36' fill='%23fbf4e4'%3EA%3C/text%3E%3C/svg%3E"
+
+pub const PORTRAIT_ALT: str = "Classical impasto oil painting portrait of Aarya Atluri framed by golden Corinthian columns, vermilion drapery, a laurel-bearing statue, and a sunlit rotunda"
+pub const INTRO_PROSE: str = "My name is Aarya Atluri and I am a computer engineering student at The Univeristy of Texas at Austin. I really enjoy rock climbing, playing video games, reading, and listening to music. I love most music, some of my favorite artists are Kanye West, Lana Del Rey, Ludwin Goransson, Dominic Fike, Shawn Mendes, and Frank Ocean. I also love watching basketball and my favorite players are Kobe, Rose, Luka, and Lebron(MJ is terrible btw). Also, if you think Ja Morant is good, please just block me on platforms."
+
+pub const CHAPTER_COUNT: u32 = 6
+pub const ATMOSPHERE_COUNT: u32 = 3
+pub const WISH_CATEGORY_COUNT: u32 = 5
+pub const WISH_ITEM_COUNT: u32 = 8
+
+@derive(Copy, Eq, Show)
+pub enum ChapterId {
+    Intro
+    Work
+    Projects
+    Blog
+    Wishlist
+    Contact
+}
+
+pub fn chapter_from_index(idx: u32) -> Option<ChapterId> {
+    match idx {
+        0 => .Some(.Intro),
+        1 => .Some(.Work),
+        2 => .Some(.Projects),
+        3 => .Some(.Blog),
+        4 => .Some(.Wishlist),
+        5 => .Some(.Contact),
+        _ => .None,
+    }
+}
+
+pub fn chapter_to_index(id: ChapterId) -> u32 {
+    match id {
+        .Intro => 0,
+        .Work => 1,
+        .Projects => 2,
+        .Blog => 3,
+        .Wishlist => 4,
+        .Contact => 5,
+    }
+}
+
+pub fn chapter_from_slug(slug: str) -> Option<ChapterId> {
+    if slug == "intro" { return .Some(.Intro) }
+    if slug == "work" { return .Some(.Work) }
+    if slug == "projects" { return .Some(.Projects) }
+    if slug == "blog" { return .Some(.Blog) }
+    if slug == "wishlist" { return .Some(.Wishlist) }
+    if slug == "contact" { return .Some(.Contact) }
+    .None
+}
+
+pub fn chapter_slug(id: ChapterId) -> str {
+    match id {
+        .Intro => "intro",
+        .Work => "work",
+        .Projects => "projects",
+        .Blog => "blog",
+        .Wishlist => "wishlist",
+        .Contact => "contact",
+    }
+}
+
+pub fn chapter_roman(id: ChapterId) -> str {
+    match id {
+        .Intro => "I",
+        .Work => "II",
+        .Projects => "III",
+        .Blog => "IV",
+        .Wishlist => "V",
+        .Contact => "VI",
+    }
+}
+
+pub fn chapter_label(id: ChapterId) -> str {
+    match id {
+        .Intro => "About",
+        .Work => "Work",
+        .Projects => "Projects",
+        .Blog => "Blog",
+        .Wishlist => "Wishlist",
+        .Contact => "Contact",
+    }
+}
+
+pub fn chapter_is_wide(id: ChapterId) -> bool {
+    match id {
+        .Projects | .Wishlist => true,
+        _ => false,
+    }
+}
+
+pub fn chapter_camera_u(id: ChapterId) -> f64 {
+    match id {
+        .Intro => 0.61,
+        .Work => 0.65,
+        .Projects => 0.56,
+        .Blog => 0.77,
+        .Wishlist => 0.57,
+        .Contact => 0.68,
+    }
+}
+
+pub fn chapter_camera_zoom(id: ChapterId) -> f64 {
+    match id {
+        .Intro => 1.055,
+        .Work => 1.018,
+        .Projects => 1.045,
+        .Blog => 1.065,
+        .Wishlist => 1.04,
+        .Contact => 1.0,
+    }
+}
+
+@derive(Copy, Eq, Show)
+pub enum AtmosphereId {
+    Golden
+    Aegean
+    Nocturne
+}
+
+pub fn atmosphere_from_index(idx: u32) -> AtmosphereId {
+    match idx % 3 {
+        0 => .Golden,
+        1 => .Aegean,
+        _ => .Nocturne,
+    }
+}
+
+pub fn atmosphere_to_index(id: AtmosphereId) -> u32 {
+    match id {
+        .Golden => 0,
+        .Aegean => 1,
+        .Nocturne => 2,
+    }
+}
+
+pub fn atmosphere_from_slug(slug: str) -> Option<AtmosphereId> {
+    if slug == "golden" { return .Some(.Golden) }
+    if slug == "aegean" { return .Some(.Aegean) }
+    if slug == "nocturne" { return .Some(.Nocturne) }
+    .None
+}
+
+pub fn atmosphere_slug(id: AtmosphereId) -> str {
+    match id {
+        .Golden => "golden",
+        .Aegean => "aegean",
+        .Nocturne => "nocturne",
+    }
+}
+
+pub fn atmosphere_label(id: AtmosphereId) -> str {
+    match id {
+        .Golden => "Golden",
+        .Aegean => "Aegean",
+        .Nocturne => "Nocturne",
+    }
+}
+
+pub fn atmosphere_theme_color(id: AtmosphereId) -> str {
+    match id {
+        .Golden => "#16232e",
+        .Aegean => "#13283d",
+        .Nocturne => "#0c151f",
+    }
+}
+
+@derive(Copy, Eq, Show)
+pub enum WishCategory {
+    All
+    Grails
+    Climbing
+    Footwear
+    Carry
+}
+
+pub fn wish_category_from_index(idx: u32) -> WishCategory {
+    match idx {
+        1 => .Grails,
+        2 => .Climbing,
+        3 => .Footwear,
+        4 => .Carry,
+        _ => .All,
+    }
+}
+
+pub fn wish_category_to_index(cat: WishCategory) -> u32 {
+    match cat {
+        .All => 0,
+        .Grails => 1,
+        .Climbing => 2,
+        .Footwear => 3,
+        .Carry => 4,
+    }
+}
+
+pub fn wish_category_from_slug(slug: str) -> Option<WishCategory> {
+    if slug == "all" { return .Some(.All) }
+    if slug == "grails" { return .Some(.Grails) }
+    if slug == "climbing" { return .Some(.Climbing) }
+    if slug == "footwear" { return .Some(.Footwear) }
+    if slug == "carry" { return .Some(.Carry) }
+    .None
+}
+
+pub fn wish_category_slug(cat: WishCategory) -> str {
+    match cat {
+        .All => "all",
+        .Grails => "grails",
+        .Climbing => "climbing",
+        .Footwear => "footwear",
+        .Carry => "carry",
+    }
+}
+
+pub fn wish_category_label(cat: WishCategory) -> str {
+    match cat {
+        .All => "All",
+        .Grails => "Grails",
+        .Climbing => "Climbing",
+        .Footwear => "Footwear",
+        .Carry => "Carry",
+    }
+}
+
+pub fn wish_item_category_index(item_idx: u32) -> u32 {
+    match item_idx {
+        0 => 1, // Omega Seamaster Aqua Terra 007 -> grails
+        1 => 1, // Platinum Blue-Eyes White Dragon -> grails
+        2 => 4, // Benchmade Tactical Knife -> carry
+        3 => 2, // Kawa Climbing Puffer Jacket -> climbing
+        4 => 2, // Faza Climbing Brush -> climbing
+        5 => 2, // Arc'teryx Bouldering Pants -> climbing
+        6 => 3, // Arc'teryx Kragg Shoes -> footwear
+        7 => 3, // VIBAe Sandal Slides -> footwear
+        _ => 0,
+    }
+}
+
+pub fn wish_count_text(visible: u32) -> str {
+    if visible == 1 {
+        "1 Curated Object"
+    } else {
+        "$visible Curated Objects"
+    }
+}
+
+pub struct LoupeSpec {
+    pub chapter: ChapterId
+    pub x_attr: str
+    pub y_attr: str
+    pub meta: str
+}
+
+pub fn loupes() -> Vec<LoupeSpec> {
+    [
+        LoupeSpec { chapter: .Work, x_attr: "0.405", y_attr: "0.47", meta: "YouTube & Redacted AI" },
+        LoupeSpec { chapter: .Intro, x_attr: "0.555", y_attr: "0.54", meta: "Athlete & Engineer" },
+        LoupeSpec { chapter: .Projects, x_attr: "0.858", y_attr: "0.43", meta: "6 Interactive Works" },
+    ]
+}
+
+pub struct CareerEntry {
+    pub org: str
+    pub role: str
+    pub period: str
+    pub is_current: bool
+}
+
+pub fn career_entries() -> Vec<CareerEntry> {
+    [
+        CareerEntry { org: "YouTube", role: "Product & ML Software Engineer", period: "Aug 2024 – Present", is_current: true },
+        CareerEntry { org: "Redacted AI Lab", role: "Founder & CEO", period: "Sep 2025 – Present", is_current: true },
+        CareerEntry { org: "IMC Trading", role: "Incoming Software Engineer Intern", period: "Summer 2024", is_current: false },
+        CareerEntry { org: "Google", role: "Software Engineer Intern", period: "Summer 2023", is_current: false },
+        CareerEntry { org: "Snap inc.", role: "Software Engineer Intern", period: "Spring 2023", is_current: false },
+        CareerEntry { org: "NVIDIA", role: "Software Engineer Intern", period: "Summer 2022", is_current: false },
+        CareerEntry { org: "AMD", role: "Embedded Software Engineer Intern", period: "Fall 2021", is_current: false },
+        CareerEntry { org: "Sock Club", role: "Software Engineer Intern", period: "Summer 2021", is_current: false },
+        CareerEntry { org: "NASA", role: "Software Engineer Intern", period: "Summer 2020", is_current: false },
+    ]
+}
+
+pub struct ProjectSpec {
+    pub title: str
+    pub href: Option<str>
+    pub external: bool
+    pub aria_label: str
+    pub img_src: str
+    pub img_alt: str
+    pub media_class: str
+    pub badge: str
+    pub is_featured: bool
+    pub summary: Option<str>
+    pub bullets: Vec<str>
+}
+
+pub fn projects() -> Vec<ProjectSpec> {
+    [
+        ProjectSpec {
+            title: "Freedom AI",
+            href: .Some("https://jackdestmanalive.com/inference/"),
+            external: false,
+            aria_label: "Open Freedom AI",
+            img_src: "inference/og-card.png",
+            img_alt: "Freedom AI — Every Frontier Model. Zero Markup.",
+            media_class: "project-media project-media--og",
+            badge: "Live · AI",
+            is_featured: true,
+            summary: .Some("Clean American-built AI chat and isolated Code Studio with 28 open- and closed-source frontier models at raw provider cost (0% margin), free private on-device AI, and Verve WebAssembly cap proofs"),
+            bullets: [],
+        },
+        ProjectSpec {
+            title: "Perception",
+            href: .Some("https://jackdestmanalive.com/perception/"),
+            external: false,
+            aria_label: "Open Perception",
+            img_src: "perception/assets/og-card.png",
+            img_alt: "Perception brain visualization",
+            media_class: "project-media project-media--og",
+            badge: "Live · Neural",
+            is_featured: true,
+            summary: .Some("Simulate and score how people will treat you based on brain perception of your appearance"),
+            bullets: [],
+        },
+        ProjectSpec {
+            title: "GoonSahur",
+            href: .Some("https://testflight.apple.com/join/MPYWAHQB"),
+            external: true,
+            aria_label: "Open GoonSahur on TestFlight",
+            img_src: "images/goonsahur-promo.jpg",
+            img_alt: "GoonSahur SOS card",
+            media_class: "project-media project-media--square",
+            badge: "iOS · TestFlight",
+            is_featured: false,
+            summary: .Some("Personal phone restriction app to help with sexual compulsions and infidelity"),
+            bullets: [],
+        },
+        ProjectSpec {
+            title: "Iverson Model - 2020",
+            href: .None,
+            external: false,
+            aria_label: "",
+            img_src: "images/images.jpg",
+            img_alt: "Allen Iverson basketball machine learning model illustration",
+            media_class: "project-media project-media--iverson",
+            badge: "ML · 2020",
+            is_featured: false,
+            summary: .None,
+            bullets: [
+                "Train and develop a betting odds determining Machine Learning model based on 18.9k basketball statistics, using Azure Data Classification Tool",
+                "Deploy a program to utilize model to estimate outcomes to every match and statistical over/under betting odds for the next year and estimated 11% greater odds of return when compared to Vegas odds",
+            ],
+        },
+        ProjectSpec {
+            title: "DisCollectibles - 2020",
+            href: .None,
+            external: false,
+            aria_label: "",
+            img_src: "images/img3.png",
+            img_alt: "DisCollectibles Discord community platform architecture",
+            media_class: "project-media",
+            badge: "Platform · 2020",
+            is_featured: false,
+            summary: .None,
+            bullets: [
+                "Discord application utilizing a centralized database storing user statistics and enabling a user marketplace with the purpose of increasing user interaction in various communities",
+                "Launch an application in 100+ communities to track user statistics and allow moderators to enable growth and engagement",
+            ],
+        },
+        ProjectSpec {
+            title: "ServiceIQ - 2020",
+            href: .None,
+            external: false,
+            aria_label: "",
+            img_src: "images/img4.png",
+            img_alt: "Slack API logo for ServiceIQ",
+            media_class: "project-media project-media--logo",
+            badge: "GPT-3 · 2020",
+            is_featured: false,
+            summary: .None,
+            bullets: [
+                "Project to promote productivity and communication in the workplace, enabled with features to promote a hybrid work environment",
+                "Slack application built utilizing OpenAI’s GPT-3 Model and deployed through Heroku in order deliver in house customer service to company employees and store pending support tickets",
+            ],
+        },
+    ]
+}
+
+pub struct BlogPost {
+    pub kicker: str
+    pub dispatch_kicker: str
+    pub title: str
+    pub excerpt: str
+    pub quote: str
+    pub cite: str
+    pub img_src: str
+    pub img_alt: str
+    pub post_img_alt: str
+    pub href: str
+}
+
+pub fn primary_blog_post() -> BlogPost {
+    BlogPost {
+        kicker: "Entry 01",
+        dispatch_kicker: "Dispatch I · Aarya Atluri",
+        title: "HOW TO GET JACKED",
+        excerpt: "“Buy a Bible, lay in bed, and start praying.” — Tyler1",
+        quote: "“Buy a Bible, lay in bed, and start praying.”",
+        cite: "— Tyler1",
+        img_src: "images/pic01.jpg",
+        img_alt: "Aarya Atluri climbing on limestone rock",
+        post_img_alt: "Aarya Atluri climbing under a limestone overhang",
+        href: "post1.html",
+    }
+}
+
+pub struct WishItem {
+    pub category: WishCategory
+    pub is_grail: bool
+    pub href: str
+    pub aria_label: str
+    pub img_src: str
+    pub img_alt: str
+    pub badge: str
+    pub brand: str
+    pub title: str
+    pub description: str
+}
+
+pub fn wish_items() -> Vec<WishItem> {
+    [
+        WishItem {
+            category: .Grails,
+            is_grail: true,
+            href: "https://www.omegawatches.com/en-us/world-of-omega/james-bond",
+            aria_label: "View Omega Seamaster Aqua Terra 007 Edition",
+            img_src: "/assets/living/wishlist/omega-aqua-terra-007.webp",
+            img_alt: "Omega Seamaster Aqua Terra 007 Spectre Edition wristwatch on travertine marble",
+            badge: "Grail · 1 of 15,007",
+            brand: "Omega · Ref. 231.10.42.21.03.004",
+            title: "Seamaster Aqua Terra 007",
+            description: "41.5mm stainless steel ‘Spectre’ Limited Edition with Bond family crest blue dial, yellow 007 seconds hand, and gun-barrel Co-Axial Calibre 8507 rotor.",
+        },
+        WishItem {
+            category: .Grails,
+            is_grail: true,
+            href: "https://www.yugioh-card.com/en/products/ms_bewd_platinum/",
+            aria_label: "View Platinum Blue-Eyes White Dragon",
+            img_src: "/assets/living/wishlist/platinum-blue-eyes.webp",
+            img_alt: "Yu-Gi-Oh Masterpiece Series Platinum Blue-Eyes White Dragon metal card in acrylic slab on marble",
+            badge: "Grail · 1 of 1,000",
+            brand: "Yu-Gi-Oh! Masterpiece Series",
+            title: "Platinum Blue-Eyes White Dragon",
+            description: "All-metal collector’s edition struck in 99.9% pure silver, burnished to a platinum finish, serialized out of 1,000, and sealed in a solid acrylic display brick.",
+        },
+        WishItem {
+            category: .Carry,
+            is_grail: false,
+            href: "https://www.benchmade.com/collections/tactical",
+            aria_label: "View Benchmade Tactical Knife",
+            img_src: "/assets/living/wishlist/benchmade-bailout.webp",
+            img_alt: "Benchmade Bailout woodland green aluminum tactical folding tanto knife on travertine marble",
+            badge: "Tactical · Oregon",
+            brand: "Benchmade · 537GY-1 Bailout®",
+            title: "Benchmade Tactical Knife",
+            description: "Featherweight tactical folder pairing a Cerakote CPM-M4 tanto blade, milled Woodland Green aluminum scales, AXIS® lock, and carbide glass breaker.",
+        },
+        WishItem {
+            category: .Climbing,
+            is_grail: false,
+            href: "https://kawa.club/products/aerum-800-down-jacket-black",
+            aria_label: "View Kawa Club Aerum 800 Climbing Puffer Jacket",
+            img_src: "/assets/living/wishlist/kawa-aerum-puffer.webp",
+            img_alt: "Kawa Club Aerum 800 charcoal down climbing puffer jacket on travertine bench",
+            badge: "Climbing · 800 Fill",
+            brand: "Kawa Club · Aerum 800",
+            title: "Kawa Climbing Puffer Jacket",
+            description: "Packable 800-fill down puffer built for cold-weather bouldering sessions and winter crag approaches with lofty matte baffles and full overhead mobility.",
+        },
+        WishItem {
+            category: .Climbing,
+            is_grail: false,
+            href: "https://fazabrushes.com/products/confession-beech-wood",
+            aria_label: "View Faza Confession Climbing Brush",
+            img_src: "/assets/living/wishlist/faza-confession-brush.webp",
+            img_alt: "Handmade Faza Confession wooden boar-bristle climbing brush resting on limestone hold",
+            badge: "Handmade · Crag",
+            brand: "Faza Brushes · Confession",
+            title: "Faza Climbing Brush",
+            description: "Hand-shaped, sanded, and finished in Bulgaria from solid beechwood with dense angled boar bristles tuned for scrubbing granite crimps and slopers.",
+        },
+        WishItem {
+            category: .Climbing,
+            is_grail: false,
+            href: "https://arcteryx.com/us/en/shop/mens/kragg-cotton-pant-9530",
+            aria_label: "View Arc'teryx Kragg Cotton Bouldering Pants",
+            img_src: "/assets/living/wishlist/arcteryx-kragg-pants.webp",
+            img_alt: "Arc'teryx Kragg dark stone stretch cotton bouldering pants on travertine marble bench",
+            badge: "Bouldering · Canvas",
+            brand: "Arc’teryx · Kragg Cotton",
+            title: "Arc’teryx Bouldering Pants",
+            description: "Heavyweight four-way stretch cotton bouldering trousers with gusseted crotch, articulated knees, and harness-friendly profile built for rock and street.",
+        },
+        WishItem {
+            category: .Footwear,
+            is_grail: false,
+            href: "https://arcteryx.com/us/en/shop/mens/kragg-shoe-0078",
+            aria_label: "View Arc'teryx Kragg Approach Shoes",
+            img_src: "/assets/living/wishlist/arcteryx-kragg-shoes.webp",
+            img_alt: "Arc'teryx Kragg Fogstone stretch-knit climbing approach shoes on marble plinth",
+            badge: "Approach · Vibram",
+            brand: "Arc’teryx · Kragg Shoe",
+            title: "Arc’teryx Kragg Shoes",
+            description: "Breathable stretch-knit approach and recovery shoe with a collapsible slip-on heel, protective TPU toe cap, and grippy Vibram® outsole for crag transitions.",
+        },
+        WishItem {
+            category: .Footwear,
+            is_grail: false,
+            href: "https://vibae.com/en-us/collections/sandals-slides",
+            aria_label: "View VIBAe Leather Sandal Slides",
+            img_src: "/assets/living/wishlist/vibae-leather-slides.webp",
+            img_alt: "VIBAe handcrafted cognac vegetable-tanned leather sandal slides on sunlit marble terrace",
+            badge: "Craft · Portugal",
+            brand: "VIBAe · Saint Tropez / Porto",
+            title: "VIBAe Sandal Slides",
+            description: "Minimalist Finnish-designed slides handmade in Portugal from chrome-free vegetable-tanned leather over a contoured Carbon Step™ ergonomic footbed.",
+        },
+    ]
+}
+
+pub struct ContactChannel {
+    pub label: str
+    pub display: str
+    pub href: str
+    pub copy_value: str
+    pub copy_aria: str
+}
+
+pub fn contact_channels() -> Vec<ContactChannel> {
+    [
+        ContactChannel {
+            label: "Email",
+            display: "aaryaatluri@utexas.edu",
+            href: "mailto:aaryaatluri@utexas.edu",
+            copy_value: "aaryaatluri@utexas.edu",
+            copy_aria: "Copy email address",
+        },
+        ContactChannel {
+            label: "Phone",
+            display: "469-992-1234",
+            href: "tel:4699921234",
+            copy_value: "469-992-1234",
+            copy_aria: "Copy phone number",
+        },
+    ]
+}
+
+pub struct SocialProfile {
+    pub name: str
+    pub href: str
+    pub svg_path: str
+}
+
+pub fn social_profiles() -> Vec<SocialProfile> {
+    [
+        SocialProfile {
+            name: "LinkedIn",
+            href: "https://www.linkedin.com/in/jackdestmanalive",
+            svg_path: "M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.2 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z",
+        },
+        SocialProfile {
+            name: "Twitter",
+            href: "https://twitter.com/EndorsiVal",
+            svg_path: "M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z",
+        },
+        SocialProfile {
+            name: "Instagram",
+            href: "https://www.instagram.com/aarya_atluri/",
+            svg_path: "M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z",
+        },
+        SocialProfile {
+            name: "GitHub",
+            href: "https://github.com/EndorsiVal",
+            svg_path: "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12",
+        },
+    ]
+}
+
+pub struct RedirectRule {
+    pub regex_literal: str
+    pub target: str
+}
+
+pub fn redirect_rules() -> Vec<RedirectRule> {
+    [
+        RedirectRule { regex_literal: r"/^\/cock[-_ ]?trainer(\/.*)?$/i", target: "/cocktrainer/" },
+        RedirectRule { regex_literal: r"/^\/perception(\/.*)?$/i", target: "/perception/" },
+        RedirectRule { regex_literal: r"/^\/inference(\/.*)?$/i", target: "/inference/" },
+        RedirectRule { regex_literal: r"/^\/baseball(\/.*)?$/i", target: "/baseball/" },
+        RedirectRule { regex_literal: r"/^\/cortica(\/.*)?$/i", target: "/cortica/" },
+        RedirectRule { regex_literal: r"/^\/freedom(?:[-_ ]|%20)?labs(\/.*)?$/i", target: "/freedomlabs/" },
+    ]
+}

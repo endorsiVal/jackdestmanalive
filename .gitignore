@@ -1,0 +1,4 @@
+# Blood local store / build caches (kept outside git)
+.blood/
+blood/.blood/
+*.profdata
