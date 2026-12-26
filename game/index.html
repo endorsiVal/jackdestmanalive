@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" data-atmosphere="golden">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#162e4e">
+  <title>Atlas — Aarya Atluri’s 3D Mini World</title>
+  <meta name="description" content="Explore Aarya Atluri’s floating Roman-American 3D mini planetoid with Titan — visit the YouTube Capitol, Acropolis Climbing Gym, Redacted AI Research Lab, and Villa Atluri.">
+  <meta property="og:title" content="Atlas — Aarya Atluri’s 3D Mini World">
+  <meta property="og:description" content="Super Mario Galaxy inspired floating 3D classical impasto mini-world featuring Aarya Atluri and Titan.">
+  <meta property="og:image" content="https://jackdestmanalive.com/assets/living/portrait-original-1bec34c5.png">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23234569'/%3E%3Cstop offset='1' stop-color='%23101d28'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Crect x='3' y='3' width='58' height='58' rx='15' fill='none' stroke='%23e7c27c' stroke-opacity='.65' stroke-width='1.5'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-style='italic' font-size='36' fill='%23fbf4e4'%3EA%3C/text%3E%3C/svg%3E">
+  <link rel="preload" as="font" type="font/ttf" href="/assets/living/fonts/InstrumentSerif-Regular.ttf" crossorigin>
+  <link rel="preload" as="font" type="font/ttf" href="/assets/living/fonts/InstrumentSerif-Italic.ttf" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/living/fonts/Geist-Variable.woff2" crossorigin>
+  <link rel="preload" as="image" href="./textures/capitol-fresco.webp">
+  <link rel="preload" as="image" href="./textures/climbing-hero.webp">
+  <link rel="stylesheet" href="./css/game.css?v=3">
+</head>
+<body>
+  <!-- Full-Bleed WebGL World Stage -->
+  <main class="world-stage" aria-label="Interactive 3D mini world">
+    <canvas id="game-canvas" aria-label="3D floating planetoid featuring Aarya Atluri and Titan"></canvas>
+    <div class="stage-vignette" aria-hidden="true"></div>
+  </main>
+
+  <!-- Opening Painterly Curtain -->
+  <div class="loading-curtain" id="loading-curtain" aria-live="polite">
+    <div class="loading-inner">
+      <img class="loading-medallion" src="./textures/aarya-portrait.webp" alt="Aarya Atluri fresco portrait">
+      <p class="loading-kicker">JackdestManAlive · Atlas</p>
+      <h2 class="loading-title">Sculpting the World…</h2>
+    </div>
+  </div>
+
+  <!-- Top-Left Editorial Crest & Current Zone Badge -->
+  <header class="hud-masthead">
+    <div class="masthead-top-row">
+      <a class="back-link lg-surface" href="../" title="Return to main portfolio">
+        <span aria-hidden="true">←</span>
+        <span>Portfolio</span>
+      </a>
+      <button type="button" class="zone-badge lg-surface" id="zone-badge" title="Current Monument">
+        <span class="zone-roman" id="zone-roman">I</span>
+        <span class="zone-dot" aria-hidden="true"></span>
+        <span id="zone-name">The Fresco Belvedere</span>
+      </button>
+    </div>
+    <div class="crest-title-block">
+      <h1>Aarya <em>Atlas</em></h1>
+    </div>
+  </header>
+
+  <!-- Top-Right Liquid Glass Utility Capsule -->
+  <div class="hud-utility" role="toolbar" aria-label="World controls">
+    <div class="laurel-pill lg-surface" id="laurel-pill" title="Golden Laurels collected around the planet">
+      <span class="laurel-star" aria-hidden="true">✦</span>
+      <span id="laurel-count">0 / 18</span>
+    </div>
+
+    <div class="utility-capsule lg-surface">
+      <button type="button" class="util-btn" id="atmosphere-btn" title="Switch sky lighting (Golden / Aegean / Nocturne)">
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"></path>
+        </svg>
+        <span id="atmosphere-label">Golden</span>
+      </button>
+      <span class="util-sep" aria-hidden="true"></span>
+      <button type="button" class="util-btn is-icon is-muted" id="sound-btn" aria-pressed="false" aria-label="Toggle sound" title="Toggle ambient audio & sound effects">
+        <svg class="sound-on-icon" style="display:none" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+          <path d="M19 5a10 10 0 0 1 0 14"></path>
+        </svg>
+        <svg class="sound-off-icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <path d="M22 9l-6 6M16 9l6 6"></path>
+        </svg>
+      </button>
+      <span class="util-sep" aria-hidden="true"></span>
+      <button type="button" class="util-btn is-icon" id="help-btn" aria-label="Controls guide" title="Controls">
+        <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.6-2.3 2-2.3 3.4"></path>
+          <circle cx="12" cy="17.2" r="0.6" fill="currentColor"></circle>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Controls Popover -->
+  <section class="help-popover lg-surface" id="help-popover" aria-label="Game controls" hidden>
+    <h3>Controls</h3>
+    <ul class="help-list">
+      <li><span>Walk / Explore</span><kbd>WASD / Arrows</kbd></li>
+      <li><span>Sprint</span><kbd>Shift</kbd></li>
+      <li><span>Jump / Star-Spin</span><kbd>Space ×2</kbd></li>
+      <li><span>Call &amp; Pet Titan</span><kbd>T / Click Titan</kbd></li>
+      <li><span>Enter Monument</span><kbd>Walk Pad / E</kbd></li>
+      <li><span>Orbit / Zoom</span><kbd>Drag / Scroll</kbd></li>
+      <li><span>Quick Travel</span><kbd>Click Map / Dock</kbd></li>
+    </ul>
+  </section>
+
+  <!-- Toast Banner -->
+  <div class="toast-banner lg-surface" id="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- Bottom-Center Contextual Prompt & Monument Quick-Travel Dock -->
+  <div class="bottom-hud">
+    <button type="button" class="proximity-pill lg-surface" id="proximity-pill">
+      <span class="proximity-key">E</span>
+      <span id="proximity-text">Enter Monument</span>
+    </button>
+    <p class="controls-whisper" id="controls-whisper">WASD or Click globe to roam · Space to jump · T to pet Titan</p>
+    <nav class="atlas-dock lg-surface" id="atlas-dock" aria-label="Quick travel to landmarks"></nav>
+  </div>
+
+  <!-- Bottom-Right Classical Astrolabe Orthographic Globe Minimap -->
+  <aside class="astrolabe-shell" aria-label="Interactive planet minimap">
+    <div class="astrolabe-tooltip lg-surface" id="astrolabe-tooltip"></div>
+    <div class="astrolabe-frame lg-surface">
+      <canvas id="minimap-canvas" width="336" height="336" aria-label="Live rotating globe minimap — click any landmark to travel"></canvas>
+    </div>
+    <span class="astrolabe-caption">Astrolabe · Click to Travel</span>
+  </aside>
+
+  <!-- Left-Anchored Liquid Glass Editorial Folio (Opens on Landmark Arrival) -->
+  <aside class="folio-modal" id="folio-modal" role="dialog" aria-modal="false" aria-hidden="true" aria-label="Landmark details">
+    <div class="folio-header">
+      <span class="folio-kicker" id="folio-kicker">Landmark</span>
+      <button type="button" class="folio-close-btn" id="folio-close" aria-label="Close panel" title="Close (Esc)">
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+    </div>
+    <div class="folio-body" id="folio-body"></div>
+  </aside>
+
+  <!-- Mobile Touch Controls -->
+  <div class="touch-controls" aria-hidden="true">
+    <div class="joystick-zone lg-surface" id="joystick-zone">
+      <div class="joystick-knob" id="joystick-knob"></div>
+    </div>
+    <div class="touch-actions">
+      <button type="button" class="touch-action-btn lg-surface" id="touch-jump">Jump</button>
+      <button type="button" class="touch-action-btn lg-surface" id="touch-pet">Titan</button>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js?v=3"></script>
+</body>
+</html>
