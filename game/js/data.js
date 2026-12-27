@@ -192,10 +192,9 @@ export const LANDMARKS = [
       title: 'The Research Lab',
       lead: 'An observatory of frontier AI engineering, WebGPU/WASM runtimes, neural simulation, and systems built from first principles.',
       stats: [
-        { label: 'Selected Works', value: '9 Selected Works' }
+        { label: 'Selected Works', value: '8 Selected Works' }
       ],
       projects: [
-        { name: "Atlas game", badge: 'slop', image: "../game/textures/capitol-fresco.webp", detail: "Explore a 3D mini world.", href: "/game/" },
         { name: "Freedom Labs", badge: 'slop', image: "../freedomlabs/assets/logo.svg", detail: "", href: "/freedomlabs/" },
         { name: "Cock Trainer", badge: 'slop', image: "../images/cock-trainer-tile.svg", detail: "", href: "/cocktrainer/" },
         {
