@@ -5,7 +5,7 @@ import {
   ATMOSPHERES,
   getTerrainInfo,
   getSurfaceRadius
-} from './data.js?v=10';
+} from './data.js?v=11';
 import { createMaterialLibrary } from './materials.js';
 import {
   buildPlanetCore,

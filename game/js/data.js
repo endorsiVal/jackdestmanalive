@@ -234,7 +234,7 @@ export const LANDMARKS = [
           image: '../images/img4.png',
           detail: "Project to promote productivity and communication in the workplace, enabled with features to promote a hybrid work environment Slack application built utilizing OpenAI’s GPT-3 Model and deployed through Heroku in order deliver in house customer service to company employees and store pending support tickets"
         },
-        { name: "Cock Trainer", badge: 'slop', image: "../images/cock-trainer-tile.svg", detail: "" },
+        { name: "Cock Trainer", badge: 'slop', image: "../images/cock-trainer-tile.svg", detail: "", href: "/cocktrainer/" },
         { name: "Freedom Labs", badge: 'slop', image: "../freedomlabs/assets/logo.svg", detail: "", href: "/freedomlabs/" },
         { name: "Diamond Math", badge: 'slop', image: "../baseball/assets/og.jpg", detail: "Free baseball stat calculators and fantasy draft tools.", href: "/baseball/" },
         { name: "Atlas game", badge: 'slop', image: "../game/textures/capitol-fresco.webp", detail: "Explore a 3D mini world.", href: "/game/" },
