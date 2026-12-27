@@ -1,14 +1,15 @@
-/* The existing dock folds into its image control when the world is open. */
-#game-view { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 40; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 450ms ease, visibility 0s linear 450ms; }
-body.game-mode #game-view { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 450ms ease; }
-#nav-dock { z-index: 50; overflow: hidden; transition: left 650ms cubic-bezier(.22,1,.36,1), transform 650ms cubic-bezier(.22,1,.36,1), opacity 500ms ease, background 500ms ease; }
-#nav-dock .dock-tab:not(.mode-toggle), #nav-dock .dock-sep { max-width: 120px; overflow: hidden; transition: max-width 550ms cubic-bezier(.22,1,.36,1), padding 550ms cubic-bezier(.22,1,.36,1), margin 550ms cubic-bezier(.22,1,.36,1), opacity 250ms ease, color 220ms ease; }
-body.game-mode #nav-dock { left: max(12px, env(safe-area-inset-left)); transform: translateX(0); opacity: 1; pointer-events: auto; }
-body.game-mode #nav-dock .dock-tab:not(.mode-toggle), body.game-mode #nav-dock .dock-sep { max-width: 0; padding: 0; margin: 0; opacity: 0; pointer-events: none; }
+/* The glass dock folds toward the game control, keeping the game alive between views. */
+#game-view { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 40; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 500ms ease, visibility 0s linear 500ms; }
+body.game-mode #game-view { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 500ms ease; }
+#nav-dock { z-index: 50; overflow: hidden; transition: left 700ms cubic-bezier(.22,1,.36,1), transform 700ms cubic-bezier(.22,1,.36,1), opacity 500ms ease, background 500ms ease; }
+.game-mode-control { position: relative; z-index: 3; display: inline-flex; flex: 0 0 40px; width: 40px; height: 40px; align-items: center; justify-content: center; border-radius: 50%; color: var(--dock-ink); transition: background 500ms ease, box-shadow 500ms ease, transform 350ms ease; }
+.game-mode-control svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.game-mode-control:active { transform: scale(.93); }
+.profile-mode-control { background: rgba(255,255,255,.28); box-shadow: inset 0 1px 1px rgba(255,255,255,.7), 0 2px 8px rgba(10,22,34,.1); }
+body.game-mode .game-mode-control { background: rgba(255,255,255,.28); box-shadow: inset 0 1px 1px rgba(255,255,255,.7), 0 2px 8px rgba(10,22,34,.1); }
+#nav-dock .dock-tab, #nav-dock .dock-sep { max-width: 120px; overflow: hidden; transition: max-width 600ms cubic-bezier(.22,1,.36,1), padding 600ms cubic-bezier(.22,1,.36,1), margin 600ms cubic-bezier(.22,1,.36,1), opacity 350ms ease, color 220ms ease, background 500ms ease; }
+body.game-mode #nav-dock { left: max(12px, env(safe-area-inset-left)); transform: translateX(0); opacity: 1; pointer-events: auto; gap: 0; }
+body.game-mode #nav-dock .dock-tab, body.game-mode #nav-dock .dock-sep { max-width: 0; padding: 0; margin: 0; opacity: 0; pointer-events: none; }
 body.game-mode #nav-dock .dock-lens { opacity: 0; }
-.mode-toggle { position: relative; }
-.mode-indicator { position: absolute; right: 3px; bottom: 3px; width: 6px; height: 6px; border-radius: 50%; background: #786d59; box-shadow: 0 0 0 1px rgba(255,255,255,.75); transition: background 300ms ease, box-shadow 300ms ease; }
-body.game-mode .mode-indicator { background: #d19735; box-shadow: 0 0 0 1px #fff, 0 0 7px #ffdb87; }
-@media (prefers-reduced-motion: reduce) { #nav-dock, #nav-dock .dock-tab:not(.mode-toggle), #nav-dock .dock-sep, #game-view { transition-duration: 0.01ms; } }
-body.game-mode #nav-dock { gap: 0; }
-@media (max-width: 1024px) { body.game-mode #nav-dock .mode-toggle { width: 36px; } }
+@media (max-width: 1024px) { .game-mode-control { flex-basis: 30px; width: 30px; height: 36px; } body.game-mode #nav-dock .game-mode-control { flex-basis: 36px; width: 36px; } }
+@media (prefers-reduced-motion: reduce) { #nav-dock, #nav-dock .dock-tab, #nav-dock .dock-sep, #game-view, .game-mode-control { transition-duration: 0.01ms; } }
