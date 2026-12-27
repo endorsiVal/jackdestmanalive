@@ -27,3 +27,18 @@ body.game-mode #nav-dock .dock-lens { opacity: 0; }
     50% { background: rgba(235, 185, 104, .22); box-shadow: 0 0 12px 3px rgba(205, 125, 49, .32); }
   }
 }
+
+/* One persistent glass dock morphs into the game control and back. */
+#nav-dock {
+  transition: left 700ms cubic-bezier(.22,1,.36,1), transform 700ms cubic-bezier(.22,1,.36,1), gap 700ms cubic-bezier(.22,1,.36,1), opacity 350ms ease, background 700ms ease;
+}
+#nav-dock .dock-tab, #nav-dock .dock-sep {
+  flex-shrink: 1;
+  transition: max-width 700ms cubic-bezier(.22,1,.36,1), width 700ms cubic-bezier(.22,1,.36,1), padding 700ms cubic-bezier(.22,1,.36,1), margin 700ms cubic-bezier(.22,1,.36,1), opacity 400ms ease, color 220ms ease, background 700ms ease;
+}
+body.game-mode #nav-dock .dock-tab, body.game-mode #nav-dock .dock-sep { width: 0; }
+#nav-dock .dock-lens { transition: opacity 350ms ease; }
+.game-mode-control { transition: flex-basis 700ms cubic-bezier(.22,1,.36,1), width 700ms cubic-bezier(.22,1,.36,1), background 700ms ease, box-shadow 700ms ease, transform 350ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  #nav-dock, #nav-dock .dock-tab, #nav-dock .dock-sep, #nav-dock .dock-lens, #game-view, .game-mode-control { transition-duration: 0.01ms !important; }
+}
