@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { PLANET_RADIUS, getSurfaceRadius } from './data.js';
-import { applyVelvetRim } from './materials.js';
+import { applyVelvetRim, applyRefractiveGlass } from './materials.js';
 
 function createContactShadowMaterial() {
   const canvas = document.createElement('canvas');
@@ -111,13 +111,14 @@ export function createAaryaCharacter(mats) {
     opacity: 0.86
   });
 
-  const glassesLensMat = new THREE.MeshPhysicalMaterial({
+  const glassesLensMat = applyRefractiveGlass(new THREE.MeshStandardMaterial({
     color: new THREE.Color('#d8eeff'),
     roughness: 0.06,
-    metalness: 0.08,
+    metalness: 0.14,
     transparent: true,
-    opacity: 0.22
-  });
+    opacity: 0.28,
+    envMapIntensity: 1.65
+  }), 0.48);
 
   const zipperMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#dfd0b0'),
@@ -473,23 +474,38 @@ export function createAaryaCharacter(mats) {
       cheerTimer = 0.75;
       squashVal = 1.18;
     },
-    update(dt, { speedNorm, isGrounded, jumpHeight, isSpinning, headingYaw, turnRate }) {
+    update(dt, {
+      speedNorm,
+      isGrounded,
+      jumpHeight,
+      jumpVel = 0,
+      isSpinning,
+      isSkidding = false,
+      accelPitch = 0,
+      headingYaw,
+      turnRate
+    }) {
       rig.rotation.y = headingYaw;
 
       const shadowScale = THREE.MathUtils.clamp(1.0 - jumpHeight * 0.14, 0.44, 1.06);
       shadow.scale.setScalar(shadowScale);
       shadowMat.opacity = THREE.MathUtils.clamp(0.84 - jumpHeight * 0.16, 0.22, 0.84);
 
-      // Bubbly cartoon squash-and-stretch spring
-      const force = (1.0 - squashVal) * 145;
-      squashVel = (squashVel + force * dt) * Math.exp(-10.5 * dt);
+      // Bubbly cartoon squash-and-stretch spring + hair bounce secondary physics!
+      const force = (1.0 - squashVal) * 155;
+      squashVel = (squashVel + force * dt) * Math.exp(-10.2 * dt);
       squashVal += squashVel * dt;
-      const sy = THREE.MathUtils.clamp(squashVal, 0.72, 1.30);
+      const sy = THREE.MathUtils.clamp(squashVal, 0.70, 1.32);
       const sxz = 1.0 / Math.sqrt(sy);
       rig.scale.set(sxz, sy, sxz);
 
+      // Secondary curly hair jiggle reacts softly to velocity, jumps, and landings
+      const hairTargetY = THREE.MathUtils.clamp(-jumpVel * 0.0045 + (1.0 - sy) * 0.055, -0.04, 0.045);
+      hairGroup.position.y = THREE.MathUtils.lerp(hairGroup.position.y, hairTargetY, Math.min(1, dt * 16));
+      hairGroup.rotation.x = THREE.MathUtils.lerp(hairGroup.rotation.x, -accelPitch * 0.16, Math.min(1, dt * 12));
+
       if (isSpinning) {
-        spinAngle += dt * 17.0;
+        spinAngle += dt * 18.5;
       } else {
         spinAngle = THREE.MathUtils.lerp(spinAngle, 0, Math.min(1, dt * 12));
         if (Math.abs(spinAngle) < 0.01) spinAngle = 0;
@@ -506,43 +522,66 @@ export function createAaryaCharacter(mats) {
       if (petTimer > 0) petTimer = Math.max(0, petTimer - dt);
       if (cheerTimer > 0) cheerTimer = Math.max(0, cheerTimer - dt);
       const petMix = Math.sin(Math.min(1, petTimer / 1.1) * Math.PI);
-      const joyLift = (!isGrounded || cheerTimer > 0 || petTimer > 0) ? 0.022 : 0.0;
+      const joyLift = (!isGrounded || cheerTimer > 0 || petTimer > 0) ? 0.024 : 0.0;
       for (const br of browMeshes) {
         br.position.y = THREE.MathUtils.lerp(br.position.y, 0.415 + joyLift, Math.min(1, dt * 12));
       }
 
       if (!isGrounded) {
-        pelvis.position.y = THREE.MathUtils.lerp(pelvis.position.y, 0.78, dt * 10);
-        leftLeg.legPivot.rotation.x = THREE.MathUtils.lerp(leftLeg.legPivot.rotation.x, -0.62, dt * 10);
-        rightLeg.legPivot.rotation.x = THREE.MathUtils.lerp(rightLeg.legPivot.rotation.x, 0.46, dt * 10);
-        leftLeg.shinPivot.rotation.x = THREE.MathUtils.lerp(leftLeg.shinPivot.rotation.x, 0.76, dt * 10);
-        rightLeg.shinPivot.rotation.x = THREE.MathUtils.lerp(rightLeg.shinPivot.rotation.x, 0.36, dt * 10);
-        leftArm.rotation.x = THREE.MathUtils.lerp(leftArm.rotation.x, -1.15, dt * 10);
-        rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, -0.95, dt * 10);
-        leftArm.rotation.z = THREE.MathUtils.lerp(leftArm.rotation.z, 0.48, dt * 10);
-        rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, -0.48, dt * 10);
-        torsoPivot.rotation.x = THREE.MathUtils.lerp(torsoPivot.rotation.x, 0.14, dt * 8);
+        const rising = jumpVel > 0.4;
+        pelvis.position.y = THREE.MathUtils.lerp(pelvis.position.y, rising ? 0.80 : 0.75, dt * 11);
+        leftLeg.legPivot.rotation.x = THREE.MathUtils.lerp(leftLeg.legPivot.rotation.x, rising ? -0.74 : -0.34, dt * 10);
+        rightLeg.legPivot.rotation.x = THREE.MathUtils.lerp(rightLeg.legPivot.rotation.x, rising ? 0.52 : 0.24, dt * 10);
+        leftLeg.shinPivot.rotation.x = THREE.MathUtils.lerp(leftLeg.shinPivot.rotation.x, rising ? 0.88 : 0.42, dt * 10);
+        rightLeg.shinPivot.rotation.x = THREE.MathUtils.lerp(rightLeg.shinPivot.rotation.x, rising ? 0.40 : 0.28, dt * 10);
+        // Classic Nintendo rising fist-pump transitioning into balanced air descent!
+        leftArm.rotation.x = THREE.MathUtils.lerp(leftArm.rotation.x, rising ? -1.42 : -0.68, dt * 10);
+        rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, rising ? -0.88 : -0.62, dt * 10);
+        leftArm.rotation.z = THREE.MathUtils.lerp(leftArm.rotation.z, rising ? 0.46 : 0.72, dt * 10);
+        rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, rising ? -0.46 : -0.72, dt * 10);
+        torsoPivot.rotation.x = THREE.MathUtils.lerp(torsoPivot.rotation.x, rising ? 0.10 : 0.22, dt * 8);
+        torsoPivot.rotation.z = THREE.MathUtils.lerp(torsoPivot.rotation.z, THREE.MathUtils.clamp(-turnRate * 0.18, -0.22, 0.22), dt * 8);
+      } else if (isSkidding) {
+        // Playful Mario-Galaxy turn-skid counter-lean with arms flared for balance!
+        pelvis.position.y = THREE.MathUtils.lerp(pelvis.position.y, 0.67, dt * 16);
+        leftLeg.legPivot.rotation.x = THREE.MathUtils.lerp(leftLeg.legPivot.rotation.x, -0.45, dt * 16);
+        rightLeg.legPivot.rotation.x = THREE.MathUtils.lerp(rightLeg.legPivot.rotation.x, 0.32, dt * 16);
+        leftLeg.shinPivot.rotation.x = THREE.MathUtils.lerp(leftLeg.shinPivot.rotation.x, 0.22, dt * 16);
+        rightLeg.shinPivot.rotation.x = THREE.MathUtils.lerp(rightLeg.shinPivot.rotation.x, 0.48, dt * 16);
+        leftArm.rotation.x = THREE.MathUtils.lerp(leftArm.rotation.x, -0.35, dt * 16);
+        rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, -0.35, dt * 16);
+        leftArm.rotation.z = THREE.MathUtils.lerp(leftArm.rotation.z, 0.84, dt * 16);
+        rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, -0.84, dt * 16);
+        torsoPivot.rotation.x = THREE.MathUtils.lerp(torsoPivot.rotation.x, -0.22, dt * 14);
+        torsoPivot.rotation.z = THREE.MathUtils.lerp(torsoPivot.rotation.z, THREE.MathUtils.clamp(-turnRate * 0.28, -0.34, 0.34), dt * 12);
       } else if (speedNorm > 0.04) {
-        stridePhase += dt * (7.4 + speedNorm * 6.8);
-        const amp = Math.min(1.0, speedNorm) * 0.82;
+        stridePhase += dt * (7.6 + speedNorm * 7.2);
+        const amp = Math.min(1.12, speedNorm) * 0.84;
         const s = Math.sin(stridePhase);
         const c = Math.cos(stridePhase);
 
-        pelvis.position.y = 0.72 + Math.abs(s) * 0.095 * Math.min(1, speedNorm);
+        pelvis.position.y = 0.72 + Math.abs(s) * 0.105 * Math.min(1.1, speedNorm);
         leftLeg.legPivot.rotation.x = s * amp;
         rightLeg.legPivot.rotation.x = -s * amp;
-        leftLeg.shinPivot.rotation.x = Math.max(0, -c) * amp * 0.82;
-        rightLeg.shinPivot.rotation.x = Math.max(0, c) * amp * 0.82;
+        leftLeg.shinPivot.rotation.x = Math.max(0, -c) * amp * 0.86;
+        rightLeg.shinPivot.rotation.x = Math.max(0, c) * amp * 0.86;
 
-        leftArm.rotation.x = -s * amp * 0.90;
-        rightArm.rotation.x = s * amp * 0.90;
-        leftArm.rotation.z = 0.15 + speedNorm * 0.10;
-        rightArm.rotation.z = -(0.15 + speedNorm * 0.10);
+        leftArm.rotation.x = -s * amp * 0.94;
+        rightArm.rotation.x = s * amp * 0.94;
+        leftArm.rotation.z = 0.18 + speedNorm * 0.13;
+        rightArm.rotation.z = -(0.18 + speedNorm * 0.13);
 
-        torsoPivot.rotation.x = 0.08 + speedNorm * 0.16;
-        torsoPivot.rotation.y = -s * 0.12 * Math.min(1, speedNorm);
-        torsoPivot.rotation.z = THREE.MathUtils.clamp(-turnRate * 0.22, -0.26, 0.26);
-        headPivot.rotation.x = -0.04;
+        // Dynamic forward acceleration lean + smooth centrifugal cornering bank!
+        const targetPitch = 0.09 + speedNorm * 0.19 + THREE.MathUtils.clamp(accelPitch * 0.12, -0.08, 0.14);
+        torsoPivot.rotation.x = THREE.MathUtils.lerp(torsoPivot.rotation.x, targetPitch, Math.min(1, dt * 12));
+        torsoPivot.rotation.y = -s * 0.13 * Math.min(1.1, speedNorm);
+        torsoPivot.rotation.z = THREE.MathUtils.lerp(
+          torsoPivot.rotation.z,
+          THREE.MathUtils.clamp(-turnRate * 0.27, -0.34, 0.34),
+          Math.min(1, dt * 11)
+        );
+        headPivot.rotation.x = -0.06 - speedNorm * 0.04;
+        headPivot.rotation.y = THREE.MathUtils.lerp(headPivot.rotation.y, THREE.MathUtils.clamp(turnRate * 0.14, -0.26, 0.26), Math.min(1, dt * 10));
       } else {
         stridePhase += dt * 2.15;
         pelvis.position.y = 0.72 - petMix * 0.14 + Math.sin(stridePhase) * 0.018;
@@ -558,8 +597,8 @@ export function createAaryaCharacter(mats) {
           petMix > 0.05 ? -0.95 + Math.sin(stridePhase * 7.5) * 0.24 : (cheerArm || -Math.sin(stridePhase) * 0.05),
           dt * 10
         );
-        leftArm.rotation.z = THREE.MathUtils.lerp(leftArm.rotation.z, cheerTimer > 0 ? 0.45 : 0.22, dt * 8);
-        rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, cheerTimer > 0 ? -0.45 : -0.22, dt * 8);
+        leftArm.rotation.z = THREE.MathUtils.lerp(leftArm.rotation.z, cheerTimer > 0 ? 0.48 : 0.22, dt * 8);
+        rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, cheerTimer > 0 ? -0.48 : -0.22, dt * 8);
 
         torsoPivot.rotation.x = THREE.MathUtils.lerp(torsoPivot.rotation.x, petMix * 0.44, dt * 10);
         torsoPivot.rotation.y = THREE.MathUtils.lerp(torsoPivot.rotation.y, 0, dt * 8);

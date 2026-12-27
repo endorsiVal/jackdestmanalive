@@ -126,6 +126,46 @@ function createFlowerRosetteGeometry() {
 }
 
 /**
+ * Lush 6-frond arched Kena-style broad-leaf forest fern rosette (CCW upward normals!).
+ */
+function createFernRosetteGeometry() {
+  const positions = [];
+  const normals = [];
+  const fronds = 6;
+  for (let i = 0; i < fronds; i++) {
+    const a = (i / fronds) * Math.PI * 2 + (i % 2) * 0.18;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const tx = -sa;
+    const tz = ca;
+    const len = 0.44 + (i % 2) * 0.12;
+    const w1 = 0.11;
+    const w2 = 0.085;
+    const y1 = 0.17;
+    const y2 = 0.24;
+    const yTip = 0.12;
+
+    const p0x = ca * 0.03, p0z = sa * 0.03;
+    const m1Lx = ca * (len * 0.36) - tx * w1, m1Lz = sa * (len * 0.36) - tz * w1;
+    const m1Rx = ca * (len * 0.36) + tx * w1, m1Rz = sa * (len * 0.36) + tz * w1;
+    const m2Lx = ca * (len * 0.72) - tx * w2, m2Lz = sa * (len * 0.72) - tz * w2;
+    const m2Rx = ca * (len * 0.72) + tx * w2, m2Rz = sa * (len * 0.72) + tz * w2;
+    const tipX = ca * len, tipZ = sa * len;
+
+    // Strictly CCW viewed from +Y
+    positions.push(p0x, 0.02, p0z, m1Rx, y1, m1Rz, m1Lx, y1, m1Lz);
+    positions.push(m1Lx, y1, m1Lz, m1Rx, y1, m1Rz, m2Rx, y2, m2Rz);
+    positions.push(m1Lx, y1, m1Lz, m2Rx, y2, m2Rz, m2Lx, y2, m2Lz);
+    positions.push(m2Lx, y2, m2Lz, m2Rx, y2, m2Rz, tipX, yTip, tipZ);
+    for (let k = 0; k < 12; k++) normals.push(ca * 0.18, 0.96, sa * 0.18);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  return geo;
+}
+
+/**
  * Silky bubbly teardrop foliage profile for whimsical Nintendo-style Tuscan cypress trees!
  */
 function createBubblyCypressTierGeo(radius, height) {
@@ -187,14 +227,14 @@ export function buildPlanetCore(mats) {
 }
 
 /**
- * Luminous Super Mario Galaxy atmospheric Fresnel scattering halo hugging the planet limb.
+ * Luminous Super Mario Galaxy Rayleigh atmospheric limb halo (crisp electric-cerulean & gold horizon!).
  */
 export function buildAtmosphereHalo() {
   const uniforms = {
-    uRimColor: { value: new THREE.Color('#6ec8ff') },
-    uSunColor: { value: new THREE.Color('#ffe09a') },
+    uRimColor: { value: new THREE.Color('#42b8ff') },
+    uSunColor: { value: new THREE.Color('#ffe296') },
     uSunDir: { value: new THREE.Vector3(-0.62, 0.56, -0.55).normalize() },
-    uStrength: { value: 0.78 }
+    uStrength: { value: 0.92 }
   };
 
   const mat = new THREE.ShaderMaterial({
@@ -223,15 +263,15 @@ export function buildAtmosphereHalo() {
       void main() {
         vec3 viewDir = normalize(cameraPosition - vWorldPos);
         float rim = clamp(dot(viewDir, -vNormalW), 0.0, 1.0);
-        float glow = pow(1.0 - rim, 3.1) * smoothstep(0.0, 0.54, rim) * 2.4;
-        float sunBias = smoothstep(-0.3, 0.9, dot(normalize(vNormalW), uSunDir));
-        vec3 col = mix(uRimColor, uSunColor, sunBias * 0.58);
-        gl_FragColor = vec4(col * glow * uStrength, glow * 0.72 * uStrength);
+        float glow = pow(1.0 - rim, 2.8) * smoothstep(0.0, 0.58, rim) * 2.75;
+        float sunBias = smoothstep(-0.25, 0.92, dot(normalize(vNormalW), uSunDir));
+        vec3 col = mix(uRimColor, uSunColor, sunBias * 0.56);
+        gl_FragColor = vec4(col * glow * uStrength, glow * 0.78 * uStrength);
       }
     `
   });
 
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(PLANET_RADIUS * 1.15, 56, 36), mat);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(PLANET_RADIUS * 1.17, 56, 36), mat);
   mesh.name = 'AtmosphereHalo';
   return { mesh, uniforms };
 }
@@ -256,8 +296,10 @@ export function buildCelestialBackdrop(mats) {
     depthWrite: false,
     vertexShader: `
       varying vec2 vUv;
+      varying vec3 vDir;
       void main() {
         vUv = uv;
+        vDir = normalize(position);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
@@ -266,9 +308,15 @@ export function buildCelestialBackdrop(mats) {
       uniform vec3 uTint;
       uniform float uExposure;
       varying vec2 vUv;
+      varying vec3 vDir;
       void main() {
-        vec3 c = texture2D(uMap, vUv).rgb;
-        gl_FragColor = vec4(c * uTint * uExposure, 1.0);
+        vec3 c = texture2D(uMap, vUv).rgb * uTint * uExposure;
+        // Enhance deep sapphire cosmic zenith & luminous Mario-Galaxy horizon radiance!
+        float up = clamp(vDir.y, 0.0, 1.0);
+        float horizonBand = exp(-abs(vDir.y - 0.06) * 5.2);
+        c = mix(c, c * vec3(0.74, 0.88, 1.18), pow(up, 1.55) * 0.42);
+        c += vec3(0.16, 0.36, 0.56) * horizonBand * 0.22 * uTint;
+        gl_FragColor = vec4(c, 1.0);
       }
     `
   });
@@ -277,16 +325,16 @@ export function buildCelestialBackdrop(mats) {
   skyDome.rotation.y = Math.PI * 0.76;
   group.add(skyDome);
 
-  // Radiant golden sun glow sprite cresting behind upper-left horizon
+  // Radiant golden sun glow sprite cresting behind upper-left horizon + soft volumetric Kena sunbeam rays!
   const sunCanvas = document.createElement('canvas');
   sunCanvas.width = 256;
   sunCanvas.height = 256;
   const sctx = sunCanvas.getContext('2d');
   const grad = sctx.createRadialGradient(128, 128, 4, 128, 128, 126);
-  grad.addColorStop(0.0, 'rgba(255, 253, 240, 0.96)');
-  grad.addColorStop(0.16, 'rgba(255, 240, 192, 0.85)');
-  grad.addColorStop(0.40, 'rgba(255, 210, 124, 0.36)');
-  grad.addColorStop(0.72, 'rgba(255, 184, 96, 0.10)');
+  grad.addColorStop(0.0, 'rgba(255, 254, 244, 0.98)');
+  grad.addColorStop(0.18, 'rgba(255, 242, 194, 0.88)');
+  grad.addColorStop(0.42, 'rgba(255, 212, 126, 0.40)');
+  grad.addColorStop(0.72, 'rgba(255, 184, 96, 0.12)');
   grad.addColorStop(1.0, 'rgba(255, 184, 96, 0.0)');
   sctx.fillStyle = grad;
   sctx.fillRect(0, 0, 256, 256);
@@ -298,18 +346,63 @@ export function buildCelestialBackdrop(mats) {
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     transparent: true,
-    opacity: 0.88
+    opacity: 0.92
   });
   const sunSprite = new THREE.Sprite(sunSpriteMat);
-  sunSprite.position.set(-48, 34, -84);
-  sunSprite.scale.set(58, 58, 1);
+  sunSprite.position.set(-42, 34, -84);
+  sunSprite.scale.set(66, 66, 1);
   group.add(sunSprite);
+
+  // 3 Soft Volumetric Sunbeam God-Rays (inspired by photo-1.jpg dappled golden shafts!)
+  const rayCanvas = document.createElement('canvas');
+  rayCanvas.width = 128;
+  rayCanvas.height = 256;
+  const rctx = rayCanvas.getContext('2d');
+  const rGrad = rctx.createLinearGradient(0, 0, 0, 256);
+  rGrad.addColorStop(0.0, 'rgba(255, 246, 206, 0.0)');
+  rGrad.addColorStop(0.18, 'rgba(255, 242, 192, 0.34)');
+  rGrad.addColorStop(0.65, 'rgba(255, 224, 150, 0.12)');
+  rGrad.addColorStop(1.0, 'rgba(255, 210, 128, 0.0)');
+  const hMask = rctx.createLinearGradient(0, 0, 128, 0);
+  hMask.addColorStop(0.0, 'rgba(0,0,0,0)');
+  hMask.addColorStop(0.5, 'rgba(255,255,255,1)');
+  hMask.addColorStop(1.0, 'rgba(0,0,0,0)');
+  rctx.fillStyle = rGrad;
+  rctx.fillRect(0, 0, 128, 256);
+  rctx.globalCompositeOperation = 'destination-in';
+  rctx.fillStyle = hMask;
+  rctx.fillRect(0, 0, 128, 256);
+  const rayTex = new THREE.CanvasTexture(rayCanvas);
+  rayTex.colorSpace = THREE.SRGBColorSpace;
+
+  const sunRays = [];
+  const raySpecs = [
+    { pos: [-26, 24, -64], rotZ: -0.46, scale: [18, 62, 1], phase: 0.0 },
+    { pos: [-14, 28, -70], rotZ: -0.32, scale: [22, 68, 1], phase: 1.9 },
+    { pos: [-38, 19, -58], rotZ: -0.58, scale: [15, 56, 1], phase: 3.7 }
+  ];
+  for (const rs of raySpecs) {
+    const rMat = new THREE.MeshBasicMaterial({
+      map: rayTex,
+      transparent: true,
+      opacity: 0.26,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const rayMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), rMat);
+    rayMesh.position.set(rs.pos[0], rs.pos[1], rs.pos[2]);
+    rayMesh.scale.set(rs.scale[0], rs.scale[1], 1);
+    rayMesh.rotation.z = rs.rotZ;
+    group.add(rayMesh);
+    sunRays.push({ mesh: rayMesh, mat: rMat, phase: rs.phase, baseRotZ: rs.rotZ });
+  }
 
   const starGlowTex = createStarGlowTexture(true);
   const moteGlowTex = createStarGlowTexture(false);
 
   const rand = mulberry32(9001);
-  const starCount = 480;
+  const starCount = 520;
   const starPos = new Float32Array(starCount * 3);
   const starColors = new Float32Array(starCount * 3);
   const palette = [
@@ -338,7 +431,7 @@ export function buildCelestialBackdrop(mats) {
     vertexColors: true,
     transparent: true,
     alphaTest: 0.01,
-    opacity: 0.28,
+    opacity: 0.34,
     blending: THREE.AdditiveBlending,
     depthWrite: false
   });
@@ -370,7 +463,7 @@ export function buildCelestialBackdrop(mats) {
     orbitRing.add(cloud);
   }
 
-  // 4 Miniature Floating Classical Marble Arch Islets
+  // 4 Miniature Floating Classical Marble Arch Islets with Lush Moss Rim & Refracting Crystal Finials!
   const isletAngles = [0.48, 2.05, 3.72, 5.25];
   for (let i = 0; i < isletAngles.length; i++) {
     const a = isletAngles[i];
@@ -378,12 +471,12 @@ export function buildCelestialBackdrop(mats) {
     const y = 6 + (i % 2 === 0 ? 5 : -8);
     const islet = new THREE.Group();
 
-    const rockBottom = new THREE.Mesh(new THREE.ConeGeometry(2.35, 2.8, 18), mats.limestone);
+    const rockBottom = new THREE.Mesh(new THREE.ConeGeometry(2.35, 2.8, 18), mats.mossyBoulder);
     rockBottom.rotation.x = Math.PI;
     rockBottom.position.y = -1.4;
     islet.add(rockBottom);
 
-    const turfCap = new THREE.Mesh(new THREE.CylinderGeometry(2.42, 2.18, 0.56, 24), mats.oliveHighlight);
+    const turfCap = new THREE.Mesh(new THREE.CylinderGeometry(2.46, 2.18, 0.58, 24), mats.oliveHighlight);
     turfCap.position.y = 0.22;
     islet.add(turfCap);
 
@@ -399,8 +492,8 @@ export function buildCelestialBackdrop(mats) {
     lintel.position.set(0, 2.96, 0);
     islet.add(lintel);
 
-    const finial = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), mats.goldLeaf);
-    finial.position.set(0, 3.56, 0);
+    const finial = new THREE.Mesh(new THREE.OctahedronGeometry(0.30, 0), mats.crystalRefraction);
+    finial.position.set(0, 3.58, 0);
     islet.add(finial);
 
     islet.position.set(Math.cos(a) * dist, y, Math.sin(a) * dist);
@@ -522,6 +615,16 @@ export function buildCelestialBackdrop(mats) {
           c.headMat.opacity = alpha;
         } else {
           c.mesh.visible = false;
+        }
+      }
+
+      // Gently breathe volumetric sunlit god-rays (fades cleanly to zero in Nocturne!)
+      const sunAlpha = sunSpriteMat.opacity;
+      for (const r of sunRays) {
+        r.mesh.visible = sunAlpha > 0.15;
+        if (r.mesh.visible) {
+          r.mat.opacity = sunAlpha * (0.16 + 0.08 * Math.sin(t * 0.65 + r.phase));
+          r.mesh.rotation.z = r.baseRotZ + Math.sin(t * 0.35 + r.phase) * 0.035;
         }
       }
     }
@@ -696,71 +799,128 @@ export function buildPlanetFloraAndProps(mats) {
   if (flowerInst.instanceColor) flowerInst.instanceColor.needsUpdate = true;
   group.add(flowerInst);
 
-  // --- 3. Silky Bubbly Nintendo-Style Cypress & Pillowy Olive Trees (34 trees!) ---
-  const cypressGeo1 = createBubblyCypressTierGeo(0.56, 1.38);
-  const cypressGeo2 = createBubblyCypressTierGeo(0.45, 1.28);
-  const cypressGeo3 = createBubblyCypressTierGeo(0.32, 1.05);
-  const smoothCanopyGeo = new THREE.SphereGeometry(1, 20, 14);
+  // --- 2B. 230 Lush Broad-Leaf Arched Kena-Style Forest Fern Rosettes! ---
+  const fernGeo = createFernRosetteGeometry();
+  const fernMat = mats.fernFoliage.clone();
+  const baseFernCompile = mats.fernFoliage.onBeforeCompile;
+  fernMat.onBeforeCompile = (shader) => {
+    if (baseFernCompile) baseFernCompile(shader);
+    shader.uniforms.uTime = mats.sharedUniforms.uTime;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        float fWave = sin(uTime * 1.9 + instanceMatrix[3][0] * 1.1 + instanceMatrix[3][2] * 0.9) * 0.045;
+        transformed.y += fWave * length(position.xz);`
+      );
+  };
+  const fernSpots = [];
+  attempts = 0;
+  while (fernSpots.length < 230 && attempts < 4500) {
+    attempts++;
+    const u = rand() * 2 - 1;
+    const theta = rand() * Math.PI * 2;
+    const s = Math.sqrt(1 - u * u);
+    const dir = new THREE.Vector3(s * Math.cos(theta), u, s * Math.sin(theta));
+    const info = getTerrainInfo(dir);
+    if (info.plazaMask > 0.05 || info.roadMask > 0.14 || info.cragMask > 0.36 || info.flowerMask > 0.35) continue;
+    fernSpots.push({ dir, info });
+  }
+  const fernInst = new THREE.InstancedMesh(fernGeo, fernMat, fernSpots.length);
+  fernInst.receiveShadow = true;
+  const fernPalette = ['#4dc632', '#64d43a', '#3cae2a', '#78de44'];
+  fernSpots.forEach(({ dir, info }, i) => {
+    const r = PLANET_RADIUS + info.height - 0.01;
+    dummy.position.copy(dir).multiplyScalar(r);
+    dummy.quaternion.setFromUnitVectors(upVec, dir);
+    dummy.rotateY(rand() * Math.PI * 2);
+    const sc = 0.85 + rand() * 0.65;
+    dummy.scale.set(sc, sc * (0.85 + rand() * 0.35), sc);
+    dummy.updateMatrix();
+    fernInst.setMatrixAt(i, dummy.matrix);
+    color.set(fernPalette[i % fernPalette.length]);
+    fernInst.setColorAt(i, color);
+  });
+  fernInst.instanceMatrix.needsUpdate = true;
+  if (fernInst.instanceColor) fernInst.instanceColor.needsUpdate = true;
+  group.add(fernInst);
 
-  function createCypressTree(scale) {
-    const tree = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.19, 1.0, 14), mats.woodBark);
-    trunk.position.y = 0.38;
-    trunk.castShadow = true;
-    tree.add(trunk);
+  // --- 3. GPU-Instanced 42 Lush Multi-Hue 1024px Leaf-Textured Trees, 34 Mossy Boulders & 36 Flowering Shrubs! ---
+  // Batching all flora into ~10 InstancedMeshes preserves 100% visual richness while cutting ~900 draw calls -> 10!
+  const cypressGeo1 = createBubblyCypressTierGeo(0.58, 1.42);
+  const cypressGeo2 = createBubblyCypressTierGeo(0.47, 1.32);
+  const cypressGeo3 = createBubblyCypressTierGeo(0.33, 1.08);
+  const trunkGeo = new THREE.CylinderGeometry(0.12, 0.23, 1.25, 12);
+  const smoothCanopyGeo = new THREE.SphereGeometry(1, 18, 13);
+  const boulderGeo = new THREE.SphereGeometry(1, 16, 12);
+  const daisyDotGeo = new THREE.SphereGeometry(0.088, 8, 6);
+  const daisyWhiteMat = new THREE.MeshStandardMaterial({
+    color: '#fffef8',
+    emissive: '#fff4cc',
+    emissiveIntensity: 0.22,
+    roughness: 0.45
+  });
 
-    const t1 = new THREE.Mesh(cypressGeo1, mats.cypressFoliage);
-    t1.position.y = 0.68;
-    t1.castShadow = true;
-    t1.receiveShadow = true;
-    tree.add(t1);
+  // Pre-compute scenic urn directions so no boulder/tree/shrub ever touches an urn!
+  const scenicUrns = [
+    [66, -34], [64, 38], [16, -82], [10, 82], [-56, -15], [-56, 130]
+  ];
+  const urnDirs = scenicUrns.map(([lat, lon]) => {
+    const phi = THREE.MathUtils.degToRad(lat);
+    const lam = THREE.MathUtils.degToRad(lon);
+    return new THREE.Vector3(
+      Math.cos(phi) * Math.sin(lam),
+      Math.sin(phi),
+      Math.cos(phi) * Math.cos(lam)
+    ).normalize();
+  });
 
-    const t2 = new THREE.Mesh(cypressGeo2, mats.oliveFoliage);
-    t2.position.y = 1.54;
-    t2.castShadow = true;
-    t2.receiveShadow = true;
-    tree.add(t2);
+  // Collect world transforms per instanced batch
+  const batches = {
+    trunk: [],
+    cyp1: [],
+    cyp2: [],
+    cyp3: [],
+    oliveLeaf: [],
+    oliveHi: [],
+    cypressLeaf: [],
+    autumnLeaf: [],
+    autumnDeep: [],
+    boulder: [],
+    daisy: []
+  };
 
-    const t3 = new THREE.Mesh(cypressGeo3, mats.oliveHighlight);
-    t3.position.y = 2.32;
-    t3.castShadow = true;
-    tree.add(t3);
+  const parentObj = new THREE.Object3D();
+  const childObj = new THREE.Object3D();
+  const tempMat = new THREE.Matrix4();
 
-    tree.scale.setScalar(scale);
-    return tree;
+  function pushLocal(list, lx, ly, lz, sx, sy, sz, rotZ = 0) {
+    childObj.position.set(lx, ly, lz);
+    childObj.rotation.set(0, 0, rotZ);
+    childObj.scale.set(sx, sy, sz);
+    childObj.updateMatrix();
+    tempMat.multiplyMatrices(parentObj.matrix, childObj.matrix);
+    list.push(tempMat.clone());
   }
 
-  function createOliveTree(scale) {
-    const tree = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.24, 1.35, 14), mats.woodBark);
-    trunk.position.y = 0.52;
-    trunk.rotation.z = 0.08;
-    trunk.castShadow = true;
-    tree.add(trunk);
-
-    // Silky overlapping bubbly foliage clouds!
-    const puffs = [
-      [0, 1.66, 0, 0.88, 0.64, 0.88, mats.oliveFoliage],
-      [-0.54, 1.48, 0.26, 0.64, 0.50, 0.64, mats.oliveFoliage],
-      [0.52, 1.52, -0.22, 0.66, 0.52, 0.66, mats.oliveFoliage],
-      [0.06, 2.02, 0.12, 0.66, 0.48, 0.66, mats.oliveHighlight],
-      [-0.24, 1.82, -0.32, 0.52, 0.42, 0.52, mats.oliveHighlight]
-    ];
-    for (const [x, y, z, sx, sy, sz, mat] of puffs) {
-      const leaf = new THREE.Mesh(smoothCanopyGeo, mat);
-      leaf.position.set(x, y, z);
-      leaf.scale.set(sx, sy, sz);
-      leaf.castShadow = true;
-      leaf.receiveShadow = true;
-      tree.add(leaf);
+  function buildInstancedBatch(geo, mat, matrices, castShadow = true, receiveShadow = true) {
+    if (!matrices.length) return;
+    const inst = new THREE.InstancedMesh(geo, mat, matrices.length);
+    inst.castShadow = castShadow;
+    inst.receiveShadow = receiveShadow;
+    for (let i = 0; i < matrices.length; i++) {
+      inst.setMatrixAt(i, matrices[i]);
     }
-    tree.scale.setScalar(scale);
-    return tree;
+    inst.instanceMatrix.needsUpdate = true;
+    group.add(inst);
   }
 
+  // 3A. Place 42 Lush Multi-Hue Trees (Cypress, 7-Lobe Kena Olive/Oak & 6 Autumn Coral-Amber Accents)
   const placedTrees = [];
   attempts = 0;
-  while (placedTrees.length < 34 && attempts < 3600) {
+  let autumnCount = 0;
+  while (placedTrees.length < 42 && attempts < 4500) {
     attempts++;
     const u = rand() * 2 - 1;
     const theta = rand() * Math.PI * 2;
@@ -769,30 +929,154 @@ export function buildPlanetFloraAndProps(mats) {
     const info = getTerrainInfo(dir);
     if (info.plazaMask > 0.03 || info.roadMask > 0.08 || info.cragMask > 0.40 || info.flowerMask > 0.25) continue;
 
-    let blocksApproach = false;
+    let blocked = false;
     for (const lm of LANDMARKS) {
-      if (dir.dot(lm.triggerDir) > 0.945) { blocksApproach = true; break; }
+      if (dir.dot(lm.triggerDir) > 0.945) { blocked = true; break; }
     }
-    if (blocksApproach) continue;
-
-    let tooClose = false;
+    if (blocked) continue;
+    for (const uDir of urnDirs) {
+      if (dir.dot(uDir) > 0.988) { blocked = true; break; }
+    }
+    if (blocked) continue;
     for (const prev of placedTrees) {
-      if (dir.dot(prev) > 0.968) { tooClose = true; break; }
+      if (dir.dot(prev) > 0.974) { blocked = true; break; }
     }
-    if (tooClose) continue;
+    if (blocked) continue;
     placedTrees.push(dir);
 
     const r = PLANET_RADIUS + info.height - 0.14;
-    const tree = rand() < 0.52
-      ? createCypressTree(0.80 + rand() * 0.40)
-      : createOliveTree(0.78 + rand() * 0.34);
-    tree.position.copy(dir).multiplyScalar(r);
-    tree.quaternion.setFromUnitVectors(upVec, dir);
-    tree.rotateY(rand() * Math.PI * 2);
-    group.add(tree);
+    const isAutumn = autumnCount < 6 && placedTrees.length % 7 === 0;
+    const isCypress = !isAutumn && rand() < 0.44;
+    if (isAutumn) autumnCount++;
+    const sc = isCypress ? (0.82 + rand() * 0.42) : (0.80 + rand() * 0.36);
 
-    propColliders.push({ dir, angle: 0.50 / PLANET_RADIUS });
+    parentObj.position.copy(dir).multiplyScalar(r);
+    parentObj.quaternion.setFromUnitVectors(upVec, dir);
+    parentObj.rotateY(rand() * Math.PI * 2);
+    parentObj.scale.setScalar(sc);
+    parentObj.updateMatrix();
+
+    if (isCypress) {
+      pushLocal(batches.trunk, 0, 0.44, 0, 0.88, 0.86, 0.88);
+      pushLocal(batches.cyp1, 0, 0.68, 0, 1, 1, 1);
+      pushLocal(batches.cyp2, 0, 1.56, 0, 1, 1, 1);
+      pushLocal(batches.cyp3, 0, 2.36, 0, 1, 1, 1);
+    } else {
+      pushLocal(batches.trunk, 0, 0.56, 0, 1.05, 1.15, 1.05, 0.08);
+      const baseList = isAutumn ? batches.autumnLeaf : batches.oliveLeaf;
+      const hiList = isAutumn ? batches.autumnLeaf : batches.oliveHi;
+      const deepList = isAutumn ? batches.autumnDeep : batches.cypressLeaf;
+      pushLocal(baseList, 0, 1.72, 0, 0.94, 0.68, 0.94);
+      pushLocal(deepList, -0.60, 1.48, 0.28, 0.68, 0.52, 0.68);
+      pushLocal(baseList, 0.58, 1.54, -0.24, 0.70, 0.54, 0.70);
+      pushLocal(deepList, -0.22, 1.52, -0.52, 0.62, 0.48, 0.62);
+      pushLocal(baseList, 0.24, 1.58, 0.48, 0.60, 0.46, 0.60);
+      pushLocal(hiList, 0.08, 2.12, 0.10, 0.70, 0.50, 0.70);
+      pushLocal(hiList, -0.28, 1.92, -0.26, 0.56, 0.44, 0.56);
+    }
+
+    propColliders.push({ dir, angle: 0.48 / PLANET_RADIUS });
   }
+
+  // 3B. Place 32 Sculpted Kena-Style Mossy Granite Boulders with Tucked White Daisies (clear of urns!)
+  const placedBoulders = [];
+  attempts = 0;
+  while (placedBoulders.length < 32 && attempts < 3600) {
+    attempts++;
+    const u = rand() * 2 - 1;
+    const theta = rand() * Math.PI * 2;
+    const s = Math.sqrt(1 - u * u);
+    const dir = new THREE.Vector3(s * Math.cos(theta), u, s * Math.sin(theta));
+    const info = getTerrainInfo(dir);
+    if (info.plazaMask > 0.04 || info.roadMask > 0.10 || info.flowerMask > 0.22) continue;
+
+    let blocks = false;
+    for (const lm of LANDMARKS) {
+      if (dir.dot(lm.triggerDir) > 0.95) { blocks = true; break; }
+    }
+    if (blocks) continue;
+    for (const uDir of urnDirs) {
+      if (dir.dot(uDir) > 0.985) { blocks = true; break; }
+    }
+    if (blocks) continue;
+    for (const prev of placedTrees) {
+      if (dir.dot(prev) > 0.985) { blocks = true; break; }
+    }
+    if (blocks) continue;
+    for (const prevB of placedBoulders) {
+      if (dir.dot(prevB) > 0.978) { blocks = true; break; }
+    }
+    if (blocks) continue;
+    placedBoulders.push(dir);
+
+    const sc = 0.52 + rand() * 0.46;
+    const r = PLANET_RADIUS + info.height - 0.10;
+    parentObj.position.copy(dir).multiplyScalar(r);
+    parentObj.quaternion.setFromUnitVectors(upVec, dir);
+    parentObj.rotateY(rand() * Math.PI * 2);
+    parentObj.scale.setScalar(1);
+    parentObj.updateMatrix();
+
+    pushLocal(batches.boulder, 0, sc * 0.24, 0, sc * 1.18, sc * 0.72, sc * 0.94);
+    pushLocal(batches.boulder, sc * 0.72, sc * 0.16, sc * 0.34, sc * 0.68, sc * 0.46, sc * 0.62);
+    pushLocal(batches.oliveHi, -sc * 0.64, sc * 0.18, sc * 0.44, sc * 0.46, sc * 0.32, sc * 0.42);
+    for (let d = 0; d < 3; d++) {
+      pushLocal(batches.daisy, -sc * 0.52 + (d - 1) * 0.18, sc * 0.34 + (d % 2) * 0.06, sc * 0.56 + (d % 2) * 0.10, 1, 1, 1);
+    }
+
+    if (sc > 0.75) {
+      propColliders.push({ dir, angle: (sc * 0.58) / PLANET_RADIUS });
+    }
+  }
+
+  // 3C. Place 36 Plump Leafy Flowering Garden Shrubs Framing Plazas & Meadows!
+  let shrubsPlaced = 0;
+  attempts = 0;
+  while (shrubsPlaced < 36 && attempts < 3000) {
+    attempts++;
+    const u = rand() * 2 - 1;
+    const theta = rand() * Math.PI * 2;
+    const s = Math.sqrt(1 - u * u);
+    const dir = new THREE.Vector3(s * Math.cos(theta), u, s * Math.sin(theta));
+    const info = getTerrainInfo(dir);
+    if (info.plazaMask > 0.05 || info.roadMask > 0.12 || info.cragMask > 0.38 || info.flowerMask > 0.25) continue;
+
+    let nearPad = false;
+    for (const lm of LANDMARKS) {
+      if (dir.dot(lm.triggerDir) > 0.96) { nearPad = true; break; }
+    }
+    if (nearPad) continue;
+    for (const uDir of urnDirs) {
+      if (dir.dot(uDir) > 0.988) { nearPad = true; break; }
+    }
+    if (nearPad) continue;
+
+    const sc = 0.42 + rand() * 0.34;
+    const r = PLANET_RADIUS + info.height - 0.08;
+    parentObj.position.copy(dir).multiplyScalar(r);
+    parentObj.quaternion.setFromUnitVectors(upVec, dir);
+    parentObj.rotateY(rand() * Math.PI * 2);
+    parentObj.scale.setScalar(1);
+    parentObj.updateMatrix();
+
+    pushLocal(batches.oliveLeaf, 0, sc * 0.32, 0, sc * 1.15, sc * 0.78, sc * 1.05);
+    pushLocal(batches.oliveHi, sc * 0.48, sc * 0.34, sc * 0.22, sc * 0.76, sc * 0.62, sc * 0.74);
+    pushLocal(batches.daisy, sc * 0.22, sc * 0.72, sc * 0.25, 1, 1, 1);
+    shrubsPlaced++;
+  }
+
+  // Emit ultra-fast GPU InstancedMesh batches (~11 draw calls total!)
+  buildInstancedBatch(trunkGeo, mats.woodBark, batches.trunk, true, true);
+  buildInstancedBatch(cypressGeo1, mats.cypressFoliage, batches.cyp1, true, true);
+  buildInstancedBatch(cypressGeo2, mats.oliveFoliage, batches.cyp2, true, true);
+  buildInstancedBatch(cypressGeo3, mats.oliveHighlight, batches.cyp3, true, true);
+  buildInstancedBatch(smoothCanopyGeo, mats.oliveFoliage, batches.oliveLeaf, true, true);
+  buildInstancedBatch(smoothCanopyGeo, mats.oliveHighlight, batches.oliveHi, true, true);
+  buildInstancedBatch(smoothCanopyGeo, mats.cypressFoliage, batches.cypressLeaf, true, true);
+  buildInstancedBatch(smoothCanopyGeo, mats.autumnFoliage, batches.autumnLeaf, true, true);
+  buildInstancedBatch(smoothCanopyGeo, mats.terracotta, batches.autumnDeep, true, true);
+  buildInstancedBatch(boulderGeo, mats.mossyBoulder, batches.boulder, true, true);
+  buildInstancedBatch(daisyDotGeo, daisyWhiteMat, batches.daisy, false, false);
 
   // --- 4. Smooth Classical Marble & Bronze Road Lanterns ---
   ROAD_SEGMENTS.forEach((seg, idx) => {
@@ -846,17 +1130,7 @@ export function buildPlanetFloraAndProps(mats) {
   ];
   const urnBowlGeo = new THREE.LatheGeometry(urnPts, 20);
 
-  const scenicUrns = [
-    [66, -34], [64, 38], [16, -82], [10, 82], [-56, -15], [-56, 130]
-  ];
-  for (const [lat, lon] of scenicUrns) {
-    const phi = THREE.MathUtils.degToRad(lat);
-    const lam = THREE.MathUtils.degToRad(lon);
-    const dir = new THREE.Vector3(
-      Math.cos(phi) * Math.sin(lam),
-      Math.sin(phi),
-      Math.cos(phi) * Math.cos(lam)
-    ).normalize();
+  for (const dir of urnDirs) {
     const info = getTerrainInfo(dir);
     if (info.plazaMask > 0.15 || info.roadMask > 0.18 || info.flowerMask > 0.2) continue;
 

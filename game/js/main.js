@@ -213,7 +213,9 @@ async function boot() {
 
   const isMobileViewport = () => window.innerWidth <= 760;
   const isTouchDevice = () => window.matchMedia('(pointer: coarse)').matches || isMobileViewport();
-  const getDefaultCameraDist = () => (isMobileViewport() ? 20.0 : 17.4);
+  const BASE_FOV = 52;
+  const DEFAULT_PITCH = 0.65; // ~37.2 deg — authentic photo-2.jpg Super Mario Galaxy miniature-globe curvature!
+  const getDefaultCameraDist = () => (isMobileViewport() ? 24.8 : 21.2);
 
   const proximityKeyEl = proximityPill ? proximityPill.querySelector('.proximity-key') : null;
   const astrolabeCaptionEl = astrolabeShell ? astrolabeShell.querySelector('.astrolabe-caption') : null;
@@ -248,41 +250,46 @@ async function boot() {
   renderer.setPixelRatio(Math.min(maxDpr, window.devicePixelRatio || 1));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 0.98;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
 
-  const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.25, 420);
+  const camera = new THREE.PerspectiveCamera(BASE_FOV, window.innerWidth / window.innerHeight, 0.25, 420);
 
-  // --- 2. Load Authentic Wallpaper Textures & Materials ---
+  // --- 2. Load Authentic V6 1024px Botanical/Impasto PBR Textures & Atmospheric PMREM Reflections ---
   const mats = await createMaterialLibrary(renderer);
+  if (!isSoftwareRenderer) {
+    scene.environment = mats.envMap;
+    if ('environmentIntensity' in scene) scene.environmentIntensity = 0.48;
+  }
 
-  // --- 3. Lighting Rig (Heroic Left-Side Golden Hour Key Light Matching Wallpaper!) ---
-  const hemiLight = new THREE.HemisphereLight('#8bc5f8', '#c59252', 1.12);
+  // --- 3. Lighting Rig (Rich Jewel-Saturated Golden Hour Key Light + Cerulean Bounce!) ---
+  const hemiLight = new THREE.HemisphereLight('#7ec2ff', '#a87c3e', 0.92);
   scene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight('#ffe5b4', 2.72);
+  const sunLight = new THREE.DirectionalLight('#ffe4ae', 2.32);
   sunLight.position.set(-22, 34, 14);
   sunLight.target.position.set(0, PLANET_RADIUS, 0);
   sunLight.castShadow = true;
   const shadowRes = isSoftwareRenderer ? 1024 : 2048;
   sunLight.shadow.mapSize.set(shadowRes, shadowRes);
+  sunLight.shadow.radius = 2.4;
   sunLight.shadow.camera.near = 4;
-  sunLight.shadow.camera.far = 72;
-  sunLight.shadow.camera.left = -24;
-  sunLight.shadow.camera.right = 24;
-  sunLight.shadow.camera.top = 24;
-  sunLight.shadow.camera.bottom = -24;
-  sunLight.shadow.bias = -0.0005;
-  sunLight.shadow.normalBias = 0.035;
+  sunLight.shadow.camera.far = 76;
+  sunLight.shadow.camera.left = -25;
+  sunLight.shadow.camera.right = 25;
+  sunLight.shadow.camera.top = 25;
+  sunLight.shadow.camera.bottom = -25;
+  sunLight.shadow.bias = -0.0004;
+  sunLight.shadow.normalBias = 0.025;
   scene.add(sunLight, sunLight.target);
 
-  // Subtle cerulean atmospheric bounce from the right/rear so shadows feel oil-painted, never muddy black
-  const fillLight = new THREE.DirectionalLight('#7bbef5', 0.68);
-  fillLight.position.set(20, 12, -18);
+  // Vibrant cerulean atmospheric bounce light so shadow sides stay rich, painterly & luminous
+  const fillLight = new THREE.DirectionalLight('#5cb8ff', 0.64);
+  fillLight.position.set(20, 14, -18);
   scene.add(fillLight);
 
   // --- 4. Celestial Backdrop & Atmospheric Halo ---
@@ -331,27 +338,36 @@ async function boot() {
   const atmosphereKeys = ['golden', 'aegean', 'nocturne'];
   let atmosphereIdx = 0;
 
-  // Player locomotion & jump state
+  // Player locomotion & Nintendo-grade platformer physics state
   let velX = 0;
   let velZ = 0;
-  let headingYaw = Math.PI * 0.16; // Opening pose: warm 3/4 view showing Aarya's face, clear glasses & sherpa jacket!
+  let prevSpeed = 0;
+  let headingYaw = Math.PI * 0.22; // Warm heroic 3/4 view showing clear glasses & sherpa jacket on opening globe!
   let prevHeadingYaw = headingYaw;
   let jumpHeight = 0;
   let jumpVel = 0;
   let isGrounded = true;
   let hasDoubleJumped = false;
+  let jumpHeld = false;
+  let coyoteTimer = 0;
+  let jumpBufferTimer = 0;
+  let skidTimer = 0;
   let spinTimer = 0;
   let stepAccum = 0;
   let hasMovedOnce = false;
 
-  // Slightly zoomed-out Mario Galaxy miniature-globe hero camera + welcoming settle-in glide!
+  // High-angle Mario Galaxy miniature-globe hero camera (matching photo-2.jpg!) + welcoming glide!
   let cameraYaw = 0;
   let targetCameraYaw = 0;
-  let cameraPitch = 0.50; // ~28.6 deg — reveals lush circular flower gardens & curved horizon monuments!
-  let targetCameraPitch = 0.50;
+  let cameraPitch = DEFAULT_PITCH;
+  let targetCameraPitch = DEFAULT_PITCH;
   let targetCameraDist = getDefaultCameraDist();
-  let cameraDist = targetCameraDist + 3.0;
+  let cameraDist = targetCameraDist + 3.2;
   let folioCameraShift = 0;
+  let currentFov = BASE_FOV;
+  let velLookX = 0;
+  let velLookZ = 0;
+  let manualOrbitCooldown = 0;
 
   // Landmark proximity, auto-popup latch & autopilot navigation
   let nearbyLandmark = null;
@@ -398,6 +414,9 @@ async function boot() {
     halo.uniforms.uStrength.value = preset.rimStrength;
 
     mats.windowGlow.emissiveIntensity = preset.windowEmissive;
+    if ('environmentIntensity' in scene) {
+      scene.environmentIntensity = key === 'nocturne' ? 0.22 : key === 'aegean' ? 0.52 : 0.46;
+    }
   }
   applyAtmosphere('golden');
 
@@ -587,9 +606,10 @@ async function boot() {
     if (!lm || lm.id === 'belvedere') return;
     const monW = lm.dir.clone().applyQuaternion(planetRoot.quaternion);
     if (Math.hypot(monW.x, monW.z) > 0.04) {
-      // Aim camera across Aarya & Titan straight toward the monument's front facade with a refined 3/4 offset
+      // Aim camera across Aarya & Titan straight toward the monument's front facade with refined curved globe horizon
       targetCameraYaw = Math.atan2(-monW.x, -monW.z) + 0.24;
-      targetCameraPitch = 0.45;
+      targetCameraPitch = 0.54;
+      manualOrbitCooldown = 3.0;
       // Face Aarya warmly in 3/4 toward the monument & camera
       headingYaw = Math.atan2(monW.x, monW.z) - 0.35;
     }
@@ -904,24 +924,35 @@ async function boot() {
   });
 
   // --- 11. Keyboard, Multi-Touch Orbit/Pinch, Click-to-Move & Floating Dynamic Touch Joystick ---
+  function executeGroundJump() {
+    isGrounded = false;
+    coyoteTimer = 0;
+    jumpBufferTimer = 0;
+    jumpVel = 9.0;
+    hasDoubleJumped = false;
+    aarya.triggerSquash(1.24);
+    audio.playJump(false);
+    haptic(10);
+    particles.emit('dust', aarya.root.position.clone().add(new THREE.Vector3(0, 0.1, 0)), 8, { speed: 2.3, upBoost: 1.25 });
+    titan.triggerHop(4.4);
+  }
+
   function triggerJump() {
-    if (isGrounded) {
-      isGrounded = false;
-      jumpVel = 8.4;
-      hasDoubleJumped = false;
-      aarya.triggerSquash(1.22);
-      audio.playJump(false);
-      haptic(10);
-      particles.emit('dust', aarya.root.position.clone().add(new THREE.Vector3(0, 0.1, 0)), 7, { speed: 2.1, upBoost: 1.1 });
-      titan.triggerHop(4.1);
+    jumpHeld = true;
+    if (isGrounded || coyoteTimer > 0) {
+      executeGroundJump();
     } else if (!hasDoubleJumped) {
       hasDoubleJumped = true;
-      jumpVel = Math.max(jumpVel, 5.6);
-      spinTimer = 0.42;
-      aarya.triggerSquash(1.18);
+      jumpVel = Math.max(jumpVel, 6.2);
+      spinTimer = 0.44;
+      aarya.triggerSquash(1.20);
       audio.playJump(true);
       haptic(16);
-      particles.emit('star', aarya.root.position.clone().add(new THREE.Vector3(0, jumpHeight + 0.85, 0)), 11, { speed: 3.1, upBoost: 1.4, maxLife: 0.65 });
+      particles.emit('star', aarya.root.position.clone().add(new THREE.Vector3(0, jumpHeight + 0.85, 0)), 12, { speed: 3.3, upBoost: 1.5, maxLife: 0.68 });
+      titan.triggerHop(3.8);
+    } else {
+      // Buffer jump input right before landing for instant chain hops!
+      jumpBufferTimer = 0.14;
     }
   }
 
@@ -955,8 +986,9 @@ async function boot() {
     }
     if (code === 'KeyR' && !e.repeat) {
       targetCameraYaw = 0;
-      targetCameraPitch = 0.50;
+      targetCameraPitch = DEFAULT_PITCH;
       targetCameraDist = getDefaultCameraDist();
+      manualOrbitCooldown = 0;
       return;
     }
     keys.add(code);
@@ -972,6 +1004,7 @@ async function boot() {
 
   window.addEventListener('keyup', (e) => {
     keys.delete(e.code);
+    if (e.code === 'Space') jumpHeld = false;
   });
 
   // Multi-touch Camera Orbit + Two-Finger Pinch-to-Zoom + Single Tap Raycast on Canvas!
@@ -1014,7 +1047,7 @@ async function boot() {
       const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       if (prevPinchDist !== null) {
         const delta = prevPinchDist - dist;
-        targetCameraDist = THREE.MathUtils.clamp(targetCameraDist + delta * 0.048, 10.2, 26.5);
+        targetCameraDist = THREE.MathUtils.clamp(targetCameraDist + delta * 0.052, 11.0, 30.0);
       }
       prevPinchDist = dist;
       pt.moved = true;
@@ -1023,9 +1056,10 @@ async function boot() {
 
     if (Math.hypot(e.clientX - pt.downX, e.clientY - pt.downY) > 7) {
       pt.moved = true;
+      manualOrbitCooldown = 3.8;
       canvas.classList.add('is-dragging');
       targetCameraYaw -= dx * 0.0068;
-      targetCameraPitch = THREE.MathUtils.clamp(targetCameraPitch + dy * 0.0046, 0.24, 0.94);
+      targetCameraPitch = THREE.MathUtils.clamp(targetCameraPitch + dy * 0.0048, 0.24, 1.05);
     }
   });
 
@@ -1076,7 +1110,7 @@ async function boot() {
 
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    targetCameraDist = THREE.MathUtils.clamp(targetCameraDist + e.deltaY * 0.0085, 10.2, 26.5);
+    targetCameraDist = THREE.MathUtils.clamp(targetCameraDist + e.deltaY * 0.009, 11.0, 30.0);
   }, { passive: false });
 
   // Mobile Floating Dynamic Left-Thumb Liquid Glass Joystick (spawns under thumb + auto-sprint!)
@@ -1148,6 +1182,9 @@ async function boot() {
       e.stopPropagation();
       triggerJump();
     });
+    const endJumpHold = () => { jumpHeld = false; };
+    touchJumpBtn.addEventListener('pointerup', endJumpHold);
+    touchJumpBtn.addEventListener('pointercancel', endJumpHold);
   }
   if (touchPetBtn) {
     touchPetBtn.addEventListener('pointerdown', (e) => {
@@ -1221,24 +1258,32 @@ async function boot() {
     if (keys.has('KeyD') || keys.has('ArrowRight')) inputX += 1;
 
     // Optional Q/E camera orbit keys
-    if (keys.has('KeyQ')) targetCameraYaw += dt * 1.9;
-    if (keys.has('KeyE') && !nearbyLandmark) targetCameraYaw -= dt * 1.9;
+    if (keys.has('KeyQ')) { targetCameraYaw += dt * 1.9; manualOrbitCooldown = 3.5; }
+    if (keys.has('KeyE') && !nearbyLandmark) { targetCameraYaw -= dt * 1.9; manualOrbitCooldown = 3.5; }
+    if (manualOrbitCooldown > 0) manualOrbitCooldown = Math.max(0, manualOrbitCooldown - dt);
 
     const isSprinting = keys.has('ShiftLeft') || keys.has('ShiftRight') || joySprinting || Boolean(autopilot);
-    const maxSpeed = isSprinting ? 13.2 : 8.4;
+    const maxSpeed = isSprinting ? 13.8 : 8.8;
 
     let desiredVx = 0;
     let desiredVz = 0;
+    const hasManualInput = Math.hypot(inputX, inputZ) > 0.05;
 
-    if (Math.hypot(inputX, inputZ) > 0.05) {
-      const len = Math.min(1, Math.hypot(inputX, inputZ));
-      const nx = inputX / Math.hypot(inputX, inputZ);
-      const nz = inputZ / Math.hypot(inputX, inputZ);
+    if (hasManualInput) {
+      const rawMag = Math.hypot(inputX, inputZ);
+      const len = Math.min(1, rawMag);
+      const nx = inputX / rawMag;
+      const nz = inputZ / rawMag;
       // Transform screen-space input into world XZ using cameraYaw
       const cosY = Math.cos(cameraYaw);
       const sinY = Math.sin(cameraYaw);
       desiredVx = (nx * cosY + nz * sinY) * maxSpeed * len;
       desiredVz = (-nx * sinY + nz * cosY) * maxSpeed * len;
+
+      // Subtle Mario-Galaxy lateral camera follow when steering left/right without recent manual orbit
+      if (manualOrbitCooldown <= 0 && !openLandmark && Math.abs(nx) > 0.35 && len > 0.45) {
+        targetCameraYaw -= nx * dt * 0.42;
+      }
     } else if (autopilot) {
       // Steer smoothly along the exact shortest great-circle geodesic toward targetDir!
       _worldTarget.copy(autopilot.targetDir).applyQuaternion(planetRoot.quaternion);
@@ -1263,11 +1308,30 @@ async function boot() {
       }
     }
 
-    // Smooth acceleration & crisp deceleration
-    const accel = (desiredVx !== 0 || desiredVz !== 0) ? 11.5 : 13.5;
+    // Nintendo-Grade Momentum & Sharp Turn-Skid Physics!
+    const curSpdBefore = Math.hypot(velX, velZ);
+    const desSpd = Math.hypot(desiredVx, desiredVz);
+    if (isGrounded && curSpdBefore > 5.8 && desSpd > 4.0) {
+      const alignDot = (velX * desiredVx + velZ * desiredVz) / (curSpdBefore * desSpd);
+      if (alignDot < -0.42 && skidTimer <= 0) {
+        skidTimer = 0.20;
+        aarya.triggerSquash(0.86);
+        particles.emit('dust', aarya.root.position.clone().add(new THREE.Vector3(0, 0.08, 0)), 5, {
+          speed: 1.9,
+          upBoost: 0.95,
+          maxLife: 0.50
+        });
+      }
+    }
+    if (skidTimer > 0) skidTimer = Math.max(0, skidTimer - dt);
+
+    // Asymmetric acceleration: snappy takeoff, buoyant air control, crisp braking!
+    const accel = !isGrounded ? 8.2 : skidTimer > 0 ? 18.0 : (desSpd > 0.1 ? 13.8 : 11.4);
     velX = THREE.MathUtils.lerp(velX, desiredVx, Math.min(1, dt * accel));
     velZ = THREE.MathUtils.lerp(velZ, desiredVz, Math.min(1, dt * accel));
     const speed = Math.hypot(velX, velZ);
+    const accelPitch = THREE.MathUtils.clamp((speed - prevSpeed) / Math.max(dt * 14, 0.12), -1, 1);
+    prevSpeed = speed;
 
     // B. Roll the Spinning Globe Underneath Aarya via Quaternion Premultiplication + Smooth Collision Slide!
     if (speed > 0.04) {
@@ -1301,20 +1365,20 @@ async function boot() {
       // Update Aarya's heading smoothly toward travel direction
       const targetYaw = Math.atan2(velX, velZ);
       prevHeadingYaw = headingYaw;
-      headingYaw += angleDiff(headingYaw, targetYaw) * Math.min(1, dt * 13.0);
+      headingYaw += angleDiff(headingYaw, targetYaw) * Math.min(1, dt * (skidTimer > 0 ? 18.0 : 14.0));
 
       // Footstep cadence & golden sprint dust motes
       if (isGrounded) {
         stepAccum += speed * dt;
-        if (stepAccum > 2.35) {
+        if (stepAccum > 2.25) {
           stepAccum = 0;
           const tInfo = getTerrainInfo(_candLocalDir);
           audio.playStep(tInfo.plazaMask > 0.35 || tInfo.roadMask > 0.35);
-          if (speed > 9.5 && !collided) {
-            particles.emit('dust', aarya.root.position.clone().add(new THREE.Vector3(0, 0.08, 0)), 2, {
-              speed: 1.0,
-              upBoost: 0.75,
-              maxLife: 0.45
+          if (speed > 9.2 && !collided) {
+            particles.emit('dust', aarya.root.position.clone().add(new THREE.Vector3(0, 0.08, 0)), 3, {
+              speed: 1.25,
+              upBoost: 0.85,
+              maxLife: 0.48
             });
           }
         }
@@ -1325,22 +1389,37 @@ async function boot() {
 
     const turnRate = angleDiff(prevHeadingYaw, headingYaw) / Math.max(dt, 0.008);
 
-    // C. Update Aarya's Ground Height & Mario-Galaxy Jump Arc
+    // C. Update Aarya's Ground Height & Variable-Gravity Mario-Galaxy Jump Physics (Coyote + Buffering!)
     _invPlanetQuat.copy(planetRoot.quaternion).invert();
     _playerLocalDir.set(0, 1, 0).applyQuaternion(_invPlanetQuat).normalize();
     const groundR = getSurfaceRadius(_playerLocalDir);
     aarya.root.position.set(0, groundR, 0);
 
-    if (!isGrounded) {
+    if (jumpBufferTimer > 0) jumpBufferTimer = Math.max(0, jumpBufferTimer - dt);
+
+    if (isGrounded) {
+      coyoteTimer = 0.115;
+    } else {
+      if (coyoteTimer > 0) coyoteTimer = Math.max(0, coyoteTimer - dt);
+      const grav = jumpVel > 0 ? (jumpHeld ? 18.4 : 28.8) : 27.6;
       jumpHeight += jumpVel * dt;
-      jumpVel -= 22.5 * dt;
+      jumpVel -= grav * dt;
       if (jumpHeight <= 0) {
+        const impactVel = Math.abs(jumpVel);
         jumpHeight = 0;
         jumpVel = 0;
         isGrounded = true;
         hasDoubleJumped = false;
-        aarya.triggerSquash(0.78);
-        particles.emit('dust', aarya.root.position.clone().add(new THREE.Vector3(0, 0.08, 0)), 6, { speed: 1.8, upBoost: 0.7 });
+        const squashDepth = THREE.MathUtils.clamp(0.84 - impactVel * 0.011, 0.68, 0.84);
+        aarya.triggerSquash(squashDepth);
+        particles.emit('dust', aarya.root.position.clone().add(new THREE.Vector3(0, 0.08, 0)), impactVel > 10 ? 9 : 6, {
+          speed: 1.6 + impactVel * 0.08,
+          upBoost: 0.8
+        });
+        // Execute buffered chain jump immediately upon landing!
+        if (jumpBufferTimer > 0) {
+          executeGroundJump();
+        }
       }
     }
     if (spinTimer > 0) spinTimer = Math.max(0, spinTimer - dt);
@@ -1349,7 +1428,10 @@ async function boot() {
       speedNorm: speed / 8.5,
       isGrounded,
       jumpHeight,
+      jumpVel,
       isSpinning: spinTimer > 0,
+      isSkidding: skidTimer > 0,
+      accelPitch,
       headingYaw,
       turnRate
     });
@@ -1463,12 +1545,24 @@ async function boot() {
       proximityPill.classList.remove('is-visible');
     }
 
-    // G. Smooth Zoomed-Out Mario Galaxy Miniature-Globe Camera Choreography
+    // G. Authentic photo-2.jpg Super Mario Galaxy Miniature-Globe Camera Choreography!
     cameraYaw += angleDiff(cameraYaw, targetCameraYaw) * Math.min(1, dt * 8.5);
     cameraPitch = THREE.MathUtils.lerp(cameraPitch, targetCameraPitch, Math.min(1, dt * 8.5));
     cameraDist = THREE.MathUtils.lerp(cameraDist, targetCameraDist, Math.min(1, dt * 6.0));
 
-    const wantShift = (openLandmark && window.innerWidth > 960) ? -2.65 : 0;
+    // Kinetic speed-FOV breathing (52 -> 55.5 deg when sprinting or star-spinning!)
+    const targetFov = BASE_FOV + THREE.MathUtils.clamp((speed - 6.0) * 0.42, 0, 3.2) + (spinTimer > 0 ? 1.4 : 0);
+    if (Math.abs(targetFov - currentFov) > 0.01) {
+      currentFov = THREE.MathUtils.lerp(currentFov, targetFov, Math.min(1, dt * 6.5));
+      camera.fov = currentFov;
+      camera.updateProjectionMatrix();
+    }
+
+    // Smooth dynamic velocity look-ahead
+    velLookX = THREE.MathUtils.lerp(velLookX, velX * 0.14, Math.min(1, dt * 4.5));
+    velLookZ = THREE.MathUtils.lerp(velLookZ, velZ * 0.14, Math.min(1, dt * 4.5));
+
+    const wantShift = (openLandmark && window.innerWidth > 960) ? -3.2 : 0;
     folioCameraShift = THREE.MathUtils.lerp(folioCameraShift, wantShift, Math.min(1, dt * 6.5));
 
     const cosP = Math.cos(cameraPitch);
@@ -1476,16 +1570,17 @@ async function boot() {
     const cosY = Math.cos(cameraYaw);
     const sinY = Math.sin(cameraYaw);
 
-    // Camera orbits generously above Aarya's crown, showcasing the curved globe, flower gardens & horizon monuments!
-    const lookAhead = 1.85;
+    // Aim subtly down into the spherical globe crown (groundR - 0.90) so BOTH curved planet limbs
+    // silhouette dramatically against the glowing sky just like photo-2.jpg!
+    const lookAhead = 0.65;
     _camTarget.set(
-      -sinY * lookAhead + cosY * folioCameraShift,
-      groundR + 0.88 + jumpHeight * 0.25,
-      -cosY * lookAhead - sinY * folioCameraShift
+      -sinY * lookAhead + velLookX + cosY * folioCameraShift,
+      groundR - 0.90 + jumpHeight * 0.28,
+      -cosY * lookAhead + velLookZ - sinY * folioCameraShift
     );
     _camPos.set(
       sinY * cosP * cameraDist + cosY * folioCameraShift,
-      groundR + 1.52 + sinP * cameraDist,
+      groundR + 1.15 + sinP * cameraDist,
       cosY * cosP * cameraDist - sinY * folioCameraShift
     );
 

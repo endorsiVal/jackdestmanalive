@@ -1229,6 +1229,21 @@ body.has-astrolabe-open .onboard-pill {
 /* ==========================================================================
    Responsive Breakpoints (Desktop Open-Folio Gap + Mobile Phone Excellence!)
    ========================================================================== */
+@media (min-width: 761px) and (max-width: 1180px) {
+  body:not(.has-folio-open) .bottom-hud {
+    left: calc((100vw - 196px) / 2);
+  }
+  body:not(.has-folio-open) .atlas-dock {
+    max-width: calc(100vw - 224px);
+    gap: 1px;
+  }
+  .dock-btn {
+    padding: 0 9px;
+    gap: 5px;
+    font-size: 11.4px;
+  }
+}
+
 @media (min-width: 961px) {
   body.has-folio-open .bottom-hud {
     left: calc(444px + (100vw - 640px) / 2);

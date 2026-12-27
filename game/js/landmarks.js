@@ -616,14 +616,8 @@ function buildResearchLab(mats) {
   moon2.position.set(0, 0.68, 0);
   ringB.add(moon2);
   const crystal = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.30, 0),
-    new THREE.MeshStandardMaterial({
-      color: '#8ce0ff',
-      emissive: '#38aef8',
-      emissiveIntensity: 1.0,
-      roughness: 0.10,
-      metalness: 0.22
-    })
+    new THREE.OctahedronGeometry(0.32, 0),
+    mats.observatoryGlass
   );
   orrery.add(ringA, ringB, crystal);
   g.add(orrery);
@@ -995,16 +989,7 @@ function buildVaultOfGrails(mats) {
   const torus = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.085, 14, 32), mats.goldLeaf);
   torus.rotation.x = Math.PI / 2;
   grailCrown.add(torus);
-  const gem = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.24, 0),
-    new THREE.MeshStandardMaterial({
-      color: '#ffe594',
-      emissive: '#eba32c',
-      emissiveIntensity: 0.82,
-      roughness: 0.12,
-      metalness: 0.55
-    })
-  );
+  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), mats.crystalRefraction);
   grailCrown.add(gem);
   g.add(grailCrown);
 
