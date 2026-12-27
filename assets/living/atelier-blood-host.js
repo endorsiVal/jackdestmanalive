@@ -24,7 +24,7 @@
   const loupeEls = Array.from(document.querySelectorAll('.loupe'));
   const navDock = document.getElementById('nav-dock');
   const dockLens = document.getElementById('dock-lens');
-  const dockTabs = Array.from(document.querySelectorAll('.dock-tab'));
+  const dockTabs = Array.from(document.querySelectorAll('#nav-dock .dock-tab'));
   const folioShell = document.getElementById('folio-shell');
   const folioScroll = document.getElementById('folio-scroll');
   const folioRoman = document.getElementById('folio-roman');
@@ -268,6 +268,10 @@
     function syncDockLensTarget(instant) {
       if (!navDock || !dockLens) return;
       const tabIdx = w.ab_active_tab_index(statePtr) >>> 0;
+      if (tabIdx >= dockTabs.length) {
+        dockLens.classList.remove('is-visible');
+        return;
+      }
       let m = dockTabMetrics[tabIdx];
       if (!m || m.w <= 0) {
         refreshDockTabMetrics();

@@ -43,7 +43,7 @@ priv fn render_dock(mut out: std.bytes.Bytes) {
     push_line(mut out, "        </svg>")
     push_line(mut out, "      </a>")
     push_line(mut out, "      <span class=\"dock-sep\" aria-hidden=\"true\"></span>")
-    for i in 0u32..atelier.core.CHAPTER_COUNT {
+    for i in 0u32..5u32 {
         if atelier.core.chapter_from_index(i) is .Some(ch) {
             let slug = atelier.core.chapter_slug(ch)
             let label = atelier.core.chapter_label(ch)
@@ -89,6 +89,9 @@ priv fn render_intro_section(mut out: std.bytes.Bytes) {
     push_line(mut out, "              <img src=\"images/IMG.JPG\" alt=\"Aarya Atluri and friends in a candid late-night road trip photo\" loading=\"lazy\">")
     push_line(mut out, "              <figcaption class=\"plate-caption\">Inspect ⤢</figcaption>")
     push_line(mut out, "            </figure>")
+    push_line(mut out, "            <div style=\"text-align: center;\">")
+    push_line(mut out, "              <a class=\"dock-tab\" href=\"#contact\">Contact</a>")
+    push_line(mut out, "            </div>")
     push_line(mut out, "          </section>")
 }
 
@@ -435,7 +438,7 @@ pub fn render_index_html() -> str {
     push_line(mut out, "  <link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"/assets/living/fonts/Geist-Variable.woff2\" crossorigin>")
     push_line(mut out, "  <link rel=\"preload\" as=\"fetch\" href=\"/assets/living/atelier-blood.wasm?v=$v\" crossorigin>")
     push_line(mut out, "  <link rel=\"stylesheet\" href=\"/assets/living/atelier-blood.css?v=$v\">")
-    push_line(mut out, "  <script defer src=\"/assets/living/atelier-blood-host.js?v=$v\" data-wasm=\"/assets/living/atelier-blood.wasm?v=$v\" data-fresco-desktop=\"/assets/living/fresco-desktop.bfsc?v=$v\" data-fresco-phone=\"/assets/living/fresco-phone.bfsc?v=$v\"></script>")
+    push_line(mut out, "  <script defer src=\"/assets/living/atelier-blood-host.js?v=20261226e\" data-wasm=\"/assets/living/atelier-blood.wasm?v=$v\" data-fresco-desktop=\"/assets/living/fresco-desktop.bfsc?v=$v\" data-fresco-phone=\"/assets/living/fresco-phone.bfsc?v=$v\"></script>")
     push_line(mut out, "</head>")
     push_line(mut out, "<body>")
     push_line(mut out, "  <main class=\"atelier\" id=\"atelier\">")
