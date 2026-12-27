@@ -195,7 +195,7 @@ export const LANDMARKS = [
         { label: 'Selected Works', value: '8 Selected Works' }
       ],
       projects: [
-        { name: "Freedom Labs", badge: 'slop', image: "../freedomlabs/assets/logo.svg", detail: "", href: "/freedomlabs/" },
+        { name: "Freedom Labs", badge: 'slop', image: "../images/freedomlabs-page-preview.jpg", detail: "", href: "/freedomlabs/" },
         { name: "Cock Trainer", badge: 'slop', image: "../images/cock-trainer-tile.svg", detail: "", href: "/cocktrainer/" },
         {
           name: "Freedom AI",
@@ -214,7 +214,7 @@ export const LANDMARKS = [
         {
           name: "GoonSahur",
           badge: 'slop',
-          image: '../images/goonsahur-promo.jpg',
+          image: '../images/goonsahur-text-tile.svg',
           href: 'https://testflight.apple.com/join/MPYWAHQB',
           detail: "Personal phone restriction app to help with sexual compulsions and infidelity"
         },
