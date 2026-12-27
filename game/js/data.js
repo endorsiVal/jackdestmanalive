@@ -192,9 +192,12 @@ export const LANDMARKS = [
       title: 'The Research Lab',
       lead: 'An observatory of frontier AI engineering, WebGPU/WASM runtimes, neural simulation, and systems built from first principles.',
       stats: [
-        { label: 'Selected Works', value: '11 Selected Works' }
+        { label: 'Selected Works', value: '9 Selected Works' }
       ],
       projects: [
+        { name: "Atlas game", badge: 'slop', image: "../game/textures/capitol-fresco.webp", detail: "Explore a 3D mini world.", href: "/game/" },
+        { name: "Freedom Labs", badge: 'slop', image: "../freedomlabs/assets/logo.svg", detail: "", href: "/freedomlabs/" },
+        { name: "Cock Trainer", badge: 'slop', image: "../images/cock-trainer-tile.svg", detail: "", href: "/cocktrainer/" },
         {
           name: "Freedom AI",
           badge: 'slop',
@@ -234,11 +237,6 @@ export const LANDMARKS = [
           image: '../images/img4.png',
           detail: "Project to promote productivity and communication in the workplace, enabled with features to promote a hybrid work environment Slack application built utilizing OpenAI’s GPT-3 Model and deployed through Heroku in order deliver in house customer service to company employees and store pending support tickets"
         },
-        { name: "Cock Trainer", badge: 'slop', image: "../images/cock-trainer-tile.svg", detail: "", href: "/cocktrainer/" },
-        { name: "Freedom Labs", badge: 'slop', image: "../freedomlabs/assets/logo.svg", detail: "", href: "/freedomlabs/" },
-        { name: "Diamond Math", badge: 'slop', image: "../baseball/assets/og.jpg", detail: "Free baseball stat calculators and fantasy draft tools.", href: "/baseball/" },
-        { name: "Atlas game", badge: 'slop', image: "../game/textures/capitol-fresco.webp", detail: "Explore a 3D mini world.", href: "/game/" },
-        { name: "Atluri family tree", badge: 'slop', image: "../images/atluri-tree-tile.svg", detail: "The Atluri family tree.", href: "/atluri/" },
       ],
       actions: [
         { label: 'Launch Freedom AI ↗', href: 'https://jackdestmanalive.com/inference/', external: true },

@@ -2250,3 +2250,13 @@ html:not(.js) .loupes { display: none; }
   }
   .js .folio-shell.is-open { transform: none; }
 }
+
+/* Expanded folio keeps readable cards at phone and tablet widths. */
+@media (max-width: 1024px) {
+  .folio-shell.is-expanded .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .folio-shell.is-expanded .project-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.project-card, .project-body { min-width: 0; }
+.project-card h3, .project-card p, .project-card li { overflow-wrap: anywhere; }
