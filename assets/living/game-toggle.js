@@ -5,6 +5,12 @@
   const frame = document.getElementById('game-view');
   const tabs = [...dock.querySelectorAll('.dock-tab')];
   let gameMode = false;
+  let seen = false;
+  try { seen = localStorage.getItem('game-toggle-invited') === '1'; } catch (_) {}
+  if (!seen && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    toggle.classList.add('is-inviting');
+    setTimeout(() => toggle.classList.remove('is-inviting'), 18000);
+  }
   function setMode(on) {
     if (on && !frame.getAttribute('src')) frame.src = '/game/';
     gameMode = on;
@@ -16,7 +22,11 @@
     tabs.forEach(tab => { tab.tabIndex = on ? -1 : 0; });
     frame.tabIndex = on ? 0 : -1;
   }
-  toggle.addEventListener('click', () => setMode(!gameMode));
+  toggle.addEventListener('click', () => {
+    toggle.classList.remove('is-inviting');
+    try { localStorage.setItem('game-toggle-invited', '1'); } catch (_) {}
+    setMode(!gameMode);
+  });
   frame.addEventListener('load', () => {
     try {
       const back = frame.contentDocument.querySelector('.back-link');

@@ -17,3 +17,13 @@ body.game-mode #nav-dock .dock-lens { opacity: 0; }
 /* Switch views without a partial dock or overlay layout. */
 #nav-dock, #nav-dock .dock-tab, #nav-dock .dock-sep { transition: none; }
 #game-view, body.game-mode #game-view { transition: opacity 260ms ease; }
+
+/* A brief warm invitation, with no movement for visitors who prefer reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .game-mode-control.is-inviting { animation: game-invitation 3.6s ease-in-out infinite; }
+  .game-mode-control.is-inviting:hover, .game-mode-control.is-inviting:focus { animation-play-state: paused; }
+  @keyframes game-invitation {
+    0%, 100% { background: rgba(235, 185, 104, .10); box-shadow: 0 0 3px rgba(205, 125, 49, .16); }
+    50% { background: rgba(235, 185, 104, .22); box-shadow: 0 0 12px 3px rgba(205, 125, 49, .32); }
+  }
+}
