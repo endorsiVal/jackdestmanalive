@@ -100,77 +100,27 @@ export const LANDMARKS = [
     triggerOffset: [0, 3.85], // Front marble portico arrival pad facing Belvedere!
     autoPopup: true,
     icon: 'youtube',
-    summary: 'Product & ML Software Engineer at YouTube, Founder & CEO at Redacted AI Lab, plus prior roles across IMC, Google, Snap, NVIDIA, AMD & NASA.',
+    summary: 'Product & ML Software Engineer at YouTube, Founder & CEO at Redacted AI Lab.',
     content: {
       kicker: 'II · Career & Work Ledger',
       title: 'YouTube Office & Career',
-      lead: 'Product & ML Software Engineer on YouTube OTT Recommendations in San Bruno — building large-scale video & show ranking systems and Founder & CEO of Redacted AI Lab.',
+      lead: 'Product & ML Software Engineer at YouTube. Founder & CEO at Redacted AI Lab.',
       heroImage: './textures/capitol-fresco.webp',
       heroCaption: 'Capitol of Creation · Inspired by the Main Fresco Rotunda',
       stats: [
-        { label: 'Current Role', value: 'YouTube · ML SWE' },
-        { label: 'NFL Sunday Ticket', value: '2.8M+ Paid Subs' },
+        { label: 'Current Role', value: 'Product & ML Software Engineer' },
         { label: 'Venture', value: 'Redacted AI Lab' }
       ],
       timeline: [
-        {
-          org: 'YouTube',
-          role: 'Product & ML Software Engineer · OTT Recommendations',
-          period: 'Aug 2024 – Present',
-          location: 'San Bruno, CA',
-          current: true,
-          detail: 'Designing and improving YouTube TV & Primetime channel ML recommendation pipelines (C++/Python); launched NFL Sunday Ticket embargoed video demotion and creator commentary airing recommendations for 2.8M+ paid subscribers.'
-        },
-        {
-          org: 'Redacted AI Lab',
-          role: 'Founder & CEO',
-          period: 'Sep 2025 – Present',
-          location: 'Independent Lab',
-          current: true,
-          detail: 'Leading research and interactive AI systems — zero-markup frontier model routing, private on-device WebGPU/WASM inference, and formal verification tooling.'
-        },
-        {
-          org: 'IMC Trading',
-          role: 'Software Engineer Intern · Equity Options Strategy',
-          period: 'Summer 2024',
-          location: 'Chicago, IL',
-          detail: 'Built low-latency Java/Python trading components computing and distributing options across Hittee Trading Engines.'
-        },
-        {
-          org: 'Google',
-          role: 'Software Engineer Intern · Argos Video Accelerator',
-          period: 'Summer 2023',
-          location: 'Sunnyvale, CA',
-          detail: 'Modeled VTMON thermal sensors & CSR firmware throttling for 30,000+ Argos ASIC video transcoder chips; built gRPC thermal event injection testing.'
-        },
-        {
-          org: 'Snap Inc.',
-          role: 'Software Engineer Intern · Ads Ranking',
-          period: 'Spring 2023',
-          location: 'Palo Alto, CA',
-          detail: 'Implemented the Cappuccino conversion measurement framework across 37M+ daily ad deployments, saving $350K+/year in compute.'
-        },
-        {
-          org: 'NVIDIA',
-          role: 'Software Engineer Intern · Automotive OS',
-          period: 'Summer 2022',
-          location: 'Santa Clara, CA',
-          detail: 'Overhauled Shield TV Tegra Android builds for 50+ engineers, built Omniverse HAL socket injection, and shipped dual-display Android Automotive features to 900K+ users.'
-        },
-        {
-          org: 'AMD',
-          role: 'Embedded Software Engineer Intern · OpenBMC',
-          period: 'Fall 2021',
-          location: 'Santa Clara, CA',
-          detail: 'Shipped OpenBMC firmware (+18% datacenter efficiency) and Redfish BIOS verification deployed across 85% of Xilinx servers.'
-        },
-        {
-          org: 'Sock Club & NASA',
-          role: 'Software Engineer Intern',
-          period: '2020 – 2021',
-          location: 'Austin & Houston, TX',
-          detail: 'Built GPT-3 SEO pipelines (+3.7K clicks/day) & automated design tooling (saving 4,500 hrs/yr) at Sock Club; researched autonomous Wave Frontier Detector semantic mapping & Azure Kinect calibration at NASA.'
-        }
+        { org: "YouTube", role: "Product & ML Software Engineer", period: "Aug 2024 – Present", location: "", detail: "", current: true },
+        { org: "Redacted AI Lab", role: "Founder & CEO", period: "Sep 2025 – Present", location: "", detail: "", current: true },
+        { org: "IMC Trading", role: "Incoming Software Engineer Intern", period: "Summer 2024", location: "", detail: "" },
+        { org: "Google", role: "Software Engineer Intern", period: "Summer 2023", location: "", detail: "" },
+        { org: "Snap inc.", role: "Software Engineer Intern", period: "Spring 2023", location: "", detail: "" },
+        { org: "NVIDIA", role: "Software Engineer Intern", period: "Summer 2022", location: "", detail: "" },
+        { org: "AMD", role: "Embedded Software Engineer Intern", period: "Fall 2021", location: "", detail: "" },
+        { org: "Sock Club", role: "Software Engineer Intern", period: "Summer 2021", location: "", detail: "" },
+        { org: "NASA", role: "Software Engineer Intern", period: "Summer 2020", location: "", detail: "" }
       ],
       actions: [
         { label: 'Full Work Ledger', href: '../#work', external: false },
@@ -199,35 +149,19 @@ export const LANDMARKS = [
     content: {
       kicker: 'III · Athlete & Bouldering Sanctuary',
       title: 'The Acropolis Climbing Gym',
-      lead: 'Carved from real Texas limestone roof texture sampled straight from Aarya’s overhang climb. Climbing is where problem-solving turns physical — reading tension, heel hooks, and micro-crimps under gravity.',
+      lead: 'Climbing is my main sport. I climb at Benchmark Climbing in San Francisco and Nova Boulders, compete in the Spray Lords league, and climb Hueco Tanks on El Paso trips.',
       heroImage: './textures/climbing-hero.webp',
-      heroCaption: 'Aarya Atluri pulling through a steep Texas limestone overhang',
+      heroCaption: 'Aarya Atluri rock climbing under a limestone overhang',
       stats: [
-        { label: 'Discipline', value: 'Bouldering & Roofs' },
-        { label: 'Rock Heritage', value: 'Austin Limestone' },
-        { label: 'Ethos', value: 'Athlete & Engineer' }
+        { label: 'Gym', value: 'Benchmark Climbing · San Francisco' },
+        { label: 'League', value: 'Spray Lords' },
+        { label: 'Membership', value: 'Movement · All Locations' }
       ],
       achievements: [
-        {
-          badge: 'Roof Bouldering',
-          title: 'Steep Limestone Overhang Specialist',
-          detail: 'Cut-loose tension moves, compression slopers, and high-heel roof sequences on steep Austin karst limestone and sculpted gym overhangs.'
-        },
-        {
-          badge: 'Austin Roots',
-          title: 'UT Austin Crag & Gym Progression',
-          detail: 'Balancing Computer Engineering at UT Austin with relentless training sessions — applying the same iterative debugging mindset to crux sequences.'
-        },
-        {
-          badge: 'Training Philosophy',
-          title: '“HOW TO GET JACKED” Dispatch',
-          detail: 'Strength, mobility, finger endurance, and refusing to drop the project on the last move. (Plus Tyler1’s immortal advice on the blog.)'
-        },
-        {
-          badge: 'Crag Kit',
-          title: 'Curated Bouldering Gear & Craft',
-          detail: 'Kawa Club Aerum 800 down puffer for cold crag approaches, handmade Bulgarian Faza Confession boar-bristle brush, Arc’teryx Kragg bouldering pants & Vibram approach shoes.'
-        }
+        { badge: 'Climbing', title: 'Gyms', detail: 'Benchmark Climbing on Van Ness in San Francisco and Nova Boulders.' },
+        { badge: 'Competition', title: 'Spray Lords', detail: 'Competes in the Spray Lords league.' },
+        { badge: 'Outdoors', title: 'Hueco Tanks', detail: 'Climbs Hueco Tanks on El Paso trips.' },
+        { badge: 'Recovery', title: 'Yoga', detail: 'Heated vinyasa for recovery.' }
       ],
       actions: [
         { label: 'Read “HOW TO GET JACKED”', href: '../post1.html', external: false },
@@ -258,49 +192,47 @@ export const LANDMARKS = [
       title: 'The Research Lab',
       lead: 'An observatory of frontier AI engineering, WebGPU/WASM runtimes, neural simulation, and systems built from first principles.',
       stats: [
-        { label: 'Shipped Works', value: '6 Core Systems' },
-        { label: 'Freedom AI', value: '0% Markup · 36 Models' },
-        { label: 'Verification', value: 'Lean 4 + WASM' }
+        { label: 'Selected Works', value: '6 Selected Works' }
       ],
       projects: [
         {
-          name: 'Freedom AI',
+          name: "Freedom AI",
           badge: 'Live · AI',
           image: '../inference/og-card.png',
           href: 'https://jackdestmanalive.com/inference/',
-          detail: 'American-built AI chat & isolated Code Studio with frontier open- and closed-source models at raw provider cost (0% margin), free private on-device AI, and Verve WebAssembly cap proofs.'
+          detail: "Clean American-built AI chat and isolated Code Studio with 28 open- and closed-source frontier models at raw provider cost (0% margin), free private on-device AI, and Verve WebAssembly cap proofs"
         },
         {
-          name: 'Perception',
+          name: "Perception",
           badge: 'Live · Neural',
           image: '../perception/assets/og-card.png',
           href: 'https://jackdestmanalive.com/perception/',
-          detail: 'Interactive 3D cortical model & neural simulation estimating how visual brain pathways respond to human facial appearance.'
+          detail: "Simulate and score how people will treat you based on brain perception of your appearance"
         },
         {
-          name: 'GoonSahur',
+          name: "GoonSahur",
           badge: 'iOS · TestFlight',
           image: '../images/goonsahur-promo.jpg',
           href: 'https://testflight.apple.com/join/MPYWAHQB',
-          detail: 'Personal iOS focus & phone restriction app designed to build discipline and break compulsive habits.'
+          detail: "Personal phone restriction app to help with sexual compulsions and infidelity"
         },
         {
-          name: 'Iverson Model (2020)',
+          name: "Iverson Model - 2020",
           badge: 'ML · Sports',
           image: '../images/images.jpg',
-          detail: 'Basketball betting odds ML classifier trained on 18.9K match statistics achieving an estimated +11% return edge over Vegas lines.'
+          detail: "Train and develop a betting odds determining Machine Learning model based on 18.9k basketball statistics, using Azure Data Classification Tool Deploy a program to utilize model to estimate outcomes to every match and statistical over/under betting odds for the next year and estimated 11% greater odds of return when compared to Vegas odds"
         },
         {
-          name: 'DisCollectibles (2020)',
+          name: "DisCollectibles - 2020",
           badge: 'Platform',
           image: '../images/img3.png',
-          detail: 'Centralized community marketplace and live statistics engine launched across 100+ Discord communities.'
+          detail: "Discord application utilizing a centralized database storing user statistics and enabling a user marketplace with the purpose of increasing user interaction in various communities Launch an application in 100+ communities to track user statistics and allow moderators to enable growth and engagement"
         },
         {
-          name: 'ServiceIQ (2020)',
+          name: "ServiceIQ - 2020",
           badge: 'GPT-3 · Slack',
           image: '../images/img4.png',
-          detail: 'Early OpenAI GPT-3 Slack workplace assistant automating internal employee support & ticket routing.'
+          detail: "Project to promote productivity and communication in the workplace, enabled with features to promote a hybrid work environment Slack application built utilizing OpenAI’s GPT-3 Model and deployed through Heroku in order deliver in house customer service to company employees and store pending support tickets"
         }
       ],
       actions: [
@@ -345,8 +277,8 @@ export const LANDMARKS = [
       ],
       quote: {
         label: 'Current Fav Quote',
-        text: '“Fuck you, Watch this”',
-        cite: '— Jeremy Allen White in ‘The Bear’'
+        text: '“In all timelines, in all possibilities, only you can show me this.”',
+        cite: '— Viktor in ‘Arcane’'
       }
     }
   },
@@ -371,18 +303,14 @@ export const LANDMARKS = [
     content: {
       kicker: 'VI · About & Cultural Arena',
       title: 'Longhorn Amphitheater',
-      lead: 'B.Sc. Electrical & Computer Engineering — The University of Texas at Austin (2024). Athlete, engineer, music obsessive, and passionate hoops debater.',
+      lead: "My name is Aarya Atluri and I am an engineer at YouTube. I really enjoy rock climbing, playing video games, reading, and listening to music. I love most music, some of my favorite artists are Kanye West, Lana Del Rey, Ludwin Goransson, Dominic Fike, Shawn Mendes, and Frank Ocean. I also love watching basketball and my favorite players are Kobe, Rose, Luka, and Lebron(MJ is terrible btw). Also, if you think Ja Morant is good, please just block me on platforms.",
       heroImage: '../images/IMG.JPG',
       heroCaption: 'Late-night road trips & memories outside the lab',
       stats: [
-        { label: 'Alma Mater', value: 'UT Austin · ECE ’24' },
-        { label: 'Hoops Pantheon', value: 'Kobe · Rose · Luka · LeBron' },
-        { label: 'Soundtrack', value: 'Ye · Frank · Göransson' }
+        { label: 'Education', value: 'UT Austin · Electrical & Computer Engineering' }
       ],
       highlights: [
-        'Music Rotation: Kanye West, Lana Del Rey, Ludwig Göransson, Dominic Fike, Shawn Mendes, and Frank Ocean.',
-        'Basketball Pantheon: Kobe Bryant, Derrick Rose, Luka Dončić, and LeBron James (“MJ is terrible btw — and if you think Ja Morant is good, please just block me on platforms”).',
-        'Hobbies: Rock climbing steep overhangs, playing video games, reading, building ambitious software, and hanging out with Titan.'
+        'Planning to complete ECE 313 beginning Spring 2027.'
       ],
       actions: [
         { label: 'Read Full Bio', href: '../#intro', external: false },

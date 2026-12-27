@@ -5,7 +5,7 @@ import {
   ATMOSPHERES,
   getTerrainInfo,
   getSurfaceRadius
-} from './data.js';
+} from './data.js?v=8';
 import { createMaterialLibrary } from './materials.js';
 import {
   buildPlanetCore,
@@ -490,8 +490,8 @@ async function boot() {
             <h3 class="ledger-org">${escapeHtml(item.org)}</h3>
             <span class="ledger-period">${escapeHtml(item.period)}</span>
           </div>
-          <p class="ledger-role">${escapeHtml(item.role)} · ${escapeHtml(item.location)}</p>
-          <p class="ledger-detail">${escapeHtml(item.detail)}</p>
+          <p class="ledger-role">${escapeHtml(item.role)}${item.location ? ` · ${escapeHtml(item.location)}` : ''}</p>
+          ${item.detail ? `<p class="ledger-detail">${escapeHtml(item.detail)}</p>` : ''}
         </li>
       `).join('')}</ol>`);
     }
