@@ -2226,3 +2226,27 @@ html:not(.js) .loupes { display: none; }
     background: #141e29 !important;
   }
 }
+
+/* The folio is always full-sized, including while fading in or out. */
+.js .folio-shell, .js .folio-shell.is-wide, .js .folio-shell.is-expanded {
+  width: min(1120px, calc(100vw - 64px)); left: 50%;
+  transform: translate3d(-50%, 0, 0); transition: opacity 260ms ease, background 500ms ease;
+}
+.js .folio-shell.is-open { transform: translate3d(-50%, 0, 0); }
+#folio-expand, .folio-drag-handle { display: none; }
+.about-contact-button {
+  box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 48px; padding: 12px 18px; border-radius: 999px;
+  border: 1.5px solid var(--ink-accent); color: var(--ink-primary);
+  background: var(--glass-card-bg); font-size: 13.5px; font-weight: 600;
+  text-decoration: none; transition: background 220ms ease, box-shadow 220ms ease;
+}
+.about-contact-button:hover, .about-contact-button:focus-visible { box-shadow: 0 0 0 3px var(--glass-border); }
+@media (max-width: 1024px) {
+  .js .folio-shell, .js .folio-shell.is-wide, .js .folio-shell.is-expanded, .js .folio-shell.is-tall {
+    left: 10px; right: 10px; width: auto; top: auto;
+    height: min(84dvh, calc(100% - 104px), 780px);
+    transform: none; transition: opacity 260ms ease, background 500ms ease;
+  }
+  .js .folio-shell.is-open { transform: none; }
+}

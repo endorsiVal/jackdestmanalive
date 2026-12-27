@@ -340,7 +340,7 @@
 
       folioShell.classList.toggle('is-open', activeCh >= 0);
       folioShell.classList.toggle('is-wide', isWide);
-      folioShell.classList.toggle('is-expanded', isExpanded);
+      folioShell.classList.toggle('is-expanded', activeCh >= 0);
       folioShell.classList.toggle('is-tall', portrait && isTall && activeCh >= 0);
       folioShell.setAttribute('aria-hidden', activeCh >= 0 ? 'false' : 'true');
       if (folioExpand) folioExpand.setAttribute('aria-pressed', String(isExpanded));
@@ -1029,91 +1029,6 @@
         }
       }
     });
-
-    // Native iOS-grade mobile bottom sheet (Tall/Standard detents, flick-dismiss, horizontal chapter swipe)
-    const folioBarEl = document.querySelector('.folio-bar');
-    if (folioBarEl) {
-      let touchActive = false;
-      let axis = '';
-      let startX = 0;
-      let startY = 0;
-      let lastX = 0;
-      let lastY = 0;
-      let lastT = 0;
-      let velX = 0;
-      let velY = 0;
-
-      folioBarEl.addEventListener('touchstart', (e) => {
-        if (!isPortraitLayout() || w.ab_active_chapter(statePtr) < 0 || e.touches.length !== 1) return;
-        const t = e.touches[0];
-        startX = lastX = t.clientX;
-        startY = lastY = t.clientY;
-        lastT = performance.now();
-        velX = 0;
-        velY = 0;
-        axis = '';
-        touchActive = true;
-        folioShell.classList.add('is-sheet-dragging');
-        folioShell.style.transition = 'none';
-      }, { passive: true });
-
-      folioBarEl.addEventListener('touchmove', (e) => {
-        if (!touchActive || e.touches.length !== 1) return;
-        const t = e.touches[0];
-        const now = performance.now();
-        const dtMs = Math.max(1, now - lastT);
-        const dx = t.clientX - startX;
-        const dy = t.clientY - startY;
-        velX = velX * 0.4 + ((t.clientX - lastX) / dtMs) * 0.6;
-        velY = velY * 0.4 + ((t.clientY - lastY) / dtMs) * 0.6;
-        lastX = t.clientX;
-        lastY = t.clientY;
-        lastT = now;
-
-        if (!axis && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
-          axis = Math.abs(dx) > Math.abs(dy) * 1.25 ? 'x' : 'y';
-        }
-        if (axis === 'y') {
-          const detent = w.ab_sheet_detent(statePtr) >>> 0;
-          const offset = w.ab_sheet_drag_offset(dy, detent);
-          folioShell.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0)`;
-        } else if (axis === 'x') {
-          const nudge = Math.max(-22, Math.min(22, dx * 0.25));
-          folioShell.style.transform = `translate3d(${nudge.toFixed(1)}px, 0, 0)`;
-        }
-      }, { passive: true });
-
-      const finishSheetGesture = (e) => {
-        if (!touchActive) return;
-        touchActive = false;
-        folioShell.classList.remove('is-sheet-dragging');
-        folioShell.style.transition = '';
-        folioShell.style.transform = '';
-        const t = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0] : null;
-        const endX = t ? t.clientX : lastX;
-        const endY = t ? t.clientY : lastY;
-        const dx = endX - startX;
-        const dy = endY - startY;
-        w.ab_note_input(statePtr, nowSec());
-
-        if (axis === 'x') {
-          const step = w.ab_sheet_swipe_chapter(dx, dy, velX);
-          if (step !== 0) {
-            w.ab_step_chapter(statePtr, step);
-            syncUiFromState(true, true, step);
-          }
-          return;
-        }
-        const outcome = w.ab_sheet_release(statePtr, dy, velY) >>> 0;
-        if (outcome === 2) {
-          syncUiFromState(true, false);
-        } else {
-          syncUiFromState(false, false);
-        }
-      };
-      folioBarEl.addEventListener('touchend', finishSheetGesture, { passive: true });
-      folioBarEl.addEventListener('touchcancel', finishSheetGesture, { passive: true });
-    }
 
     loupeEls.forEach((el) => {
       el.addEventListener('pointerenter', () => {

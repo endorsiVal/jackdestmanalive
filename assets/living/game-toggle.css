@@ -13,3 +13,7 @@ body.game-mode #nav-dock .dock-tab, body.game-mode #nav-dock .dock-sep { max-wid
 body.game-mode #nav-dock .dock-lens { opacity: 0; }
 @media (max-width: 1024px) { .game-mode-control { flex-basis: 30px; width: 30px; height: 36px; } body.game-mode #nav-dock .game-mode-control { flex-basis: 36px; width: 36px; } }
 @media (prefers-reduced-motion: reduce) { #nav-dock, #nav-dock .dock-tab, #nav-dock .dock-sep, #game-view, .game-mode-control { transition-duration: 0.01ms; } }
+
+/* Switch views without a partial dock or overlay layout. */
+#nav-dock, #nav-dock .dock-tab, #nav-dock .dock-sep { transition: none; }
+#game-view, body.game-mode #game-view { transition: opacity 260ms ease; }

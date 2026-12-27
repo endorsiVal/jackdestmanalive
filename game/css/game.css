@@ -1531,3 +1531,10 @@ body.has-astrolabe-open .onboard-pill {
     animation: none !important;
   }
 }
+
+/* Open each landmark at its full size without a sliding partial state. */
+.folio-modal, .folio-modal.is-open, .places-sheet, .places-sheet.is-open { transform: none; transition: opacity 260ms ease; }
+@media (max-width: 960px) {
+  .folio-modal { top: max(10px, env(safe-area-inset-top)); bottom: max(10px, env(safe-area-inset-bottom)); height: auto; max-height: none; }
+  .folio-modal, .folio-modal.is-open, .places-sheet, .places-sheet.is-open { transform: none; }
+}
