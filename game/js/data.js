@@ -192,48 +192,53 @@ export const LANDMARKS = [
       title: 'The Research Lab',
       lead: 'An observatory of frontier AI engineering, WebGPU/WASM runtimes, neural simulation, and systems built from first principles.',
       stats: [
-        { label: 'Selected Works', value: '6 Selected Works' }
+        { label: 'Selected Works', value: '11 Selected Works' }
       ],
       projects: [
         {
-          name: "Freedom AI",
+          name: "Freedom AI (slop)",
           badge: 'Live · AI',
           image: '../inference/og-card.png',
           href: 'https://jackdestmanalive.com/inference/',
           detail: "Clean American-built AI chat and isolated Code Studio with 28 open- and closed-source frontier models at raw provider cost (0% margin), free private on-device AI, and Verve WebAssembly cap proofs"
         },
         {
-          name: "Perception",
+          name: "Perception (slop)",
           badge: 'Live · Neural',
           image: '../perception/assets/og-card.png',
           href: 'https://jackdestmanalive.com/perception/',
           detail: "Simulate and score how people will treat you based on brain perception of your appearance"
         },
         {
-          name: "GoonSahur",
+          name: "GoonSahur (slop)",
           badge: 'iOS · TestFlight',
           image: '../images/goonsahur-promo.jpg',
           href: 'https://testflight.apple.com/join/MPYWAHQB',
           detail: "Personal phone restriction app to help with sexual compulsions and infidelity"
         },
         {
-          name: "Iverson Model - 2020",
+          name: "Iverson Model - 2020 (slop)",
           badge: 'ML · Sports',
           image: '../images/images.jpg',
           detail: "Train and develop a betting odds determining Machine Learning model based on 18.9k basketball statistics, using Azure Data Classification Tool Deploy a program to utilize model to estimate outcomes to every match and statistical over/under betting odds for the next year and estimated 11% greater odds of return when compared to Vegas odds"
         },
         {
-          name: "DisCollectibles - 2020",
+          name: "DisCollectibles - 2020 (slop)",
           badge: 'Platform',
           image: '../images/img3.png',
           detail: "Discord application utilizing a centralized database storing user statistics and enabling a user marketplace with the purpose of increasing user interaction in various communities Launch an application in 100+ communities to track user statistics and allow moderators to enable growth and engagement"
         },
         {
-          name: "ServiceIQ - 2020",
+          name: "ServiceIQ - 2020 (slop)",
           badge: 'GPT-3 · Slack',
           image: '../images/img4.png',
           detail: "Project to promote productivity and communication in the workplace, enabled with features to promote a hybrid work environment Slack application built utilizing OpenAI’s GPT-3 Model and deployed through Heroku in order deliver in house customer service to company employees and store pending support tickets"
-        }
+        },
+        { name: "Cock Trainer (slop)", badge: "", image: "../images/cock-trainer-tile.svg", detail: "" },
+        { name: "Freedom Labs (slop)", badge: "", image: "../freedomlabs/assets/logo.svg", detail: "", href: "/freedomlabs/" },
+        { name: "Diamond Math (slop)", badge: "", image: "../baseball/assets/og.jpg", detail: "Free baseball stat calculators and fantasy draft tools.", href: "/baseball/" },
+        { name: "Atlas game (slop)", badge: "", image: "../game/textures/capitol-fresco.webp", detail: "Explore a 3D mini world.", href: "/game/" },
+        { name: "Atluri family tree (slop)", badge: "", image: "../images/atluri-tree-tile.svg", detail: "The Atluri family tree.", href: "/atluri/" },
       ],
       actions: [
         { label: 'Launch Freedom AI ↗', href: 'https://jackdestmanalive.com/inference/', external: true },
