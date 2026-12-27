@@ -214,6 +214,9 @@ priv fn render_projects_section(mut out: std.bytes.Bytes) {
             push_escaped_text(mut out, text)
             out.push_str("</p>\n")
         }
+        if proj.title == "GoonSahur" {
+            push_line(mut out, "                  <a class=\"about-contact-button goonsahur-download\" href=\"https://goonsahur.com\" target=\"_blank\" rel=\"noopener noreferrer\">Download</a>")
+        }
         if !proj.bullets.is_empty() {
             push_line(mut out, "                  <ul>")
             for b in proj.bullets {
@@ -304,7 +307,6 @@ priv fn render_wishlist_section(mut out: std.bytes.Bytes) {
         if wi > 0 { out.push_byte('\n') }
         let cat_slug = atelier.core.wish_category_slug(item.category)
         let card_cls = if item.is_grail { "wish-card is-grail" } else { "wish-card" }
-        let badge_cls = if item.is_grail { "project-badge wish-badge-grail" } else { "project-badge" }
         out.push_str("              <article")
         push_attr(mut out, "class", card_cls)
         push_attr(mut out, "data-wish-cat", cat_slug)
@@ -318,16 +320,8 @@ priv fn render_wishlist_section(mut out: std.bytes.Bytes) {
         push_attr(mut out, "alt", item.img_alt)
         push_attr(mut out, "src", item.img_src)
         out.push_str(" width=\"960\" height=\"540\" loading=\"lazy\">\n")
-        out.push_str("                  <span")
-        push_attr(mut out, "class", badge_cls)
-        out.push_byte('>')
-        push_escaped_text(mut out, item.badge)
-        out.push_str("</span>\n")
         push_line(mut out, "                </a>")
         push_line(mut out, "                <div class=\"wish-body\">")
-        out.push_str("                  <p class=\"wish-brand\">")
-        push_escaped_text(mut out, item.brand)
-        out.push_str("</p>\n")
         push_line(mut out, "                  <h3>")
         out.push_str("                    <a")
         push_attr(mut out, "href", item.href)
@@ -337,9 +331,6 @@ priv fn render_wishlist_section(mut out: std.bytes.Bytes) {
         out.push_str(" <span class=\"project-arrow\" aria-hidden=\"true\">↗</span>\n")
         push_line(mut out, "                    </a>")
         push_line(mut out, "                  </h3>")
-        out.push_str("                  <p>")
-        push_escaped_text(mut out, item.description)
-        out.push_str("</p>\n")
         push_line(mut out, "                </div>")
         push_line(mut out, "              </article>")
     }

@@ -214,8 +214,8 @@ export const LANDMARKS = [
         {
           name: "GoonSahur",
           badge: 'slop',
-          image: '../images/goonsahur-text-tile.svg',
-          href: 'https://testflight.apple.com/join/MPYWAHQB',
+          image: 'https://goonsahur.com/og-v2.png',
+          href: 'https://goonsahur.com',
           detail: "Personal phone restriction app to help with sexual compulsions and infidelity"
         },
         {
@@ -368,17 +368,13 @@ export const LANDMARKS = [
           href: 'https://kawa.club/products/aerum-800-down-jacket-black'
         },
         {
-          name: 'Faza Confession Brush',
-          brand: 'Handmade · Crag',
-          image: '../assets/living/wishlist/faza-confession-brush.webp',
-          href: 'https://fazabrushes.com/products/confession-beech-wood'
-        },
-        {
           name: 'Arc’teryx Kragg Approach Shoes',
           brand: 'Approach · Vibram',
           image: '../assets/living/wishlist/arcteryx-kragg-shoes.webp',
           href: 'https://arcteryx.com/us/en/shop/mens/kragg-shoe-0078'
-        }
+        },
+        { name: 'VIBAe Sandal Slides', brand: '', image: '../assets/living/wishlist/vibae-leather-slides.webp', href: 'https://vibae.com/en-us/collections/sandals-slides' },
+        { name: 'Aston Martin DB12', brand: '', image: 'https://www.astonmartin.com/-/media/models---db12/db12_hero_2-copy.jpg?mw=1920&rev=-1&extension=webp&hash=F870BA0B8507BDCC8CF1C6CE7C7121F0', href: 'https://www.astonmartin.com/en-us/models/db12' }
       ],
       actions: [
         { label: 'View Complete Wishlist', href: '../#wishlist', external: false }

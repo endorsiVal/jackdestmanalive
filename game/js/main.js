@@ -5,7 +5,7 @@ import {
   ATMOSPHERES,
   getTerrainInfo,
   getSurfaceRadius
-} from './data.js?v=14';
+} from './data.js?v=15';
 import { createMaterialLibrary } from './materials.js';
 import {
   buildPlanetCore,
@@ -528,7 +528,6 @@ async function boot() {
         <a class="mini-project-card" href="${escapeHtml(gr.href)}" target="_blank" rel="noopener noreferrer">
           <img src="${escapeHtml(gr.image)}" alt="${escapeHtml(gr.name)}" loading="lazy">
           <div>
-            <span class="mini-project-badge">${escapeHtml(gr.brand)}</span>
             <h4>${escapeHtml(gr.name)} ↗</h4>
           </div>
         </a>

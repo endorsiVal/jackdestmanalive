@@ -2191,6 +2191,12 @@ html:not(.js) .loupes { display: none; }
     background: #141e29 !important;
   }
 }
+@media (max-width: 1024px) { .folio-shell.is-expanded .wishlist-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 600px) { .folio-shell.is-expanded .wishlist-grid, .wishlist-grid { grid-template-columns: minmax(0,1fr); } }
+.wish-card, .wish-body { min-width: 0; }
+.wish-card h3 { margin: 0; overflow-wrap: anywhere; }
+.goonsahur-download { margin-top: 14px; }
+
 "#
 
 priv const POST1_CSS_BODY: str = r#"    * { box-sizing: border-box; }

@@ -1237,8 +1237,7 @@
         const len = writeScratchStr(slug);
         const filterIdx = w.ab_wish_filter_from_slug(strPtr, len);
         const packed = w.ab_set_wish_filter(statePtr, filterIdx >>> 0) >>> 0;
-        const mask = packed & 0xff;
-        const visible = packed >>> 8;
+        const visible = wishCards.filter(card => slug === 'all' || card.dataset.wishCat === slug).length;
 
         // FLIP: snapshot First positions of visible cards before filter
         const animateFlip = !prefersReducedMotion.matches;
@@ -1259,13 +1258,13 @@
         const newlyShown = [];
         wishCards.forEach((card, i) => {
           const wasHidden = card.hidden;
-          const show = (mask & (1 << i)) !== 0;
+          const show = slug === 'all' || card.dataset.wishCat === slug;
           card.hidden = !show;
           card.classList.remove('is-entering');
           if (show && wasHidden) newlyShown.push(card);
         });
 
-        if (wishCountEl) wishCountEl.textContent = readMetaStr(6, visible);
+        if (wishCountEl) wishCountEl.textContent = `${visible} Curated ${visible === 1 ? 'Object' : 'Objects'}`;
         if (folioScroll) {
           folioScroll.scrollTop = 0;
           updateScrollProgress();

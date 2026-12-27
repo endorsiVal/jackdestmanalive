@@ -5,7 +5,7 @@ test "catalog counts and chapter metadata match portfolio" {
     assert loupes().len() == 3
     assert career_entries().len() == 9
     assert projects().len() == 6
-    assert wish_items().len() == 8
+    assert wish_items().len() == 7
     assert contact_channels().len() == 2
     assert social_profiles().len() == 4
     assert redirect_rules().len() == 6
@@ -42,21 +42,21 @@ test "atmosphere cycling wraps cleanly and crossfades smoothly" {
 test "wishlist filter bitmasks and counts match curated catalog" {
     let s = init_state()
     let all_res = set_wish_filter(mut s, 0)
-    assert (all_res >> 8) == 8
-    assert (all_res & 0xFF) == 0xFF
-    assert wish_count_text(all_res >> 8) == "8 Curated Objects"
+    assert (all_res >> 8) == 7
+    assert (all_res & 0xFF) == 0x7F
+    assert wish_count_text(all_res >> 8) == "7 Curated Objects"
 
     let grails_res = set_wish_filter(mut s, 1)
-    assert (grails_res >> 8) == 2
-    assert (grails_res & 0xFF) == 0b0000_0011
+    assert (grails_res >> 8) == 3
+    assert (grails_res & 0xFF) == 0b0100_0011
 
     let climbing_res = set_wish_filter(mut s, 2)
-    assert (climbing_res >> 8) == 3
-    assert (climbing_res & 0xFF) == 0b0011_1000
+    assert (climbing_res >> 8) == 1
+    assert (climbing_res & 0xFF) == 0b0000_1000
 
     let footwear_res = set_wish_filter(mut s, 3)
     assert (footwear_res >> 8) == 2
-    assert (footwear_res & 0xFF) == 0b1100_0000
+    assert (footwear_res & 0xFF) == 0b0011_0000
 
     let carry_res = set_wish_filter(mut s, 4)
     assert (carry_res >> 8) == 1

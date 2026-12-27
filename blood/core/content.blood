@@ -17,7 +17,7 @@ pub const INTRO_PROSE: str = "My name is Aarya Atluri and I am an engineer at Yo
 pub const CHAPTER_COUNT: u32 = 6
 pub const ATMOSPHERE_COUNT: u32 = 3
 pub const WISH_CATEGORY_COUNT: u32 = 5
-pub const WISH_ITEM_COUNT: u32 = 8
+pub const WISH_ITEM_COUNT: u32 = 7
 
 @derive(Copy, Eq, Show)
 pub enum ChapterId {
@@ -242,10 +242,9 @@ pub fn wish_item_category_index(item_idx: u32) -> u32 {
         1 => 1, // Platinum Blue-Eyes White Dragon -> grails
         2 => 4, // Benchmade Tactical Knife -> carry
         3 => 2, // Kawa Climbing Puffer Jacket -> climbing
-        4 => 2, // Faza Climbing Brush -> climbing
-        5 => 2, // Arc'teryx Bouldering Pants -> climbing
-        6 => 3, // Arc'teryx Kragg Shoes -> footwear
-        7 => 3, // VIBAe Sandal Slides -> footwear
+        4 => 3, // Kragg Shoes -> footwear
+        5 => 3, // VIBAe Sandal Slides -> footwear
+        6 => 1, // Aston Martin DB12 -> grails
         _ => 0,
     }
 }
@@ -338,11 +337,11 @@ pub fn projects() -> Vec<ProjectSpec> {
         },
         ProjectSpec {
             title: "GoonSahur",
-            href: .Some("https://testflight.apple.com/join/MPYWAHQB"),
+            href: .Some("https://goonsahur.com"),
             external: true,
-            aria_label: "Open GoonSahur on TestFlight",
-            img_src: "images/goonsahur-promo.jpg",
-            img_alt: "GoonSahur SOS card",
+            aria_label: "Open GoonSahur website",
+            img_src: "https://goonsahur.com/og-v2.png",
+            img_alt: "GoonSahur mascot and wordmark",
             media_class: "project-media project-media--square",
             badge: "iOS · TestFlight",
             is_featured: false,
@@ -492,30 +491,6 @@ pub fn wish_items() -> Vec<WishItem> {
             description: "Packable 800-fill down puffer built for cold-weather bouldering sessions and winter crag approaches with lofty matte baffles and full overhead mobility.",
         },
         WishItem {
-            category: .Climbing,
-            is_grail: false,
-            href: "https://fazabrushes.com/products/confession-beech-wood",
-            aria_label: "View Faza Confession Climbing Brush",
-            img_src: "/assets/living/wishlist/faza-confession-brush.webp",
-            img_alt: "Handmade Faza Confession wooden boar-bristle climbing brush resting on limestone hold",
-            badge: "Handmade · Crag",
-            brand: "Faza Brushes · Confession",
-            title: "Faza Climbing Brush",
-            description: "Hand-shaped, sanded, and finished in Bulgaria from solid beechwood with dense angled boar bristles tuned for scrubbing granite crimps and slopers.",
-        },
-        WishItem {
-            category: .Climbing,
-            is_grail: false,
-            href: "https://arcteryx.com/us/en/shop/mens/kragg-cotton-pant-9530",
-            aria_label: "View Arc'teryx Kragg Cotton Bouldering Pants",
-            img_src: "/assets/living/wishlist/arcteryx-kragg-pants.webp",
-            img_alt: "Arc'teryx Kragg dark stone stretch cotton bouldering pants on travertine marble bench",
-            badge: "Bouldering · Canvas",
-            brand: "Arc’teryx · Kragg Cotton",
-            title: "Arc’teryx Bouldering Pants",
-            description: "Heavyweight four-way stretch cotton bouldering trousers with gusseted crotch, articulated knees, and harness-friendly profile built for rock and street.",
-        },
-        WishItem {
             category: .Footwear,
             is_grail: false,
             href: "https://arcteryx.com/us/en/shop/mens/kragg-shoe-0078",
@@ -538,6 +513,18 @@ pub fn wish_items() -> Vec<WishItem> {
             brand: "VIBAe · Saint Tropez / Porto",
             title: "VIBAe Sandal Slides",
             description: "Minimalist Finnish-designed slides handmade in Portugal from chrome-free vegetable-tanned leather over a contoured Carbon Step™ ergonomic footbed.",
+        },
+        WishItem {
+            category: .Grails,
+            is_grail: true,
+            href: "https://www.astonmartin.com/en-us/models/db12",
+            aria_label: "View Aston Martin DB12",
+            img_src: "https://www.astonmartin.com/-/media/models---db12/db12_hero_2-copy.jpg?mw=1920&rev=-1&extension=webp&hash=F870BA0B8507BDCC8CF1C6CE7C7121F0",
+            img_alt: "Aston Martin DB12",
+            badge: "",
+            brand: "",
+            title: "Aston Martin DB12",
+            description: "",
         },
     ]
 }
