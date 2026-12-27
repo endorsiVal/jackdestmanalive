@@ -1,0 +1,12 @@
+/* The existing dock folds into its image control when the world is open. */
+#game-view { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 40; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 450ms ease, visibility 0s linear 450ms; }
+body.game-mode #game-view { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 450ms ease; }
+#nav-dock { z-index: 50; overflow: hidden; transition: left 650ms cubic-bezier(.22,1,.36,1), transform 650ms cubic-bezier(.22,1,.36,1), opacity 500ms ease, background 500ms ease; }
+#nav-dock .dock-tab:not(.mode-toggle), #nav-dock .dock-sep { max-width: 120px; overflow: hidden; transition: max-width 550ms cubic-bezier(.22,1,.36,1), padding 550ms cubic-bezier(.22,1,.36,1), margin 550ms cubic-bezier(.22,1,.36,1), opacity 250ms ease, color 220ms ease; }
+body.game-mode #nav-dock { left: max(12px, env(safe-area-inset-left)); transform: translateX(0); opacity: 1; pointer-events: auto; }
+body.game-mode #nav-dock .dock-tab:not(.mode-toggle), body.game-mode #nav-dock .dock-sep { max-width: 0; padding: 0; margin: 0; opacity: 0; pointer-events: none; }
+body.game-mode #nav-dock .dock-lens { opacity: 0; }
+.mode-toggle { position: relative; }
+.mode-indicator { position: absolute; right: 3px; bottom: 3px; width: 6px; height: 6px; border-radius: 50%; background: #786d59; box-shadow: 0 0 0 1px rgba(255,255,255,.75); transition: background 300ms ease, box-shadow 300ms ease; }
+body.game-mode .mode-indicator { background: #d19735; box-shadow: 0 0 0 1px #fff, 0 0 7px #ffdb87; }
+@media (prefers-reduced-motion: reduce) { #nav-dock, #nav-dock .dock-tab:not(.mode-toggle), #nav-dock .dock-sep, #game-view { transition-duration: 0.01ms; } }

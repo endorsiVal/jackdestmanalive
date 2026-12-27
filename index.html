@@ -17,6 +17,8 @@
   <link rel="preload" as="font" type="font/woff2" href="/assets/living/fonts/Geist-Variable.woff2" crossorigin>
   <link rel="preload" as="fetch" href="/assets/living/atelier-blood.wasm?v=20261226d" crossorigin>
   <link rel="stylesheet" href="/assets/living/atelier-blood.css?v=20261226d">
+  <link rel="stylesheet" href="/assets/living/game-toggle.css?v=1">
+  <script defer src="/assets/living/game-toggle.js?v=1"></script>
   <script defer src="/assets/living/atelier-blood-host.js?v=20261226e" data-wasm="/assets/living/atelier-blood.wasm?v=20261226d" data-fresco-desktop="/assets/living/fresco-desktop.bfsc?v=20261226d" data-fresco-phone="/assets/living/fresco-phone.bfsc?v=20261226d"></script>
 </head>
 <body>
@@ -103,13 +105,14 @@
     <!-- Bottom Sculpted Liquid Glass Navigation Dock -->
     <nav class="lg-dock lg-surface" id="nav-dock" role="tablist" aria-label="Explore portfolio">
       <span class="dock-lens" id="dock-lens" aria-hidden="true"></span>
-      <a class="dock-tab is-home is-active" href="#" data-view="home" role="tab" aria-selected="true" aria-label="Painting canvas view" title="Full painting canvas">
+      <button type="button" class="dock-tab is-home is-active mode-toggle" id="mode-toggle" data-view="home" role="switch" aria-checked="false" aria-label="Game mode" title="Switch to game">
         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3.5" y="5" width="17" height="14" rx="2.5"></rect>
           <path d="M3.5 15.5l4.5-4.2a1.2 1.2 0 0 1 1.7.1L14 16l2.2-2a1.2 1.2 0 0 1 1.6 0l2.7 2.5"></path>
           <circle cx="9" cy="9.5" r="1.2"></circle>
         </svg>
-      </a>
+        <span class="mode-indicator" aria-hidden="true"></span>
+      </button>
       <span class="dock-sep" aria-hidden="true"></span>
       <a class="dock-tab" href="#intro" data-view="intro" role="tab" aria-selected="false" aria-controls="intro">About</a>
       <a class="dock-tab" href="#work" data-view="work" role="tab" aria-selected="false" aria-controls="work">Work</a>
@@ -117,6 +120,8 @@
       <a class="dock-tab" href="#blog" data-view="blog" role="tab" aria-selected="false" aria-controls="blog">Blog</a>
       <a class="dock-tab" href="#wishlist" data-view="wishlist" role="tab" aria-selected="false" aria-controls="wishlist">Wishlist</a>
     </nav>
+
+    <iframe id="game-view" title="Aarya Atlas game" allow="fullscreen" tabindex="-1"></iframe>
 
     <!-- Left-Anchored Liquid Glass Editorial Folio (Desktop) / Bottom Sheet (Mobile) -->
     <aside class="folio-shell lg-surface" id="folio-shell" aria-label="Portfolio section viewer" aria-hidden="true">
