@@ -1,0 +1,843 @@
+/* ==========================================================================
+   LIFE — jackdestmanalive.com/life
+   Ethereal Cinematic Editorial Typography & Liquid-Glass Minimal HUD
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/assets/living/fonts/InstrumentSerif-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/assets/living/fonts/InstrumentSerif-Italic.ttf') format('truetype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist';
+  src: url('/assets/living/fonts/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --ivory: #fbf4e6;
+  --ivory-soft: rgba(251, 244, 230, 0.78);
+  --ivory-muted: rgba(251, 244, 230, 0.52);
+  --amber: #f4be72;
+  --aqua: #7eece6;
+  --rose: #f28a7b;
+  --glass-bg: rgba(18, 13, 18, 0.36);
+  --glass-bg-hover: rgba(34, 24, 30, 0.54);
+  --glass-hairline: rgba(255, 238, 212, 0.18);
+  --serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #130e14;
+  color: var(--ivory);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+/* Full-Bleed Real-Time WebGL2 Stage */
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+#life-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+/* Soft floating translucent cursor steering guide */
+.steer-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  border: 1px solid rgba(251, 244, 230, 0.42);
+  background: radial-gradient(circle, rgba(126, 236, 230, 0.5) 0%, rgba(126, 236, 230, 0) 70%);
+  pointer-events: none;
+  z-index: 15;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  will-change: transform;
+}
+
+.steer-cursor.is-visible {
+  opacity: 0.72;
+}
+
+/* Liquid Glass Shared Primitive */
+.glass-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-hairline);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  color: var(--ivory);
+  text-decoration: none;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  transition: background 0.25s ease, border-color 0.25s ease, transform 0.2s ease, opacity 0.35s ease;
+}
+
+button.glass-pill,
+a.glass-pill {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+button.glass-pill:hover,
+a.glass-pill:hover {
+  background: var(--glass-bg-hover);
+  border-color: rgba(255, 238, 212, 0.34);
+}
+
+button.glass-pill:focus-visible,
+a.glass-pill:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Opening Title Overlay ("Before Memory")
+   ========================================================================== */
+
+.title-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  text-align: center;
+  background: radial-gradient(circle at 50% 48%, rgba(16, 10, 14, 0.42) 0%, rgba(10, 6, 10, 0.72) 100%);
+  transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1), visibility 1.15s ease;
+}
+
+.title-overlay.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.title-kicker {
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(255, 236, 206, 0.88);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.72);
+  margin-bottom: 1.1rem;
+}
+
+.title-wordmark {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(4.2rem, 11vw, 8.2rem);
+  line-height: 0.92;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+  color: var(--ivory);
+  text-shadow: 0 8px 48px rgba(255, 178, 96, 0.36), 0 4px 22px rgba(0, 0, 0, 0.75);
+  margin-bottom: 1.35rem;
+}
+
+.title-epigraph {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+  color: rgba(255, 246, 232, 0.92);
+  max-width: 30rem;
+  line-height: 1.45;
+  margin-bottom: 2.4rem;
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.85);
+}
+
+.begin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.92rem 2.35rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 232, 194, 0.56);
+  background: rgba(24, 15, 18, 0.56);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  color: var(--ivory);
+  font-family: var(--serif);
+  font-size: 1.38rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  box-shadow: 0 12px 42px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 250, 236, 0.28);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.begin-btn:hover {
+  transform: translateY(-2px) scale(1.02);
+  background: rgba(42, 24, 24, 0.74);
+  border-color: rgba(255, 236, 198, 0.82);
+  box-shadow: 0 18px 54px rgba(255, 170, 90, 0.32), inset 0 1px 0 rgba(255, 250, 236, 0.45);
+}
+
+.begin-btn:active {
+  transform: scale(0.98);
+}
+
+.title-controls-note {
+  position: absolute;
+  bottom: max(1.6rem, env(safe-area-inset-bottom));
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  color: rgba(251, 244, 230, 0.72);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+}
+
+.title-return-link {
+  position: absolute;
+  top: max(1.25rem, env(safe-area-inset-top));
+  left: max(1.25rem, env(safe-area-inset-left));
+}
+
+/* ==========================================================================
+   Minimal Ethereal Gameplay HUD
+   ========================================================================== */
+
+.hud-root {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.85s ease;
+}
+
+.hud-root.is-visible {
+  opacity: 1;
+}
+
+.hud-top-left {
+  position: absolute;
+  top: max(1.1rem, env(safe-area-inset-top));
+  left: max(1.1rem, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  pointer-events: auto;
+}
+
+.biome-chip {
+  pointer-events: none;
+  gap: 0.48rem;
+  color: var(--ivory-soft);
+}
+
+.biome-roman {
+  font-family: var(--serif);
+  font-style: italic;
+  color: var(--amber);
+  font-size: 0.95rem;
+}
+
+.biome-sep {
+  opacity: 0.35;
+}
+
+.hud-top-right {
+  position: absolute;
+  top: max(1.1rem, env(safe-area-inset-top));
+  right: max(1.1rem, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  pointer-events: auto;
+}
+
+.icon-btn {
+  padding: 0.5rem 0.78rem;
+}
+
+.icon-btn svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-btn.is-pulsing {
+  border-color: rgba(255, 214, 128, 0.75);
+  background: rgba(255, 200, 115, 0.24);
+}
+
+.icon-btn.is-muted {
+  opacity: 0.58;
+}
+
+.shortcut-key {
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: var(--ivory-muted);
+  text-transform: uppercase;
+}
+
+/* Biome Announcement Whisper Banner */
+.biome-banner {
+  position: absolute;
+  top: 13%;
+  left: 50%;
+  transform: translate(-50%, -10px);
+  text-align: center;
+  padding: 0.85rem 1.8rem;
+  border-radius: 22px;
+  background: radial-gradient(ellipse at center, rgba(16, 9, 12, 0.58) 0%, rgba(16, 9, 12, 0.0) 76%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.0s ease, transform 1.0s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.biome-banner.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.biome-banner-roman {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.05rem;
+  letter-spacing: 0.2em;
+  color: var(--amber);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+  margin-bottom: 0.2rem;
+}
+
+.biome-banner-title {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(1.75rem, 3.8vw, 2.75rem);
+  letter-spacing: 0.06em;
+  color: var(--ivory);
+  text-shadow: 0 4px 28px rgba(0, 0, 0, 0.85), 0 1px 6px rgba(0, 0, 0, 0.65);
+}
+
+.biome-banner-sub {
+  font-size: 0.84rem;
+  letter-spacing: 0.04em;
+  color: rgba(255, 245, 232, 0.9);
+  margin-top: 0.35rem;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.9);
+}
+
+/* Contextual Whisper Prompt */
+.whisper-prompt {
+  position: absolute;
+  bottom: max(5.2rem, calc(env(safe-area-inset-bottom) + 4.4rem));
+  left: 50%;
+  transform: translate(-50%, 8px);
+  padding: 0.45rem 1.05rem;
+  border-radius: 999px;
+  background: rgba(16, 11, 16, 0.44);
+  border: 1px solid rgba(255, 238, 212, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  color: var(--ivory-soft);
+  white-space: nowrap;
+  max-width: 92vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.65s ease, transform 0.65s ease;
+}
+
+.whisper-prompt.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Bottom Minimal Organic Instrument Bar (Become-inspired Vitality + Essence + Heartbeat) */
+.hud-bottom {
+  position: absolute;
+  bottom: max(1.35rem, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  padding: 0.55rem 1.15rem;
+  border-radius: 999px;
+  background: rgba(16, 11, 16, 0.38);
+  border: 1px solid var(--glass-hairline);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.essence-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-size: 0.82rem;
+  color: var(--ivory);
+  font-variant-numeric: tabular-nums;
+}
+
+.essence-orb-icon {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8dc 0%, #ffb647 65%, rgba(255, 160, 60, 0) 100%);
+  box-shadow: 0 0 10px rgba(255, 186, 86, 0.85);
+}
+
+.vitality-track {
+  position: relative;
+  width: clamp(110px, 20vw, 180px);
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 245, 230, 0.14);
+  overflow: hidden;
+}
+
+.vitality-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6de6e0 0%, #c8fbf6 100%);
+  box-shadow: 0 0 12px rgba(126, 236, 230, 0.65);
+  transition: background 0.25s ease;
+}
+
+.vitality-fill.is-surging {
+  background: linear-gradient(90deg, #98f6ee 0%, #ffd97a 100%);
+  box-shadow: 0 0 16px rgba(255, 212, 118, 0.85);
+}
+
+.warmth-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ivory-muted);
+}
+
+.warmth-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff5d4 0%, #ff9d6e 70%);
+  box-shadow: 0 0 12px rgba(255, 178, 118, 0.8);
+  will-change: transform, opacity;
+}
+
+/* ==========================================================================
+   Hold-to-Fuse Circular Resonance Ring (Ovum Fertilization Climax)
+   ========================================================================== */
+
+.fuse-ring-wrap {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.92);
+  width: 146px;
+  height: 146px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(22, 12, 10, 0.56) 0%, rgba(22, 12, 10, 0.28) 56%, rgba(22, 12, 10, 0) 76%);
+  z-index: 30;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.fuse-ring-wrap.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.fuse-ring-svg {
+  width: 124px;
+  height: 124px;
+  transform: rotate(-90deg);
+}
+
+.fuse-ring-bg {
+  fill: none;
+  stroke: rgba(255, 240, 214, 0.34);
+  stroke-width: 3;
+}
+
+.fuse-ring-progress {
+  fill: none;
+  stroke: #ffe699;
+  stroke-width: 3.8;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 10px rgba(255, 200, 96, 0.95));
+}
+
+.fuse-ring-label {
+  position: absolute;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.15rem;
+  letter-spacing: 0.1em;
+  color: #fffcf4;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.7);
+}
+
+/* ==========================================================================
+   Act V: Poetic End-Credit Timelapse Margin Typography
+   ========================================================================== */
+
+.credits-overlay {
+  position: fixed;
+  left: max(2.2rem, 6vw);
+  bottom: max(2.8rem, 9vh);
+  z-index: 32;
+  pointer-events: none;
+  max-width: min(26rem, 84vw);
+  padding: 0.75rem 1.1rem 0.85rem 0;
+  opacity: 0;
+  transition: opacity 0.25s linear;
+}
+
+.credits-kicker {
+  display: block;
+  font-size: 0.74rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #ffd089;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9), 0 1px 4px rgba(0, 0, 0, 0.85);
+  margin-bottom: 0.55rem;
+}
+
+.credits-title {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(2.1rem, 4.6vw, 3.4rem);
+  line-height: 1.08;
+  letter-spacing: 0.04em;
+  color: var(--ivory);
+  text-shadow: 0 4px 28px rgba(0, 0, 0, 0.82), 0 1px 6px rgba(0, 0, 0, 0.75);
+  margin-bottom: 0.5rem;
+}
+
+.credits-body {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(1rem, 1.8vw, 1.28rem);
+  color: rgba(255, 246, 232, 0.92);
+  line-height: 1.45;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.88);
+}
+
+/* ==========================================================================
+   Moment Zero: "Welcome to the world." Morning First-Sight Finale Overlay
+   ========================================================================== */
+
+.welcome-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 38;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 2rem 1.5rem max(2.8rem, 8vh);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 2.0s cubic-bezier(0.22, 1, 0.36, 1), visibility 2.0s ease;
+}
+
+.welcome-overlay.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.welcome-panel {
+  max-width: 34rem;
+  padding: 1.85rem 2.2rem;
+  border-radius: 26px;
+  background: rgba(22, 13, 12, 0.68);
+  border: 1px solid rgba(255, 238, 212, 0.28);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  box-shadow: 0 24px 64px rgba(18, 9, 6, 0.45);
+}
+
+.welcome-kicker {
+  font-size: 0.72rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: #f7c986;
+  margin-bottom: 0.65rem;
+}
+
+.welcome-heading {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(2.4rem, 5.4vw, 3.7rem);
+  line-height: 1.06;
+  letter-spacing: 0.03em;
+  color: #fffbf2;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+  margin-bottom: 1.25rem;
+}
+
+.welcome-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.9rem;
+  padding: 0.95rem 0;
+  margin-bottom: 1.35rem;
+  border-top: 1px solid rgba(255, 244, 226, 0.18);
+  border-bottom: 1px solid rgba(255, 244, 226, 0.18);
+}
+
+.stat-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.stat-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 238, 212, 0.74);
+}
+
+.stat-value {
+  font-family: var(--serif);
+  font-size: 1.32rem;
+  color: #fffaf0;
+}
+
+.welcome-odds {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.08rem;
+  color: rgba(255, 245, 228, 0.92);
+  margin-bottom: 1.45rem;
+}
+
+.welcome-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.welcome-btn-primary {
+  padding: 0.72rem 1.85rem;
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  letter-spacing: 0.06em;
+  background: rgba(244, 190, 114, 0.24);
+  border-color: rgba(255, 224, 168, 0.62);
+  color: #fffdf8;
+}
+
+/* ==========================================================================
+   Pause / Controls Help Modal
+   ========================================================================== */
+
+.help-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(12, 8, 14, 0.62);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.help-modal.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.help-card {
+  width: 100%;
+  max-width: 27rem;
+  padding: 1.8rem 2rem;
+  border-radius: 22px;
+  background: rgba(24, 16, 22, 0.82);
+  border: 1px solid rgba(255, 236, 208, 0.22);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+.help-card h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.95rem;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.35rem;
+}
+
+.help-subtitle {
+  font-size: 0.84rem;
+  color: var(--ivory-muted);
+  margin-bottom: 1.25rem;
+}
+
+.help-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+  margin-bottom: 1.5rem;
+}
+
+.help-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.86rem;
+  color: var(--ivory-soft);
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid rgba(255, 238, 212, 0.09);
+}
+
+.help-list kbd {
+  font-family: var(--sans);
+  font-size: 0.74rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: 6px;
+  background: rgba(255, 240, 218, 0.12);
+  border: 1px solid rgba(255, 240, 218, 0.22);
+  color: var(--ivory);
+  white-space: nowrap;
+}
+
+.help-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ==========================================================================
+   Mobile Touch Controls
+   ========================================================================== */
+
+.mobile-controls {
+  position: fixed;
+  inset: 0;
+  z-index: 22;
+  pointer-events: none;
+  display: none;
+}
+
+.mobile-controls.is-visible {
+  display: block;
+}
+
+.touch-steer-zone {
+  position: absolute;
+  left: 0;
+  top: 22%;
+  width: 55%;
+  height: 62%;
+  pointer-events: auto;
+}
+
+.touch-surge-btn {
+  position: absolute;
+  right: max(1.4rem, env(safe-area-inset-right));
+  bottom: max(5.6rem, calc(env(safe-area-inset-bottom) + 4.8rem));
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 236, 206, 0.36);
+  background: rgba(22, 16, 22, 0.45);
+  backdrop-filter: blur(14px);
+  color: var(--ivory);
+  font-family: var(--serif);
+  font-size: 1rem;
+  letter-spacing: 0.05em;
+  pointer-events: auto;
+}
+
+.touch-surge-btn.is-active {
+  background: rgba(255, 206, 118, 0.34);
+  border-color: rgba(255, 226, 162, 0.78);
+}
+
+@media (max-width: 680px) {
+  .biome-chip,
+  .shortcut-key,
+  .warmth-label {
+    display: none;
+  }
+
+  .hud-bottom {
+    gap: 0.8rem;
+    padding: 0.48rem 0.95rem;
+  }
+
+  .welcome-panel {
+    padding: 1.4rem 1.35rem;
+  }
+
+  .credits-overlay {
+    left: 1.3rem;
+    bottom: 2.2rem;
+  }
+}
