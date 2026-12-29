@@ -410,13 +410,11 @@ function sampleUnifiedInput(dt = 0.016) {
     }
   }
 
-  // 2. Keyboard Controls (clean & steady, mirrors visually onto the joystick!)
+  // 2. Keyboard Controls (identical to virtual joystick: WASD / Arrows steer up, down, left, right!)
   const keyLeft = keys.has('KeyA') || keys.has('ArrowLeft');
   const keyRight = keys.has('KeyD') || keys.has('ArrowRight');
-  const keyUp = keys.has('KeyW') || keys.has('ArrowUp');
-  const keyDown = keys.has('KeyS') || keys.has('ArrowDown');
-  const keyPitchUp = keys.has('KeyR') || keys.has('KeyQ') || keys.has('PageUp');
-  const keyPitchDown = keys.has('KeyF') || keys.has('KeyZ') || keys.has('PageDown');
+  const keyPitchUp = keys.has('KeyW') || keys.has('ArrowUp') || keys.has('KeyR') || keys.has('KeyQ') || keys.has('PageUp');
+  const keyPitchDown = keys.has('KeyS') || keys.has('ArrowDown') || keys.has('KeyF') || keys.has('KeyZ') || keys.has('PageDown');
 
   let kbX = 0;
   let kbY = 0;
@@ -424,12 +422,12 @@ function sampleUnifiedInput(dt = 0.016) {
   if (keyRight) kbX += 0.78;
   if (keyPitchUp) kbY += 0.78;
   if (keyPitchDown) kbY -= 0.78;
-  if (keyUp) throttle = Math.max(throttle, 0.92);
-  if (keyDown) throttle = -0.85;
 
   if (!inputState.joyActive && (kbX !== 0 || kbY !== 0)) {
     rawX = kbX;
     rawY = kbY;
+    const kbMag = Math.min(1, Math.hypot(kbX, kbY));
+    throttle = Math.max(throttle, THREE.MathUtils.lerp(0.25, 0.72, kbMag));
   }
 
   // 3. Gamepad support
