@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three-bundle.js';
-import { OVUM_CENTER, OVUM_RADIUS } from './labyrinth.js?v=7';
-import { createOvumCoreMaterial, createZonaPellucidaMaterial } from './shaders.js?v=7';
+import { OVUM_CENTER, OVUM_RADIUS } from './labyrinth.js?v=9';
+import { createOvumCoreMaterial, createZonaPellucidaMaterial } from './shaders.js?v=9';
 
 /**
  * LIFE — The Sanctuary of the Ovum & Interactive Fertilization Finale

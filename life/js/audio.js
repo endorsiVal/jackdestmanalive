@@ -208,15 +208,14 @@ export class LifeAudioEngine {
   updateTimelapse(elapsed, prevElapsed, timeScale = 1.0) {
     if (!this.initialized || !this.ctx) return;
     const now = this.ctx.currentTime;
-    this.fertilizeGain.gain.setTargetAtTime(0.0001, now, 0.15);
 
-    // Embryonic & fetal heartbeat scheduling (starts awakening at Week 6 = 19.8s!)
-    if (elapsed >= 19.8 && elapsed < 56.2 && timeScale > 0.2) {
-      const bpm = elapsed < 32 ? 136 : (elapsed < 48 ? 118 : 88);
+    // Embryonic & fetal heartbeat scheduling (awakens at Week 6 = 7.4s through Birth 20.4s!)
+    if (elapsed >= 7.4 && elapsed < 20.4 && timeScale > 0.2) {
+      const bpm = elapsed < 11.4 ? 132 : (elapsed < 16.4 ? 120 : 94);
       const period = 60 / bpm;
       if (Math.floor(elapsed / period) > Math.floor(prevElapsed / period)) {
-        const pitch = elapsed < 32 ? 1.45 : (elapsed < 48 ? 1.22 : 1.0);
-        const vol = elapsed < 48 ? 0.36 : 0.46;
+        const pitch = elapsed < 11.4 ? 1.45 : (elapsed < 16.4 ? 1.22 : 1.0);
+        const vol = elapsed < 16.4 ? 0.36 : 0.48;
         this.triggerHeartbeat(vol, pitch);
       }
     }
@@ -229,21 +228,21 @@ export class LifeAudioEngine {
       return;
     }
 
-    // Muffled womb warmth shifting to wide-open sunlit clarity at Birth (t >= 55.5s)!
-    if (elapsed < 48.2) {
-      this.wombFilter.frequency.setTargetAtTime(980 + (elapsed / 48.2) * 550, now, 0.3);
-      this.fluidGain.gain.setTargetAtTime(0.09, now, 0.3);
-      this.padGain.gain.setTargetAtTime(0.14, now, 0.4);
-    } else if (elapsed < 57.0) {
-      const bp = (elapsed - 48.2) / 8.8;
-      this.wombFilter.frequency.setTargetAtTime(650 + bp * 4200, now, 0.2);
-      this.fluidGain.gain.setTargetAtTime(0.16 + bp * 0.12, now, 0.2);
+    // Muffled aurora womb shifting to wide-open sunlit clarity at Birth (t >= 20.6s)!
+    if (elapsed < 16.4) {
+      this.wombFilter.frequency.setTargetAtTime(1050 + (elapsed / 16.4) * 650, now, 0.28);
+      this.fluidGain.gain.setTargetAtTime(0.095, now, 0.28);
+      this.padGain.gain.setTargetAtTime(0.14, now, 0.35);
+    } else if (elapsed < 20.6) {
+      const bp = (elapsed - 16.4) / 4.2;
+      this.wombFilter.frequency.setTargetAtTime(750 + bp * 5200, now, 0.18);
+      this.fluidGain.gain.setTargetAtTime(0.16 + bp * 0.14, now, 0.18);
     } else {
       // Crystal clear morning air!
-      this.wombFilter.frequency.setTargetAtTime(17500, now, 0.45);
-      this.fluidFilter.frequency.setTargetAtTime(1600, now, 0.6);
-      this.fluidGain.gain.setTargetAtTime(0.035, now, 0.6);
-      this.padGain.gain.setTargetAtTime(0.18, now, 0.5);
+      this.wombFilter.frequency.setTargetAtTime(17500, now, 0.42);
+      this.fluidFilter.frequency.setTargetAtTime(1600, now, 0.55);
+      this.fluidGain.gain.setTargetAtTime(0.035, now, 0.55);
+      this.padGain.gain.setTargetAtTime(0.18, now, 0.45);
     }
   }
 
@@ -398,54 +397,143 @@ export class LifeAudioEngine {
   }
 
   /**
-   * Tactile organic sound feedback when the player triggers a cutscene life-phase gate!
+   * Mechanic 1: Ascending crystalline mitosis pop (steps 1..4 -> joyful shimmer chord!)
    */
-  playPhaseTrigger(kind = 'divide') {
+  playSplitTap(step = 1) {
+    if (!this.initialized || this.muted || !this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const scale = [440.0, 587.33, 739.99, 880.0];
+    const hz = scale[Math.min(scale.length - 1, Math.max(0, step - 1))];
+    const chord = step >= 4 ? [hz, hz * 1.25, hz * 1.5, hz * 2.0] : [hz, hz * 1.5];
+
+    chord.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = idx === 0 ? 'sine' : 'triangle';
+      const st = now + idx * 0.032;
+      osc.frequency.setValueAtTime(f * 0.92, st);
+      osc.frequency.exponentialRampToValueAtTime(f, st + 0.06);
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.linearRampToValueAtTime(idx === 0 ? 0.18 : 0.10, st + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + (step >= 4 ? 1.45 : 0.75));
+      osc.connect(g);
+      g.connect(this.reverbNode);
+      g.connect(this.wombFilter);
+      osc.start(st);
+      osc.stop(st + 1.5);
+    });
+  }
+
+  /**
+   * Mechanic 2: Warm organic lub-dub heartbeat + golden harmonic sparkle on Pure Beat!
+   */
+  playHeartbeatTap(step = 1, isPure = true) {
+    if (!this.initialized || this.muted || !this.ctx) return;
+    this.triggerHeartbeat(isPure ? 0.85 : 0.58, 1.26 + step * 0.08);
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const notes = isPure ? [293.66, 440.0, 587.33, 880.0] : [293.66, 440.0];
+    notes.forEach((hz, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      const st = now + i * 0.04;
+      osc.frequency.setValueAtTime(hz, st);
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.linearRampToValueAtTime(isPure ? 0.12 : 0.075, st + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + 1.15);
+      osc.connect(g);
+      g.connect(this.reverbNode);
+      osc.start(st);
+      osc.stop(st + 1.2);
+    });
+  }
+
+  /**
+   * Mechanic 3: Playful elastic BOING-kick thump + joyful amniotic sparkle bloom!
+   */
+  playKickBoom() {
     if (!this.initialized || this.muted || !this.ctx) return;
     const ctx = this.ctx;
     const now = ctx.currentTime;
 
-    if (kind === 'heartbeat') {
-      this.triggerHeartbeat(0.75, 1.38);
-      this.triggerHeartbeat(0.48, 1.42);
-    } else if (kind === 'kick') {
-      // Muffled deep amniotic thump + warm harmonic bloom
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(118, now);
-      osc.frequency.exponentialRampToValueAtTime(40, now + 0.36);
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(0.42, now + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
-      osc.connect(g);
-      g.connect(this.wombFilter);
-      osc.start(now);
-      osc.stop(now + 0.46);
-    }
+    const thump = ctx.createOscillator();
+    const tg = ctx.createGain();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(140, now);
+    thump.frequency.exponentialRampToValueAtTime(42, now + 0.34);
+    tg.gain.setValueAtTime(0.0001, now);
+    tg.gain.linearRampToValueAtTime(0.46, now + 0.018);
+    tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+    thump.connect(tg);
+    tg.connect(this.wombFilter);
+    thump.start(now);
+    thump.stop(now + 0.45);
 
-    const chords = {
-      divide: [440.0, 587.33, 880.0],
-      heartbeat: [293.66, 440.0, 659.25],
-      kick: [369.99, 554.37, 739.99],
-      birth: [293.66, 440.0, 587.33, 880.0],
-      eyes: [587.33, 739.99, 987.77, 1174.66]
-    };
-    const notes = chords[kind] || chords.divide;
-    notes.forEach((hz, i) => {
+    [369.99, 554.37, 739.99, 1108.73].forEach((hz, i) => {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'triangle';
-      const delay = i * 0.055;
-      osc.frequency.setValueAtTime(hz, now + delay);
-      g.gain.setValueAtTime(0.0001, now + delay);
-      g.gain.linearRampToValueAtTime(0.11, now + delay + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + delay + 1.85);
+      const st = now + 0.03 + i * 0.045;
+      osc.frequency.setValueAtTime(hz, st);
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.linearRampToValueAtTime(0.11, st + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + 1.5);
       osc.connect(g);
       g.connect(this.reverbNode);
-      osc.start(now + delay);
-      osc.stop(now + delay + 1.95);
+      osc.start(st);
+      osc.stop(st + 1.55);
     });
+  }
+
+  /**
+   * Mechanic 4: Continuous rising harmonic warp surge while Hold-to-Push is engaged!
+   */
+  updatePushAudio(charge = 0, held = false) {
+    if (!this.initialized || !this.ctx || !this.fertilizeOsc || !this.fertilizeGain) return;
+    const now = this.ctx.currentTime;
+    if (held && charge > 0.01 && !this.muted) {
+      this.fertilizeOsc.frequency.setTargetAtTime(220 + charge * 480, now, 0.06);
+      this.fertilizeGain.gain.setTargetAtTime(0.05 + charge * 0.16, now, 0.06);
+    } else {
+      this.fertilizeGain.gain.setTargetAtTime(0.0001, now, 0.12);
+    }
+  }
+
+  /**
+   * Mechanic 5: Dreamy sunlit morning chime for each newborn eyelid blink!
+   */
+  playBlinkOpen(step = 1) {
+    if (!this.initialized || this.muted || !this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const notes = step >= 2 ? [587.33, 739.99, 880.0, 1174.66] : [440.0, 587.33, 739.99];
+    notes.forEach((hz, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      const st = now + i * 0.05;
+      osc.frequency.setValueAtTime(hz, st);
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.linearRampToValueAtTime(0.11, st + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + 1.7);
+      osc.connect(g);
+      g.connect(this.reverbNode);
+      osc.start(st);
+      osc.stop(st + 1.75);
+    });
+  }
+
+  /**
+   * Legacy unified phase trigger (routes cleanly to specialized SFX)
+   */
+  playPhaseTrigger(kind = 'divide') {
+    if (kind === 'divide') this.playSplitTap(4);
+    else if (kind === 'heartbeat') this.playHeartbeatTap(3, true);
+    else if (kind === 'kick') this.playKickBoom();
+    else if (kind === 'birth') this.playBirthOpen();
+    else this.playBlinkOpen(2);
   }
 
   /**
@@ -514,9 +602,9 @@ export class LifeAudioEngine {
     const ctx = this.ctx;
     const now = ctx.currentTime;
     const wails = [
-      { delay: 0.38, dur: 1.15, base: 540, peak: 710 },
-      { delay: 1.72, dur: 1.35, base: 560, peak: 760 },
-      { delay: 3.30, dur: 1.10, base: 520, peak: 670 }
+      { delay: 0.34, dur: 1.15, base: 540, peak: 710 },
+      { delay: 1.66, dur: 1.35, base: 560, peak: 760 },
+      { delay: 3.20, dur: 1.10, base: 520, peak: 670 }
     ];
 
     wails.forEach((w) => {
@@ -563,32 +651,35 @@ export class LifeAudioEngine {
   }
 
   /**
-   * First-person newborn comedic explosive SHIT! (Low strain rumble -> splutter bursts -> wet splats)
+   * First-person newborn comedic explosive SHIT!
+   * Synced to Look-Down-First choreography:
+   *   0.18–1.00s: belly-straining rumble while looking down
+   *   1.04s / 1.94s / 2.84s: 3 explosive wet pressurized bursts + heavy wet impact splats!
    */
   playBabyShit() {
     if (!this.initialized || this.muted || !this.ctx) return;
     const ctx = this.ctx;
     const now = ctx.currentTime;
 
-    // 1. Brief tense straining bass swell (0.05 - 0.50s)
+    // 1. Tense funny straining pressure build while looking down at the baby belly (0.14 - 0.70s)
     const strain = ctx.createOscillator();
     const strainG = ctx.createGain();
     strain.type = 'triangle';
-    strain.frequency.setValueAtTime(92, now + 0.05);
-    strain.frequency.linearRampToValueAtTime(132, now + 0.48);
-    strainG.gain.setValueAtTime(0.0001, now + 0.05);
-    strainG.gain.linearRampToValueAtTime(0.16, now + 0.38);
-    strainG.gain.exponentialRampToValueAtTime(0.0001, now + 0.54);
+    strain.frequency.setValueAtTime(84, now + 0.14);
+    strain.frequency.linearRampToValueAtTime(150, now + 0.68);
+    strainG.gain.setValueAtTime(0.0001, now + 0.14);
+    strainG.gain.linearRampToValueAtTime(0.20, now + 0.60);
+    strainG.gain.exponentialRampToValueAtTime(0.0001, now + 0.74);
     strain.connect(strainG);
     strainG.connect(this.masterGain);
-    strain.start(now + 0.05);
-    strain.stop(now + 0.58);
+    strain.start(now + 0.14);
+    strain.stop(now + 0.78);
 
-    // 2. Three comic wet sputtering bursts!
+    // 2. Three massive comic wet sputtering explosive volleys!
     const bursts = [
-      { delay: 0.52, dur: 0.72, f0: 112, f1: 44, rate: 26 },
-      { delay: 1.32, dur: 0.58, f0: 138, f1: 52, rate: 32 },
-      { delay: 2.02, dur: 0.65, f0: 96,  f1: 38, rate: 22 }
+      { delay: 0.72, dur: 0.88, f0: 118, f1: 42, rate: 28 },
+      { delay: 1.78, dur: 0.82, f0: 142, f1: 48, rate: 34 },
+      { delay: 2.84, dur: 0.92, f0: 98,  f1: 36, rate: 23 }
     ];
 
     bursts.forEach((b) => {
@@ -605,17 +696,17 @@ export class LifeAudioEngine {
 
       flutter.type = 'square';
       flutter.frequency.value = b.rate;
-      flutterG.gain.value = 28;
+      flutterG.gain.value = 32;
       flutter.connect(flutterG);
       flutterG.connect(osc.frequency);
 
       filt.type = 'bandpass';
-      filt.frequency.setValueAtTime(420, st);
-      filt.frequency.exponentialRampToValueAtTime(160, st + b.dur);
-      filt.Q.value = 2.6;
+      filt.frequency.setValueAtTime(460, st);
+      filt.frequency.exponentialRampToValueAtTime(150, st + b.dur);
+      filt.Q.value = 2.4;
 
       g.gain.setValueAtTime(0.0001, st);
-      g.gain.linearRampToValueAtTime(0.38, st + 0.03);
+      g.gain.linearRampToValueAtTime(0.42, st + 0.03);
       g.gain.exponentialRampToValueAtTime(0.0001, st + b.dur);
 
       osc.connect(filt);
@@ -626,24 +717,24 @@ export class LifeAudioEngine {
       osc.stop(st + b.dur + 0.04);
       flutter.stop(st + b.dur + 0.04);
 
-      // Wet splat impact noise burst ~0.36s after launch!
-      const splatTime = st + 0.34;
-      const sLen = Math.floor(ctx.sampleRate * 0.22);
+      // Wet splat impact noise burst ~0.44s after launch right as globs plaster the room!
+      const splatTime = st + 0.44;
+      const sLen = Math.floor(ctx.sampleRate * 0.25);
       const sBuf = ctx.createBuffer(1, sLen, ctx.sampleRate);
       const sd = sBuf.getChannelData(0);
       for (let i = 0; i < sLen; i++) {
-        sd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / sLen, 1.8);
+        sd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / sLen, 1.7);
       }
       const sSrc = ctx.createBufferSource();
       sSrc.buffer = sBuf;
       const sFilt = ctx.createBiquadFilter();
       sFilt.type = 'bandpass';
-      sFilt.frequency.setValueAtTime(680, splatTime);
-      sFilt.frequency.exponentialRampToValueAtTime(180, splatTime + 0.20);
-      sFilt.Q.value = 2.2;
+      sFilt.frequency.setValueAtTime(720, splatTime);
+      sFilt.frequency.exponentialRampToValueAtTime(175, splatTime + 0.22);
+      sFilt.Q.value = 2.1;
       const sg = ctx.createGain();
-      sg.gain.setValueAtTime(0.28, splatTime);
-      sg.gain.exponentialRampToValueAtTime(0.0001, splatTime + 0.22);
+      sg.gain.setValueAtTime(0.32, splatTime);
+      sg.gain.exponentialRampToValueAtTime(0.0001, splatTime + 0.25);
       sSrc.connect(sFilt);
       sFilt.connect(sg);
       sg.connect(this.masterGain);
@@ -652,23 +743,23 @@ export class LifeAudioEngine {
   }
 
   /**
-   * First-person newborn pressurized golden PISS fountain arc! (Continuous spray + splashes)
+   * First-person newborn pressurized golden PISS fountain arc!
+   * Synced to Look-Down-First choreography: launches at 0.94s -> sweeps Doctor -> Dad -> Mom!
    */
   playBabyPiss() {
     if (!this.initialized || this.muted || !this.ctx) return;
     const ctx = this.ctx;
     const now = ctx.currentTime;
-    const start = now + 0.30;
-    const dur = 4.35;
+    const start = now + 0.68;
+    const dur = 6.20;
 
     const len = Math.floor(ctx.sampleRate * dur);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = buf.getChannelData(0);
     for (let i = 0; i < len; i++) {
-      const env = Math.sin(Math.min(1, i / (ctx.sampleRate * 0.18)) * Math.PI * 0.5)
-        * Math.min(1, (len - i) / (ctx.sampleRate * 0.55));
-      // Subtle watery bubble modulation
-      const bub = 0.72 + 0.28 * Math.sin(i * 0.015 + Math.sin(i * 0.002) * 5.0);
+      const env = Math.sin(Math.min(1, i / (ctx.sampleRate * 0.20)) * Math.PI * 0.5)
+        * Math.min(1, (len - i) / (ctx.sampleRate * 0.70));
+      const bub = 0.70 + 0.30 * Math.sin(i * 0.015 + Math.sin(i * 0.0022) * 5.0);
       data[i] = (Math.random() * 2 - 1) * env * bub;
     }
 
@@ -677,20 +768,21 @@ export class LifeAudioEngine {
 
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(1650, start);
-    bp.frequency.linearRampToValueAtTime(2450, start + 1.2);
-    bp.frequency.linearRampToValueAtTime(1950, start + 2.6);
-    bp.frequency.linearRampToValueAtTime(1250, start + dur);
+    bp.frequency.setValueAtTime(1750, start);
+    bp.frequency.linearRampToValueAtTime(2550, start + 1.4);
+    bp.frequency.linearRampToValueAtTime(2150, start + 3.4);
+    bp.frequency.linearRampToValueAtTime(1850, start + 4.9);
+    bp.frequency.linearRampToValueAtTime(1200, start + dur);
     bp.Q.value = 2.0;
 
     const hp = ctx.createBiquadFilter();
     hp.type = 'highpass';
-    hp.frequency.value = 720;
+    hp.frequency.value = 700;
 
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, start);
-    g.gain.linearRampToValueAtTime(0.28, start + 0.18);
-    g.gain.setValueAtTime(0.25, start + dur - 0.65);
+    g.gain.linearRampToValueAtTime(0.30, start + 0.18);
+    g.gain.setValueAtTime(0.26, start + dur - 0.85);
     g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
 
     src.connect(bp);

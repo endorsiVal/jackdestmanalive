@@ -14,13 +14,21 @@ import {
   sampleWorldSDF,
   sampleBiomeAtmosphere,
   generateLabyrinthFeatures
-} from './labyrinth.js?v=7';
-import { createProceduralTextures, CinematicFluidShader } from './shaders.js?v=7';
-import { createLabyrinthWorld } from './world.js?v=7';
-import { createProtagonist, createRivalSwarm } from './protagonist.js?v=7';
-import { createOvumSystem } from './ovum.js?v=7';
-import { createTimelapseController } from './timelapse.js?v=7';
-import { LifeAudioEngine } from './audio.js?v=7';
+} from './labyrinth.js?v=9';
+import { createProceduralTextures, CinematicFluidShader } from './shaders.js?v=9';
+import { createLabyrinthWorld } from './world.js?v=9';
+import { createProtagonist, createRivalSwarm } from './protagonist.js?v=9';
+import { createOvumSystem } from './ovum.js?v=9';
+import { createTimelapseController } from './timelapse.js?v=9';
+import { LifeAudioEngine } from './audio.js?v=9';
+import {
+  buildSharePayload,
+  parseSharedStatsFromUrl,
+  applySharedMetaTags,
+  renderShareCardCanvas,
+  copyTextToClipboard,
+  canvasToPngBlob
+} from './share.js?v=9';
 
 /**
  * LIFE — Main Simulation Engine, Post-Processing Pipeline, Input Rig & Game State Machine
@@ -60,11 +68,32 @@ const creditsOverlay = document.getElementById('credits-overlay');
 const creditsKicker = document.getElementById('credits-kicker');
 const creditsTitle = document.getElementById('credits-title');
 const creditsBody = document.getElementById('credits-body');
-const phasePrompt = document.getElementById('phase-prompt');
-const phasePromptKicker = document.getElementById('phase-prompt-kicker');
-const btnPhaseTrigger = document.getElementById('btn-phase-trigger');
-const phasePromptLabel = document.getElementById('phase-prompt-label');
-const phasePromptHint = document.getElementById('phase-prompt-hint');
+const act5Dock = document.getElementById('act5-dock');
+const act5Widgets = {
+  divide: document.getElementById('widget-divide'),
+  heartbeat: document.getElementById('widget-heartbeat'),
+  kick: document.getElementById('widget-kick'),
+  birth: document.getElementById('widget-birth'),
+  eyes: document.getElementById('widget-eyes')
+};
+const btnSplitOrb = document.getElementById('btn-split-orb');
+const splitRingFill = document.getElementById('split-ring-fill');
+const splitCellCount = document.getElementById('split-cell-count');
+const btnHbOrb = document.getElementById('btn-hb-orb');
+const hbPulseRing = document.getElementById('hb-pulse-ring');
+const hbFeedback = document.getElementById('hb-feedback');
+const hbPips = Array.from(document.querySelectorAll('#hb-pips .act5-pip'));
+const kickTrack = document.getElementById('kick-track');
+const kickFill = document.getElementById('kick-fill');
+const kickThumb = document.getElementById('kick-thumb');
+const kickTrackLabel = document.getElementById('kick-track-label');
+const btnPushOrb = document.getElementById('btn-push-orb');
+const pushRingFill = document.getElementById('push-ring-fill');
+const pushPct = document.getElementById('push-pct');
+const btnBlinkOpen = document.getElementById('btn-blink-open');
+const blinkBtnTitle = document.getElementById('blink-btn-title');
+const blinkEyeIris = document.getElementById('blink-eye-iris');
+const blinkPips = Array.from(document.querySelectorAll('#blink-pips .act5-pip'));
 const timescalePill = document.getElementById('timescale-pill');
 const timescaleValue = document.getElementById('timescale-value');
 const birthChoiceOverlay = document.getElementById('birth-choice-overlay');
@@ -74,8 +103,28 @@ const statTimeEl = document.getElementById('stat-time');
 const statDistEl = document.getElementById('stat-dist');
 const statEssenceEl = document.getElementById('stat-essence');
 const statFirstActEl = document.getElementById('stat-first-act');
+const btnShareStats = document.getElementById('btn-share-stats');
 const btnTryChoice = document.getElementById('btn-try-choice');
 const btnLiveAgain = document.getElementById('btn-live-again');
+const shareModal = document.getElementById('share-modal');
+const btnShareClose = document.getElementById('btn-share-close');
+const shareCardCanvas = document.getElementById('share-card-canvas');
+const shareUrlInput = document.getElementById('share-url-input');
+const btnCopyShareLink = document.getElementById('btn-copy-share-link');
+const btnCopyEmbedCode = document.getElementById('btn-copy-embed-code');
+const btnDownloadCard = document.getElementById('btn-download-card');
+const btnNativeShare = document.getElementById('btn-native-share');
+const shareToast = document.getElementById('share-toast');
+const sharedRunOverlay = document.getElementById('shared-run-overlay');
+const sharedActBadge = document.getElementById('shared-act-badge');
+const sharedActDot = document.getElementById('shared-act-dot');
+const sharedActLabel = document.getElementById('shared-act-label');
+const sharedStatTime = document.getElementById('shared-stat-time');
+const sharedStatDist = document.getElementById('shared-stat-dist');
+const sharedStatEssence = document.getElementById('shared-stat-essence');
+const sharedStatAct = document.getElementById('shared-stat-act');
+const btnPlayShared = document.getElementById('btn-play-shared');
+const btnOpenFullscreen = document.getElementById('btn-open-fullscreen');
 
 // ---------------------------------------------------------------------------
 // Renderer & Cinematic Post-Processing Pipeline (Three.js r188 WebGL2)
@@ -310,6 +359,31 @@ if (btnSurge) {
   window.addEventListener('pointercancel', stopSurgeBtn);
 }
 
+const act5Input = {
+  kickDragging: false,
+  kickPointerId: null,
+  pushPointerDown: false,
+  pushPointerId: null,
+  pushKeyDown: false
+};
+
+function syncPushHeld() {
+  const held = act5Input.pushPointerDown || act5Input.pushKeyDown;
+  timelapse.setPushHeld(held);
+  if (btnPushOrb) btnPushOrb.classList.toggle('is-holding', held);
+}
+
+function resetAct5Input() {
+  act5Input.kickDragging = false;
+  act5Input.kickPointerId = null;
+  act5Input.pushPointerDown = false;
+  act5Input.pushPointerId = null;
+  act5Input.pushKeyDown = false;
+  timelapse.setPushHeld(false);
+  if (kickTrack) kickTrack.classList.remove('is-dragging');
+  if (btnPushOrb) btnPushOrb.classList.remove('is-holding');
+}
+
 window.addEventListener('keydown', (e) => {
   const code = e.code;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
@@ -317,7 +391,7 @@ window.addEventListener('keydown', (e) => {
   }
   keys.add(code);
 
-  // Act V interactive cutscene phase gates & 0.001x first-person choice hotkeys
+  // Act V varied micro-interactions & 0.001x first-person choice hotkeys
   if (gameState.mode === 'timelapse') {
     const cPhase = timelapse.getChoicePhase();
     if (cPhase === 'choosing' || cPhase === 'slowing') {
@@ -333,9 +407,34 @@ window.addEventListener('keydown', (e) => {
         handleBirthActionChoice('piss');
         return;
       }
-    } else if ((code === 'Space' || code === 'Enter') && timelapse.getPendingGate()) {
-      handlePhaseGateTrigger();
-      return;
+    } else {
+      const gate = timelapse.getPendingGate();
+      if (gate) {
+        if (gate.id === 'birth' && (code === 'Space' || code === 'Enter')) {
+          audio.unlock();
+          act5Input.pushKeyDown = true;
+          syncPushHeld();
+          return;
+        }
+        if (!e.repeat) {
+          if (gate.id === 'divide' && (code === 'Space' || code === 'Enter')) {
+            handleSplitTap();
+            return;
+          }
+          if (gate.id === 'heartbeat' && (code === 'Space' || code === 'Enter')) {
+            handleHeartbeatTap();
+            return;
+          }
+          if (gate.id === 'kick' && (code === 'Space' || code === 'Enter' || code === 'ArrowRight')) {
+            handleKickComplete();
+            return;
+          }
+          if (gate.id === 'eyes' && (code === 'Space' || code === 'Enter' || code === 'ArrowUp')) {
+            handleBlinkTap();
+            return;
+          }
+        }
+      }
     }
   }
 
@@ -346,21 +445,31 @@ window.addEventListener('keydown', (e) => {
   } else if (code === 'KeyM') {
     toggleMuteUI();
   } else if (code === 'Escape' || code === 'KeyP') {
-    if (gameState.mode === 'playing') {
+    if (shareModal && shareModal.classList.contains('is-visible')) {
+      closeShareModal();
+    } else if (gameState.mode === 'playing') {
       toggleHelpModal();
     }
   } else if (code === 'Enter' && gameState.mode === 'title') {
+    if (sharedRunOverlay && sharedRunOverlay.classList.contains('is-visible')) {
+      sharedRunOverlay.classList.remove('is-visible');
+    }
     startJourney();
   }
 });
 
 window.addEventListener('keyup', (e) => {
   keys.delete(e.code);
+  if ((e.code === 'Space' || e.code === 'Enter') && act5Input.pushKeyDown) {
+    act5Input.pushKeyDown = false;
+    syncPushHeld();
+  }
 });
 
 window.addEventListener('blur', () => {
   keys.clear();
   resetJoystick();
+  resetAct5Input();
   inputState.surgeBtnDown = false;
   inputState.canvasLeftDown = false;
   if (btnSurge) btnSurge.classList.remove('is-active');
@@ -545,13 +654,18 @@ function startJourney() {
   titleOverlay.classList.add('is-hidden');
   hudRoot.classList.add('is-visible');
   showBiomeBanner(BIOMES[0]);
-  showWhisper('Drag the joystick or use WASD to steer · Hold Surge or Space to boost', 7.5);
+  const introHint = window.innerWidth <= 720
+    ? 'Drag joystick to steer · Hold Surge to boost'
+    : 'Drag joystick or WASD to steer · Hold Surge or Space';
+  showWhisper(introHint, 7.5);
 }
 
 function restartJourney() {
   audio.unlock();
   world.reset();
   resetJoystick();
+  resetAct5Input();
+  closeShareModal();
 
   timelapse.stop();
   protagonist.reset();
@@ -567,7 +681,7 @@ function restartJourney() {
   welcomeOverlay.classList.remove('is-visible');
   creditsOverlay.classList.remove('is-visible');
   fuseRingWrap.classList.remove('is-visible');
-  if (phasePrompt) phasePrompt.classList.remove('is-visible');
+  if (act5Dock) act5Dock.classList.remove('is-visible');
   if (timescalePill) timescalePill.classList.remove('is-visible');
   if (birthChoiceOverlay) birthChoiceOverlay.classList.remove('is-visible');
   hudRoot.classList.add('is-visible');
@@ -583,17 +697,191 @@ function restartJourney() {
   gameState.prevTimelapseSec = 0;
   essenceCountEl.textContent = '0';
   showBiomeBanner(BIOMES[0]);
-  showWhisper('Drag the joystick or use WASD to steer · Hold Surge or Space to boost', 6.5);
+  const restartHint = window.innerWidth <= 720
+    ? 'Drag joystick to steer · Hold Surge to boost'
+    : 'Drag joystick or WASD to steer · Hold Surge or Space';
+  showWhisper(restartHint, 6.5);
+}
+
+// ---------------------------------------------------------------------------
+// Act V: 5 Varied Micro-Interaction Handlers (Touch, Mouse & Keyboard)
+// ---------------------------------------------------------------------------
+
+function flashPopClass(el) {
+  if (!el) return;
+  el.classList.remove('is-popping');
+  void el.offsetWidth;
+  el.classList.add('is-popping');
+  setTimeout(() => el.classList.remove('is-popping'), 130);
+}
+
+function handleSplitTap() {
+  if (gameState.mode !== 'timelapse') return null;
+  audio.unlock();
+  const r = timelapse.tapDivide();
+  if (r) {
+    audio.playSplitTap(r.step);
+    flashPopClass(btnSplitOrb);
+  }
+  return r;
+}
+
+function handleHeartbeatTap() {
+  if (gameState.mode !== 'timelapse') return null;
+  audio.unlock();
+  const r = timelapse.tapHeartbeat();
+  if (r) {
+    audio.playHeartbeatTap(r.step, r.isPure);
+    flashPopClass(btnHbOrb);
+  }
+  return r;
+}
+
+function renderKickSlider(progress) {
+  if (!kickTrack || !kickThumb || !kickFill) return;
+  const p = THREE.MathUtils.clamp(progress, 0, 1);
+  const trackW = kickTrack.clientWidth || 300;
+  const thumbW = kickThumb.clientWidth || 56;
+  const maxTravel = Math.max(20, trackW - thumbW - 10);
+  kickThumb.style.transform = `translate3d(${(p * maxTravel).toFixed(1)}px, 0, 0)`;
+  kickFill.style.width = `${Math.round(14 + p * 86)}%`;
+  kickTrack.setAttribute('aria-valuenow', String(Math.round(p * 100)));
+  if (kickTrackLabel) {
+    kickTrackLabel.style.opacity = String(Math.max(0.15, 1.0 - p * 1.1).toFixed(2));
+  }
+}
+
+function handleKickComplete() {
+  if (gameState.mode !== 'timelapse') return null;
+  audio.unlock();
+  const r = timelapse.triggerKick();
+  if (r && r.completed) {
+    act5Input.kickDragging = false;
+    act5Input.kickPointerId = null;
+    if (kickTrack) kickTrack.classList.remove('is-dragging');
+    renderKickSlider(1.0);
+    audio.playKickBoom();
+  }
+  return r;
+}
+
+function handleBlinkTap() {
+  if (gameState.mode !== 'timelapse') return null;
+  audio.unlock();
+  const r = timelapse.tapBlinkOpen();
+  if (r) {
+    audio.playBlinkOpen(r.step);
+  }
+  return r;
 }
 
 function handlePhaseGateTrigger() {
-  if (gameState.mode !== 'timelapse') return;
+  if (gameState.mode !== 'timelapse') return null;
   audio.unlock();
-  const gate = timelapse.triggerPhaseGate();
-  if (gate) {
-    audio.playPhaseTrigger(gate.sound);
-    if (phasePrompt) phasePrompt.classList.remove('is-visible');
+  const res = timelapse.triggerPhaseGate();
+  if (res) {
+    if (res.id === 'divide') audio.playSplitTap(res.step || 4);
+    else if (res.id === 'heartbeat') audio.playHeartbeatTap(res.step || 3, res.isPure !== false);
+    else if (res.id === 'kick') audio.playKickBoom();
+    else if (res.id === 'birth') audio.playBirthOpen();
+    else if (res.id === 'eyes') audio.playBlinkOpen(res.step || 2);
   }
+  return res;
+}
+
+// Widget 1: Tap-to-Split Orb
+if (btnSplitOrb) {
+  btnSplitOrb.addEventListener('click', handleSplitTap);
+}
+
+// Widget 2: Rhythm Heartbeat Orb
+if (btnHbOrb) {
+  btnHbOrb.addEventListener('click', handleHeartbeatTap);
+}
+
+// Widget 3: Elastic Swipe-to-Kick Track (window-tracked Pointer Events — zero pointer capture drop!)
+if (kickTrack) {
+  const updateKickFromPointer = (clientX) => {
+    const rect = kickTrack.getBoundingClientRect();
+    const thumbW = (kickThumb && kickThumb.clientWidth) || 56;
+    const travel = Math.max(24, rect.width - thumbW - 10);
+    const p = THREE.MathUtils.clamp((clientX - rect.left - thumbW * 0.5 - 5) / travel, 0, 1);
+    renderKickSlider(p);
+    const r = timelapse.setSwipeProgress(p);
+    if (r && r.completed) {
+      act5Input.kickDragging = false;
+      act5Input.kickPointerId = null;
+      kickTrack.classList.remove('is-dragging');
+      audio.playKickBoom();
+    }
+  };
+
+  kickTrack.addEventListener('pointerdown', (e) => {
+    if (gameState.mode !== 'timelapse') return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const gate = timelapse.getPendingGate();
+    if (!gate || gate.id !== 'kick') return;
+    e.preventDefault();
+    e.stopPropagation();
+    audio.unlock();
+    act5Input.kickDragging = true;
+    act5Input.kickPointerId = e.pointerType === 'mouse' ? 'mouse' : e.pointerId;
+    kickTrack.classList.add('is-dragging');
+    updateKickFromPointer(e.clientX);
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!act5Input.kickDragging) return;
+    const id = e.pointerType === 'mouse' ? 'mouse' : e.pointerId;
+    if (act5Input.kickPointerId !== null && id !== act5Input.kickPointerId) return;
+    updateKickFromPointer(e.clientX);
+  }, { passive: true });
+
+  const endKickDrag = (e) => {
+    if (!act5Input.kickDragging) return;
+    const id = e.pointerType === 'mouse' ? 'mouse' : e.pointerId;
+    if (act5Input.kickPointerId !== null && id !== act5Input.kickPointerId) return;
+    act5Input.kickDragging = false;
+    act5Input.kickPointerId = null;
+    kickTrack.classList.remove('is-dragging');
+    // Spring back gently if released before threshold
+    timelapse.setSwipeProgress(0);
+    renderKickSlider(0);
+  };
+  window.addEventListener('pointerup', endKickDrag);
+  window.addEventListener('pointercancel', endKickDrag);
+}
+
+// Widget 4: Hold-to-Push Aurora Warp Orb (window-tracked Pointer Events)
+if (btnPushOrb) {
+  btnPushOrb.addEventListener('pointerdown', (e) => {
+    if (gameState.mode !== 'timelapse') return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const gate = timelapse.getPendingGate();
+    if (!gate || gate.id !== 'birth') return;
+    e.preventDefault();
+    e.stopPropagation();
+    audio.unlock();
+    act5Input.pushPointerDown = true;
+    act5Input.pushPointerId = e.pointerType === 'mouse' ? 'mouse' : e.pointerId;
+    syncPushHeld();
+  });
+
+  const stopPushHold = (e) => {
+    if (!act5Input.pushPointerDown) return;
+    const id = e.pointerType === 'mouse' ? 'mouse' : e.pointerId;
+    if (act5Input.pushPointerId !== null && id !== act5Input.pushPointerId) return;
+    act5Input.pushPointerDown = false;
+    act5Input.pushPointerId = null;
+    syncPushHeld();
+  };
+  window.addEventListener('pointerup', stopPushHold);
+  window.addEventListener('pointercancel', stopPushHold);
+}
+
+// Widget 5: Double-Blink Eyelid Reveal
+if (btnBlinkOpen) {
+  btnBlinkOpen.addEventListener('click', handleBlinkTap);
 }
 
 function handleBirthActionChoice(kind) {
@@ -625,7 +913,6 @@ if (btnPulse) btnPulse.addEventListener('click', () => { audio.unlock(); fireChe
 if (btnMute) btnMute.addEventListener('click', () => { audio.unlock(); toggleMuteUI(); });
 if (btnHelp) btnHelp.addEventListener('click', () => toggleHelpModal());
 if (btnHelpClose) btnHelpClose.addEventListener('click', () => toggleHelpModal(false));
-if (btnPhaseTrigger) btnPhaseTrigger.addEventListener('click', handlePhaseGateTrigger);
 choiceButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
     const kind = btn.getAttribute('data-birth-action');
@@ -985,6 +1272,11 @@ function tick(now) {
   if (gameState.mode === 'timelapse' || gameState.mode === 'welcome') {
     const timelapseDt = Math.min(0.16, Math.max(0.001, rawDt));
     const res = timelapse.update(timelapseDt, simTime, camera, {
+      onPushComplete: () => {
+        resetAct5Input();
+        audio.updatePushAudio(0, false);
+        audio.playBirthOpen();
+      },
       onBirthMoment: () => {
         audio.playBirthOpen();
       },
@@ -993,15 +1285,16 @@ function tick(now) {
       },
       onWelcomeToWorld: (firstAct) => {
         gameState.mode = 'welcome';
-        if (statTimeEl) statTimeEl.textContent = formatDuration(gameState.conceptionDurationSec || gameState.playElapsed);
-        if (statDistEl) statDistEl.textContent = `${Math.max(410, Math.round(protagonist.state.distanceSwum))} μm`;
-        if (statEssenceEl) statEssenceEl.textContent = String(protagonist.state.essenceCount);
+        const runStats = captureFinalRunStats(firstAct);
+        if (statTimeEl) statTimeEl.textContent = formatDuration(runStats.timeSec);
+        if (statDistEl) statDistEl.textContent = `${runStats.distanceUm} μm`;
+        if (statEssenceEl) statEssenceEl.textContent = String(runStats.essence);
         if (statFirstActEl) {
           const labelMap = { cry: 'Cried', shit: 'Shat', piss: 'Pissed' };
-          statFirstActEl.textContent = labelMap[firstAct] || 'Cried';
+          statFirstActEl.textContent = labelMap[runStats.action] || 'Cried';
         }
         if (creditsOverlay) creditsOverlay.classList.remove('is-visible');
-        if (phasePrompt) phasePrompt.classList.remove('is-visible');
+        if (act5Dock) act5Dock.classList.remove('is-visible');
         if (timescalePill) timescalePill.classList.remove('is-visible');
         if (birthChoiceOverlay) birthChoiceOverlay.classList.remove('is-visible');
         if (welcomeOverlay) welcomeOverlay.classList.add('is-visible');
@@ -1010,12 +1303,13 @@ function tick(now) {
 
     if (res) {
       audio.updateTimelapse(res.elapsed, gameState.prevTimelapseSec, res.timeScale);
+      audio.updatePushAudio(res.gateState?.pushCharge || 0, Boolean(res.gateState?.pushHeld));
       gameState.prevTimelapseSec = res.elapsed;
 
       world.skyDome.visible = false;
       fluidPostPass.uniforms.uTime.value = simTime;
       fluidPostPass.uniforms.uSurge.value = 0.0;
-      fluidPostPass.uniforms.uGodRayStrength.value = res.elapsed > 57 ? 0.06 : 0.12;
+      fluidPostPass.uniforms.uGodRayStrength.value = res.elapsed > 20.6 ? 0.06 : 0.14;
       fluidPostPass.uniforms.uSunScreenPos.value.set(0.54, 0.62);
       fluidPostPass.uniforms.uWhiteFlash.value = res.whiteFlash;
       fluidPostPass.uniforms.uEyelidOpen.value = res.eyelidOpen;
@@ -1023,15 +1317,64 @@ function tick(now) {
       fluidPostPass.uniforms.uWarmth.value = res.warmth;
       fluidPostPass.uniforms.uTimeSlow.value = res.slowIntensity;
 
-      // 1. Update Interactive Cutscene Phase Prompt
-      if (phasePrompt) {
-        const showGate = Boolean(res.pendingGate && gameState.mode === 'timelapse');
-        if (showGate) {
-          if (phasePromptKicker) phasePromptKicker.textContent = res.pendingGate.kicker;
-          if (phasePromptLabel) phasePromptLabel.textContent = res.pendingGate.label;
-          if (phasePromptHint) phasePromptHint.textContent = res.pendingGate.hint;
+      // 1. Update Varied Tactile Act V Micro-Interaction Dock
+      if (act5Dock) {
+        const activeGateId = res.pendingGate && gameState.mode === 'timelapse' ? res.pendingGate.id : null;
+        act5Dock.classList.toggle('is-visible', Boolean(activeGateId));
+        for (const [id, widgetEl] of Object.entries(act5Widgets)) {
+          if (widgetEl) widgetEl.classList.toggle('is-active', id === activeGateId);
         }
-        phasePrompt.classList.toggle('is-visible', showGate);
+
+        const gs = res.gateState;
+        if (activeGateId === 'divide' && gs) {
+          const circ = 314.159;
+          if (splitRingFill) {
+            splitRingFill.style.strokeDashoffset = String((circ * (1 - gs.splitCount / gs.splitTarget)).toFixed(2));
+          }
+          if (splitCellCount) {
+            const labels = ['1 Cell', '2 Cells', '4 Cells', '16 Cells', '32 Cells'];
+            splitCellCount.textContent = labels[Math.min(4, gs.splitCount)] || '1 Cell';
+          }
+        } else if (activeGateId === 'heartbeat' && gs) {
+          if (hbPulseRing) {
+            // Contracts from 1.52 -> 1.00 right on the golden halo at rhythmPhase = 0.52!
+            const ringScale = Math.max(0.54, 1.52 - gs.rhythmPhase * 1.0);
+            const ringOpacity = gs.rhythmPhase < 0.85
+              ? Math.min(1, gs.rhythmPhase * 5.0)
+              : Math.max(0, (1.0 - gs.rhythmPhase) / 0.15);
+            const isSweet = Math.abs(gs.rhythmPhase - 0.52) < 0.28;
+            hbPulseRing.style.transform = `scale(${ringScale.toFixed(3)})`;
+            hbPulseRing.style.opacity = ringOpacity.toFixed(2);
+            hbPulseRing.classList.toggle('is-sweet', isSweet);
+          }
+          hbPips.forEach((pip, idx) => pip.classList.toggle('is-lit', idx < gs.beatCount));
+          if (hbFeedback) {
+            hbFeedback.textContent = gs.lastBeatQuality || '';
+            hbFeedback.classList.toggle('is-visible', Boolean(gs.lastBeatQuality));
+          }
+        } else if (activeGateId === 'kick' && gs && !act5Input.kickDragging) {
+          renderKickSlider(gs.kickCoil);
+        } else if (activeGateId === 'birth' && gs) {
+          const circ = 314.159;
+          if (pushRingFill) {
+            pushRingFill.style.strokeDashoffset = String((circ * (1 - gs.pushCharge)).toFixed(2));
+          }
+          if (pushPct) {
+            pushPct.textContent = gs.pushCharge > 0.03 ? `${Math.round(gs.pushCharge * 100)}%` : 'HOLD';
+          }
+          if (btnPushOrb) {
+            btnPushOrb.classList.toggle('is-holding', Boolean(gs.pushHeld));
+          }
+        } else if (activeGateId === 'eyes' && gs) {
+          blinkPips.forEach((pip, idx) => pip.classList.toggle('is-lit', idx < gs.blinkCount));
+          if (blinkBtnTitle) {
+            blinkBtnTitle.textContent = gs.blinkCount === 0 ? 'Blink Open' : 'One More Blink';
+          }
+          if (blinkEyeIris) {
+            const irisScale = 0.55 + gs.blinkCount * 0.38;
+            blinkEyeIris.style.transform = `scale(${irisScale.toFixed(2)})`;
+          }
+        }
       }
 
       // 2. Update 0.001x Bullet-Time Telemetry Indicator
@@ -1053,7 +1396,7 @@ function tick(now) {
         birthChoiceOverlay.classList.toggle('is-visible', showChoice);
       }
 
-      // 4. Update poetic end-credit & First-Act caption overlay
+      // 4. Update vibrant top-zone chapter & First-Act caption overlay
       if (creditsOverlay && gameState.mode === 'timelapse') {
         if (res.activeChapter && res.activeChapter.opacity > 0.02) {
           creditsKicker.textContent = res.activeChapter.kicker;
@@ -1075,6 +1418,8 @@ function enterTimelapseMode() {
   gameState.mode = 'timelapse';
   gameState.prevTimelapseSec = 0;
   resetJoystick();
+  resetAct5Input();
+  closeShareModal();
   world.setVisible(false);
   world.skyDome.visible = false;
   rivalSwarm.inst.visible = false;
@@ -1082,10 +1427,176 @@ function enterTimelapseMode() {
   ovum.group.visible = false;
   if (hudRoot) hudRoot.classList.remove('is-visible');
   if (fuseRingWrap) fuseRingWrap.classList.remove('is-visible');
-  if (phasePrompt) phasePrompt.classList.remove('is-visible');
+  if (act5Dock) act5Dock.classList.remove('is-visible');
   if (timescalePill) timescalePill.classList.remove('is-visible');
   if (birthChoiceOverlay) birthChoiceOverlay.classList.remove('is-visible');
   timelapse.start();
+}
+
+// ---------------------------------------------------------------------------
+// Shareable Accomplishment Stats Card & Incoming Shared Embed Controller
+// ---------------------------------------------------------------------------
+
+let lastRunStats = { timeSec: 222, distanceUm: 480, essence: 0, action: 'cry' };
+let activeSharePayload = null;
+let shareToastTimer = null;
+
+function captureFinalRunStats(firstAct) {
+  lastRunStats = {
+    timeSec: Math.max(1, Math.round(gameState.conceptionDurationSec || gameState.playElapsed || 222)),
+    distanceUm: Math.max(410, Math.round(protagonist.state.distanceSwum || 480)),
+    essence: Math.max(0, Math.round(protagonist.state.essenceCount || 0)),
+    action: firstAct || timelapse.getSelectedAction() || 'cry'
+  };
+  return lastRunStats;
+}
+
+function showShareToast(msg) {
+  if (!shareToast) return;
+  shareToast.textContent = msg;
+  shareToast.classList.add('is-visible');
+  if (shareToastTimer) clearTimeout(shareToastTimer);
+  shareToastTimer = setTimeout(() => {
+    shareToast.classList.remove('is-visible');
+  }, 2800);
+}
+
+function openShareModal() {
+  audio.unlock();
+  activeSharePayload = buildSharePayload(lastRunStats);
+  if (shareCardCanvas) {
+    renderShareCardCanvas(shareCardCanvas, activeSharePayload.stats);
+  }
+  if (shareUrlInput) {
+    shareUrlInput.value = activeSharePayload.shareUrl;
+  }
+  if (btnNativeShare) {
+    btnNativeShare.hidden = typeof navigator.share !== 'function';
+  }
+  if (shareModal) {
+    shareModal.classList.add('is-visible');
+    shareModal.setAttribute('aria-hidden', 'false');
+  }
+}
+
+function closeShareModal() {
+  if (!shareModal) return;
+  shareModal.classList.remove('is-visible');
+  shareModal.setAttribute('aria-hidden', 'true');
+}
+
+if (btnShareStats) btnShareStats.addEventListener('click', openShareModal);
+if (btnShareClose) btnShareClose.addEventListener('click', closeShareModal);
+if (shareModal) {
+  shareModal.addEventListener('click', (e) => {
+    if (e.target === shareModal) closeShareModal();
+  });
+}
+
+if (btnCopyShareLink) {
+  btnCopyShareLink.addEventListener('click', async () => {
+    if (!activeSharePayload) activeSharePayload = buildSharePayload(lastRunStats);
+    const ok = await copyTextToClipboard(activeSharePayload.shareUrl);
+    showShareToast(ok ? 'Share link copied! Send it so friends can see your stats & play.' : 'Select the link above to copy.');
+  });
+}
+
+if (btnCopyEmbedCode) {
+  btnCopyEmbedCode.addEventListener('click', async () => {
+    if (!activeSharePayload) activeSharePayload = buildSharePayload(lastRunStats);
+    const ok = await copyTextToClipboard(activeSharePayload.embedCode);
+    showShareToast(ok ? 'Embed <iframe> copied! Paste onto any webpage.' : 'Unable to copy automatically.');
+  });
+}
+
+if (btnDownloadCard) {
+  btnDownloadCard.addEventListener('click', async () => {
+    if (!shareCardCanvas) return;
+    if (!activeSharePayload) activeSharePayload = buildSharePayload(lastRunStats);
+    renderShareCardCanvas(shareCardCanvas, activeSharePayload.stats);
+    const blob = await canvasToPngBlob(shareCardCanvas);
+    if (!blob) {
+      showShareToast('Could not export card image.');
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `life-beginning-${activeSharePayload.stats.action}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showShareToast('Accomplishment stats card saved as PNG!');
+  });
+}
+
+if (btnNativeShare) {
+  btnNativeShare.addEventListener('click', async () => {
+    if (typeof navigator.share !== 'function') return;
+    if (!activeSharePayload) activeSharePayload = buildSharePayload(lastRunStats);
+    try {
+      const blob = shareCardCanvas ? await canvasToPngBlob(shareCardCanvas) : null;
+      const file = blob ? new File([blob], 'life-beginning-stats.png', { type: 'image/png' }) : null;
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: activeSharePayload.shareTitle,
+          text: activeSharePayload.shareText,
+          url: activeSharePayload.shareUrl,
+          files: [file]
+        });
+      } else {
+        await navigator.share({
+          title: activeSharePayload.shareTitle,
+          text: activeSharePayload.shareText,
+          url: activeSharePayload.shareUrl
+        });
+      }
+      showShareToast('Shared your beginning!');
+    } catch (err) {
+      if (err && err.name !== 'AbortError') {
+        const ok = await copyTextToClipboard(activeSharePayload.shareUrl);
+        if (ok) showShareToast('Share link copied to clipboard!');
+      }
+    }
+  });
+}
+
+if (btnPlayShared) {
+  btnPlayShared.addEventListener('click', () => {
+    if (sharedRunOverlay) sharedRunOverlay.classList.remove('is-visible');
+    startJourney();
+  });
+}
+
+function showIncomingSharedCard(sharedRun) {
+  if (!sharedRun || !sharedRunOverlay) return;
+  applySharedMetaTags(sharedRun);
+  if (sharedRun.isEmbed) {
+    document.body.classList.add('is-embed-mode');
+  }
+  if (sharedStatTime) sharedStatTime.textContent = sharedRun.timeLabel;
+  if (sharedStatDist) sharedStatDist.textContent = sharedRun.distanceLabel;
+  if (sharedStatEssence) sharedStatEssence.textContent = String(sharedRun.essence);
+  if (sharedStatAct) {
+    sharedStatAct.textContent = sharedRun.pastLabel;
+    sharedStatAct.style.color = sharedRun.accent;
+  }
+  if (sharedActLabel) {
+    sharedActLabel.textContent = `First Act · ${sharedRun.pastLabel} — ${sharedRun.headline}`;
+  }
+  if (sharedActDot) {
+    sharedActDot.style.background = sharedRun.accent;
+    sharedActDot.style.color = sharedRun.accent;
+  }
+  if (sharedActBadge) {
+    sharedActBadge.style.borderColor = sharedRun.accent;
+  }
+  if (btnOpenFullscreen) {
+    btnOpenFullscreen.href = buildSharePayload(sharedRun).shareUrl;
+  }
+  if (titleOverlay) titleOverlay.classList.add('is-hidden');
+  sharedRunOverlay.classList.add('is-visible');
 }
 
 function applyAtmosphereUniforms(atmo, dt) {
@@ -1140,15 +1651,27 @@ window.__LIFE__ = {
     pendingGate: timelapse.getPendingGate()?.id || null,
     eyelidOpen: Number(fluidPostPass.uniforms.uEyelidOpen.value.toFixed(2)),
     blurAmount: Number(fluidPostPass.uniforms.uBlurAmount.value.toFixed(2)),
-    ovumPhase: ovum.state.phase
+    ovumPhase: ovum.state.phase,
+    cameraPos: camera.position.toArray().map((n) => Number(n.toFixed(2))),
+    cameraRotX: Number(camera.rotation.x.toFixed(3))
   }),
   start: () => startJourney(),
   pulse: () => fireChemotaxisPulse(),
+  tapDivide: () => handleSplitTap(),
+  tapHeartbeat: () => handleHeartbeatTap(),
+  setSwipeProgress: (p) => timelapse.setSwipeProgress(p),
+  triggerKick: () => handleKickComplete(),
+  setPushHeld: (held) => timelapse.setPushHeld(held),
+  tapBlinkOpen: () => handleBlinkTap(),
   triggerPhase: () => handlePhaseGateTrigger(),
+  openShareModal: () => openShareModal(),
+  closeShareModal: () => closeShareModal(),
+  getSharePayload: () => buildSharePayload(lastRunStats),
   enterChoice: (instant = true) => {
     titleOverlay.classList.add('is-hidden');
+    if (sharedRunOverlay) sharedRunOverlay.classList.remove('is-visible');
     if (gameState.mode !== 'timelapse') {
-      gameState.conceptionDurationSec = gameState.playElapsed || 248;
+      gameState.conceptionDurationSec = gameState.playElapsed || 222;
       enterTimelapseMode();
     }
     if (welcomeOverlay) welcomeOverlay.classList.remove('is-visible');
@@ -1195,8 +1718,9 @@ window.__LIFE__ = {
   },
   seekTimelapse: (sec) => {
     titleOverlay.classList.add('is-hidden');
+    if (sharedRunOverlay) sharedRunOverlay.classList.remove('is-visible');
     if (gameState.mode !== 'timelapse' && gameState.mode !== 'welcome') {
-      gameState.conceptionDurationSec = gameState.playElapsed || 248;
+      gameState.conceptionDurationSec = gameState.playElapsed || 222;
       enterTimelapseMode();
     }
     timelapse.seekTo(sec);
@@ -1207,9 +1731,12 @@ window.__LIFE__ = {
   restart: () => restartJourney()
 };
 
-// Optional deep-link scene preview query param (for QA / direct chapter revisit)
+// Optional deep-link scene preview OR incoming shared accomplishment stats link (?shared=1&...)
 {
-  const sceneParam = new URLSearchParams(window.location.search).get('scene');
+  const params = new URLSearchParams(window.location.search);
+  const sceneParam = params.get('scene');
+  const sharedRun = parseSharedStatsFromUrl(window.location.search);
+
   if (sceneParam) {
     if (sceneParam === 'dawn') {
       startJourney();
@@ -1227,35 +1754,44 @@ window.__LIFE__ = {
     } else if (sceneParam === 'dock') {
       window.__LIFE__.dockOvum();
     } else if (sceneParam === 'gate0') {
-      window.__LIFE__.seekTimelapse(5.78);
+      window.__LIFE__.seekTimelapse(1.78);
     } else if (sceneParam === 'gate1') {
-      window.__LIFE__.seekTimelapse(19.78);
+      window.__LIFE__.seekTimelapse(7.38);
     } else if (sceneParam === 'gate2') {
-      window.__LIFE__.seekTimelapse(35.78);
+      window.__LIFE__.seekTimelapse(12.98);
     } else if (sceneParam === 'gate3') {
-      window.__LIFE__.seekTimelapse(47.38);
+      window.__LIFE__.seekTimelapse(17.18);
     } else if (sceneParam === 'gate4') {
-      window.__LIFE__.seekTimelapse(59.38);
+      window.__LIFE__.seekTimelapse(21.58);
     } else if (sceneParam === 'mitosis') {
-      window.__LIFE__.seekTimelapse(13.5);
+      window.__LIFE__.seekTimelapse(3.2);
     } else if (sceneParam === 'embryo') {
-      window.__LIFE__.seekTimelapse(25.0);
+      window.__LIFE__.seekTimelapse(9.2);
     } else if (sceneParam === 'baby') {
-      window.__LIFE__.seekTimelapse(39.0);
+      window.__LIFE__.seekTimelapse(14.5);
     } else if (sceneParam === 'birth') {
-      window.__LIFE__.seekTimelapse(52.5);
+      window.__LIFE__.seekTimelapse(18.8);
     } else if (sceneParam === 'eyes') {
-      window.__LIFE__.seekTimelapse(61.5);
+      window.__LIFE__.seekTimelapse(22.4);
     } else if (sceneParam === 'choice') {
       window.__LIFE__.enterChoice(true);
     } else if (sceneParam === 'cry' || sceneParam === 'shit' || sceneParam === 'piss') {
       window.__LIFE__.pickAction(sceneParam);
     } else if (sceneParam === 'welcome') {
-      window.__LIFE__.pickAction('cry');
+      window.__LIFE__.pickAction('piss');
       gameState.mode = 'welcome';
-      if (statFirstActEl) statFirstActEl.textContent = 'Cried';
+      gameState.conceptionDurationSec = 222;
+      protagonist.state.distanceSwum = 486;
+      protagonist.state.essenceCount = 14;
+      const runStats = captureFinalRunStats('piss');
+      if (statTimeEl) statTimeEl.textContent = formatDuration(runStats.timeSec);
+      if (statDistEl) statDistEl.textContent = `${runStats.distanceUm} μm`;
+      if (statEssenceEl) statEssenceEl.textContent = String(runStats.essence);
+      if (statFirstActEl) statFirstActEl.textContent = 'Pissed';
       if (welcomeOverlay) welcomeOverlay.classList.add('is-visible');
     }
+  } else if (sharedRun) {
+    showIncomingSharedCard(sharedRun);
   }
 }
 

@@ -15,7 +15,7 @@
   <link rel="preload" as="font" type="font/ttf" href="/assets/living/fonts/InstrumentSerif-Regular.ttf" crossorigin>
   <link rel="preload" as="font" type="font/ttf" href="/assets/living/fonts/InstrumentSerif-Italic.ttf" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/living/fonts/Geist-Variable.woff2" crossorigin>
-  <link rel="stylesheet" href="./css/life.css?v=7">
+  <link rel="stylesheet" href="./css/life.css?v=9">
 </head>
 <body>
   <!-- Full-Bleed Real-Time WebGL2 Organic World Stage -->
@@ -141,23 +141,101 @@
     <span class="fuse-ring-label">Fuse</span>
   </div>
 
-  <!-- Act V: End-Credit Timelapse Margin Captions -->
+  <!-- Act V: Vibrant Top-Zone Chapter Captions (never collides with bottom thumb controls!) -->
   <aside class="credits-overlay" id="credits-overlay" aria-live="polite">
     <p class="credits-kicker" id="credits-kicker"></p>
     <h2 class="credits-title" id="credits-title"></h2>
     <p class="credits-body" id="credits-body"></p>
   </aside>
 
-  <!-- Act V: Interactive Cutscene Phase Trigger Prompt -->
-  <div class="phase-prompt" id="phase-prompt" aria-live="polite">
-    <p class="phase-prompt-kicker" id="phase-prompt-kicker">Day 1 · Fertilized Zygote</p>
-    <button type="button" class="phase-trigger-btn" id="btn-phase-trigger">
-      <span class="phase-trigger-dot" aria-hidden="true"></span>
-      <span id="phase-prompt-label">Spark Division</span>
-      <span class="shortcut-key">Space</span>
-    </button>
-    <p class="phase-prompt-hint" id="phase-prompt-hint">Click or press Space to split into two</p>
-  </div>
+  <!-- Act V: 5 Varied Tactile Thumb-Zone Interactive Micro-Games -->
+  <section class="act5-dock" id="act5-dock" aria-label="Life phase interaction" aria-live="polite">
+    <!-- 1. Day 1: Rapid Tap-to-Split Mitosis Orb (1 -> 2 -> 4 -> 16 -> 32) -->
+    <div class="act5-widget act5-widget--divide" id="widget-divide">
+      <button type="button" class="mitosis-orb-btn" id="btn-split-orb" aria-label="Tap rapidly to divide cells">
+        <svg class="orb-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="orb-ring-bg" cx="60" cy="60" r="50"></circle>
+          <circle class="orb-ring-fill orb-ring-fill--aqua" id="split-ring-fill" cx="60" cy="60" r="50"
+            stroke-dasharray="314.159" stroke-dashoffset="314.159"></circle>
+        </svg>
+        <span class="mitosis-orb-core">
+          <span class="mitosis-count" id="split-cell-count">1 Cell</span>
+          <span class="mitosis-action">TAP</span>
+        </span>
+      </button>
+      <p class="act5-hint">Tap 4× to divide <span class="shortcut-key">Space</span></p>
+    </div>
+
+    <!-- 2. Week 6: Rhythm Heartbeat Contracting Pulse Orb (3 Beats) -->
+    <div class="act5-widget act5-widget--heartbeat" id="widget-heartbeat">
+      <div class="hb-feedback" id="hb-feedback" aria-live="polite"></div>
+      <div class="hb-stage">
+        <div class="hb-target-halo" aria-hidden="true"></div>
+        <div class="hb-pulse-ring" id="hb-pulse-ring" aria-hidden="true"></div>
+        <button type="button" class="hb-orb-btn" id="btn-hb-orb" aria-label="Tap on the heartbeat pulse">
+          <svg class="hb-heart-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 21s-7.2-4.6-9.4-9.1C1.1 8.8 2.8 5 6.4 5c2.1 0 3.7 1.1 4.6 2.5C11.9 6.1 13.5 5 15.6 5 19.2 5 20.9 8.8 19.4 11.9 17.2 16.4 12 21 12 21z"></path>
+          </svg>
+          <span class="hb-orb-label">BEAT</span>
+        </button>
+      </div>
+      <div class="act5-pips" id="hb-pips" aria-label="Heartbeat progress">
+        <span class="act5-pip"></span>
+        <span class="act5-pip"></span>
+        <span class="act5-pip"></span>
+      </div>
+      <p class="act5-hint">Tap on the glowing ring <span class="shortcut-key">Space</span></p>
+    </div>
+
+    <!-- 3. Week 28: Elastic Swipe-to-Kick Glowing Slider Track -->
+    <div class="act5-widget act5-widget--kick" id="widget-kick">
+      <div class="kick-track" id="kick-track" role="slider" aria-label="Swipe right to kick the womb" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+        <div class="kick-fill" id="kick-fill"></div>
+        <span class="kick-track-label" id="kick-track-label">Swipe to Kick › › ›</span>
+        <div class="kick-thumb" id="kick-thumb" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M5 12h14M13 6l6 6-6 6"></path>
+          </svg>
+        </div>
+      </div>
+      <p class="act5-hint">Slide across to kick <span class="shortcut-key">→ / Space</span></p>
+    </div>
+
+    <!-- 4. Week 40: Hold-to-Push Aurora Warp Surge Orb -->
+    <div class="act5-widget act5-widget--birth" id="widget-birth">
+      <button type="button" class="push-orb-btn" id="btn-push-orb" aria-label="Press and hold to surge into the light">
+        <svg class="orb-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="orb-ring-bg" cx="60" cy="60" r="50"></circle>
+          <circle class="orb-ring-fill orb-ring-fill--aurora" id="push-ring-fill" cx="60" cy="60" r="50"
+            stroke-dasharray="314.159" stroke-dashoffset="314.159"></circle>
+        </svg>
+        <span class="push-orb-core">
+          <span class="push-pct" id="push-pct">HOLD</span>
+          <span class="push-sub">PUSH</span>
+        </span>
+      </button>
+      <p class="act5-hint">Hold to burst into sunrise <span class="shortcut-key">Hold Space</span></p>
+    </div>
+
+    <!-- 5. Moment Zero: Double-Blink Eyelid Reveal -->
+    <div class="act5-widget act5-widget--eyes" id="widget-eyes">
+      <button type="button" class="blink-reveal-btn" id="btn-blink-open" aria-label="Tap twice to blink open your eyes">
+        <svg class="blink-eye-svg" viewBox="0 0 64 36" aria-hidden="true">
+          <path class="eye-outline" d="M4 18 C16 4, 48 4, 60 18 C48 32, 16 32, 4 18 Z"></path>
+          <circle class="eye-iris" id="blink-eye-iris" cx="32" cy="18" r="7.5"></circle>
+          <circle class="eye-pupil" cx="32" cy="18" r="3.4"></circle>
+        </svg>
+        <span class="blink-btn-copy">
+          <span class="blink-btn-title" id="blink-btn-title">Blink Open</span>
+          <span class="blink-pips" id="blink-pips">
+            <span class="act5-pip"></span>
+            <span class="act5-pip"></span>
+          </span>
+        </span>
+      </button>
+      <p class="act5-hint">Tap twice to wake up <span class="shortcut-key">Space</span></p>
+    </div>
+  </section>
 
   <!-- Moment Zero: 0.001x Bullet-Time Telemetry Indicator -->
   <div class="timescale-pill" id="timescale-pill" role="status" aria-live="polite">
@@ -174,19 +252,74 @@
       <div class="birth-choice-grid" role="group" aria-label="First-person newborn actions">
         <button type="button" class="choice-btn choice-btn--cry" data-birth-action="cry">
           <span class="choice-key">1</span>
+          <svg class="choice-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3.5c-2.6 4.2-5 6.8-5 10a5 5 0 0 0 10 0c0-3.2-2.4-5.8-5-10z"></path>
+            <path d="M3.5 9.5a8.5 8.5 0 0 1 2-3.5M20.5 9.5a8.5 8.5 0 0 0-2-3.5"></path>
+          </svg>
           <span class="choice-title">Cry</span>
           <span class="choice-sub">Shatter the silence</span>
         </button>
         <button type="button" class="choice-btn choice-btn--shit" data-birth-action="shit">
           <span class="choice-key">2</span>
+          <svg class="choice-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3l2.2 5.2L20 7l-3.6 4.6L20 17l-5.6-1.4L12 21l-2.4-5.4L4 17l3.6-5.4L4 7l5.8 1.2z"></path>
+          </svg>
           <span class="choice-title">Shit</span>
-          <span class="choice-sub">Baptize the delivery room</span>
+          <span class="choice-sub">Look down &amp; erupt</span>
         </button>
         <button type="button" class="choice-btn choice-btn--piss" data-birth-action="piss">
           <span class="choice-key">3</span>
+          <svg class="choice-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 19C6 9 13 5 20 8"></path>
+            <path d="M16.5 4.8L20.5 8.2L16.2 10.6"></path>
+            <circle cx="9.5" cy="17.5" r="1.2" fill="currentColor"></circle>
+            <circle cx="14.5" cy="14.5" r="1.2" fill="currentColor"></circle>
+          </svg>
           <span class="choice-title">Piss</span>
           <span class="choice-sub">Golden arc of dominance</span>
         </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Incoming Shared Accomplishment Card (shown when opening a shared/embed link ?shared=1&...) -->
+  <section class="shared-run-overlay" id="shared-run-overlay" aria-label="Shared LIFE accomplishment stats">
+    <div class="shared-run-card">
+      <p class="shared-run-kicker">LIFE · Someone Beat 200,000,000 Odds</p>
+      <h2 class="shared-run-heading">They made it into the world.</h2>
+      <div class="shared-act-badge" id="shared-act-badge">
+        <span class="shared-act-dot" id="shared-act-dot" aria-hidden="true"></span>
+        <span id="shared-act-label">First Act · Pissed — Golden Arc of Dominance</span>
+      </div>
+
+      <div class="welcome-stats shared-stats-grid">
+        <div class="stat-cell">
+          <span class="stat-label">Journey</span>
+          <span class="stat-value" id="shared-stat-time">3:42</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">Distance</span>
+          <span class="stat-value" id="shared-stat-dist">480 μm</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">Essence</span>
+          <span class="stat-value" id="shared-stat-essence">12</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">First Act</span>
+          <span class="stat-value" id="shared-stat-act">Pissed</span>
+        </div>
+      </div>
+
+      <div class="shared-run-actions">
+        <button type="button" class="begin-btn shared-play-btn" id="btn-play-shared">
+          <span>Play &amp; Beat Their Run</span>
+          <span aria-hidden="true">→</span>
+        </button>
+        <a class="glass-pill shared-fullscreen-link" id="btn-open-fullscreen" href="https://jackdestmanalive.com/life/" target="_blank" rel="noopener noreferrer">
+          <span>Open Fullscreen</span>
+          <span aria-hidden="true">↗</span>
+        </a>
       </div>
     </div>
   </section>
@@ -218,6 +351,19 @@
 
       <p class="welcome-odds">Against two hundred million others, you made it here.</p>
 
+      <div class="welcome-share-cta">
+        <p class="welcome-share-prompt">Send your stats card so friends can see your run &amp; play:</p>
+        <button type="button" class="share-hero-btn" id="btn-share-stats">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="18" cy="5" r="3"></circle>
+            <circle cx="6" cy="12" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"></path>
+          </svg>
+          <span>Share Your Stats Card</span>
+        </button>
+      </div>
+
       <div class="welcome-actions">
         <button type="button" class="glass-pill welcome-btn-primary" id="btn-try-choice">Try Another Choice</button>
         <button type="button" class="glass-pill" id="btn-live-again">Live Again</button>
@@ -225,6 +371,40 @@
       </div>
     </div>
   </section>
+
+  <!-- Share Accomplishment Stats Card & Embed Link Modal -->
+  <div class="share-modal" id="share-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="share-modal-title">
+    <div class="share-modal-card">
+      <div class="share-modal-head">
+        <div>
+          <p class="share-modal-kicker">Shareable Stats Card &amp; Embed</p>
+          <h2 id="share-modal-title">Share Your Beginning</h2>
+        </div>
+        <button type="button" class="glass-pill icon-btn share-close-btn" id="btn-share-close" aria-label="Close share dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="share-preview-frame">
+        <canvas id="share-card-canvas" width="1200" height="630" aria-label="Generated LIFE accomplishment stats card preview"></canvas>
+      </div>
+
+      <div class="share-link-row">
+        <input type="text" class="share-url-input" id="share-url-input" readonly aria-label="Shareable embed link with your stats">
+        <button type="button" class="glass-pill welcome-btn-primary" id="btn-copy-share-link">Copy Link</button>
+      </div>
+
+      <div class="share-secondary-actions">
+        <button type="button" class="glass-pill" id="btn-copy-embed-code">Copy Embed &lt;iframe&gt;</button>
+        <button type="button" class="glass-pill" id="btn-download-card">Save Card PNG</button>
+        <button type="button" class="glass-pill" id="btn-native-share" hidden>Share…</button>
+      </div>
+
+      <p class="share-toast" id="share-toast" role="status" aria-live="polite"></p>
+    </div>
+  </div>
 
   <!-- Pause & Controls Reference Modal -->
   <div class="help-modal" id="help-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="help-title">
@@ -245,6 +425,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=8"></script>
+  <script type="module" src="./js/main.js?v=9"></script>
 </body>
 </html>

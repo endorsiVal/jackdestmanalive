@@ -9,12 +9,12 @@ import {
   sampleWorldNormal,
   sampleFlowCurrent,
   buildChemotaxisPath
-} from './labyrinth.js?v=7';
+} from './labyrinth.js?v=9';
 import {
   createProtagonistHeadMaterial,
   createFlagellumMaterial,
   createRivalSwarmMaterial
-} from './shaders.js?v=7';
+} from './shaders.js?v=9';
 
 /**
  * LIFE — Opalescent Protagonist Spermatozoon, Fluid Swimming Physics,
