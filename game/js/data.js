@@ -196,7 +196,7 @@ export const LANDMARKS = [
       ],
       projects: [
         { name: "Freedom Labs", badge: 'slop', image: "../images/freedomlabs-page-preview.jpg", detail: "", href: "/freedomlabs/" },
-        { name: "Cock Trainer", badge: 'slop', image: "../images/cock-trainer-tile.svg", detail: "", href: "/cocktrainer/" },
+        { name: "Cock Trainer", badge: 'slop', image: "../cocktrainer/assets/og-card.png?v=2", detail: "", href: "/cocktrainer/" },
         {
           name: "Freedom AI",
           badge: 'slop',
