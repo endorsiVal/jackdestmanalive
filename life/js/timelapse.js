@@ -1212,100 +1212,57 @@ function buildDeliveryCharacter({ role, skinBase, skinShade, outfitBase, outfitS
 
 /**
  * First-Person POV Stylized Newborn Body resting on a warm hospital receiving blanket!
- * Positioned below the POV sightline so looking straight ahead frames Doctor/Mom/Dad cleanly,
- * while pitching down reveals your own chubby baby belly, kicking legs, fists, and eruption origin!
+ * True First-Person Newborn POV Legs — ONLY the baby's two chubby kicking legs & feet!
+ * Thighs extend seamlessly past the bottom edge of the camera frustum (no chest, belly,
+ * hips, arms, or table visible), so tilting down feels genuinely like looking down between
+ * your own baby legs as the fluid launches out onto Doctor, Mom, and Dad.
  */
 function buildFirstPersonBabyBody() {
   const root = new THREE.Group();
-  root.position.set(0, -1.36, -1.78);
+  root.position.set(0, -1.42, -0.45);
 
   const skinMat = createDeliveryStudioMaterial('#f0bda0', '#b87c60', '#ffe6c8', 0.22);
   const blushMat = createDeliveryStudioMaterial('#e48e82', '#a85250', '#ffc4b8', 0.08, 0.45);
-  const blanketMat = createDeliveryStudioMaterial('#ebe6dc', '#a9a29a', '#ffffff', 0.08);
-  const stripePinkMat = createDeliveryStudioMaterial('#d99aa4', '#945d68', '#ffe4e8', 0.06);
-  const stripeBlueMat = createDeliveryStudioMaterial('#8fb6cc', '#52788e', '#daf2ff', 0.06);
-  const diaperMat = createDeliveryStudioMaterial('#f4f2ee', '#b2bcc4', '#ffffff', 0.12);
 
-  // Soft sunlit hospital receiving blanket & bassinet towel beneath you
-  const blanketGroup = new THREE.Group();
-  blanketGroup.position.set(0, -0.44, -0.62);
-  const blanketMesh = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.22, 3.0), blanketMat);
-  blanketGroup.add(blanketMesh);
-  const st1 = new THREE.Mesh(new THREE.BoxGeometry(3.42, 0.23, 0.14), stripePinkMat);
-  st1.position.set(0, 0.005, -0.82);
-  const st2 = new THREE.Mesh(new THREE.BoxGeometry(3.42, 0.23, 0.14), stripeBlueMat);
-  st2.position.set(0, 0.005, -0.58);
-  const st3 = new THREE.Mesh(new THREE.BoxGeometry(3.42, 0.23, 0.14), stripeBlueMat);
-  st3.position.set(0, 0.005, 0.64);
-  blanketGroup.add(st1, st2, st3);
-  root.add(blanketGroup);
-
-  // Plump newborn chest & breathing/straining round tummy
-  const bellyGroup = new THREE.Group();
-  bellyGroup.position.set(0, 0.02, -0.18);
-  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.56, 22, 16), skinMat);
-  chest.scale.set(1.12, 0.72, 1.05);
-  chest.position.set(0, 0.02, 0.36);
-  const tummy = new THREE.Mesh(new THREE.SphereGeometry(0.64, 26, 20), skinMat);
-  tummy.scale.set(1.12, 0.78, 1.18);
-  tummy.position.set(0, 0.06, -0.14);
-  const navel = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), blushMat);
-  navel.scale.set(1.0, 0.45, 1.0);
-  navel.position.set(0, 0.54, -0.20);
-  bellyGroup.add(chest, tummy, navel);
-  root.add(bellyGroup);
-
-  // Pelvis / lower newborn hips (open hospital cloth fold around hips so eruption origin is crystal clear!)
-  const pelvisGroup = new THREE.Group();
-  pelvisGroup.position.set(0, 0.02, -0.78);
-  const hips = new THREE.Mesh(new THREE.SphereGeometry(0.52, 22, 16), skinMat);
-  hips.scale.set(1.16, 0.74, 0.92);
-  pelvisGroup.add(hips);
-
-  // Soft tucked hospital cloth wrap flanking the hips (leaves front-bottom eruption zone visibly open!)
-  const wrapL = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 10), diaperMat);
-  wrapL.scale.set(0.75, 0.56, 1.15);
-  wrapL.position.set(-0.56, -0.10, 0.05);
-  const wrapR = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 10), diaperMat);
-  wrapR.scale.set(0.75, 0.56, 1.15);
-  wrapR.position.set(0.56, -0.10, 0.05);
-  pelvisGroup.add(wrapL, wrapR);
-  root.add(pelvisGroup);
-
-  // Cute Articulated Chubby Newborn Legs & Wiggling Feet!
+  // Cute Articulated Chubby Newborn Legs & Wiggling Feet ONLY
   function buildBabyLeg(side) {
     const pivot = new THREE.Group();
-    pivot.position.set(side * 0.44, 0.02, -0.86);
+    pivot.position.set(side * 0.34, -0.04, -0.10);
 
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.52, 8, 14), skinMat);
-    thigh.rotation.x = Math.PI * 0.44;
-    thigh.rotation.z = -side * 0.34;
-    thigh.position.set(side * 0.16, 0.08, -0.34);
+    // Upper thigh extends well behind the camera bottom edge so no cut-off seam is ever visible
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.255, 1.36, 10, 18), skinMat);
+    thigh.rotation.x = Math.PI * 0.47;
+    thigh.rotation.z = -side * 0.12;
+    thigh.position.set(side * 0.11, 0.04, -0.32);
     pivot.add(thigh);
 
-    const knee = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 12), skinMat);
-    knee.position.set(side * 0.32, 0.18, -0.66);
+    // Smoothly aligned plump newborn knee at the thigh-to-calf junction
+    const knee = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 14), skinMat);
+    knee.scale.set(0.98, 0.96, 1.04);
+    knee.position.set(side * 0.18, 0.12, -1.02);
     pivot.add(knee);
 
-    const calf = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.48, 8, 14), skinMat);
-    calf.rotation.x = Math.PI * 0.54;
-    calf.rotation.z = side * 0.18;
-    calf.position.set(side * 0.28, 0.12, -1.04);
+    // Chubby tapered lower leg / calf
+    const calf = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.68, 10, 16), skinMat);
+    calf.rotation.x = Math.PI * 0.53;
+    calf.rotation.z = side * 0.05;
+    calf.position.set(side * 0.19, 0.15, -1.46);
     pivot.add(calf);
 
+    // Soft baby ankle & plump wiggling foot with 5 tiny toes
     const footGroup = new THREE.Group();
-    footGroup.position.set(side * 0.22, 0.14, -1.36);
-    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12), skinMat);
-    foot.scale.set(0.88, 1.18, 0.72);
-    foot.rotation.x = -0.35;
+    footGroup.position.set(side * 0.18, 0.21, -1.88);
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.175, 16, 14), skinMat);
+    foot.scale.set(0.86, 1.22, 0.72);
+    foot.rotation.x = -0.32;
     footGroup.add(foot);
     const heelBlush = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), blushMat);
     heelBlush.position.set(0, -0.05, 0.08);
     footGroup.add(heelBlush);
     for (let t = 0; t < 5; t++) {
-      const toe = new THREE.Mesh(new THREE.SphereGeometry(0.044 - t * 0.004, 8, 6), skinMat);
+      const toe = new THREE.Mesh(new THREE.SphereGeometry(0.045 - t * 0.004, 8, 6), skinMat);
       const tx = side * (-0.09 + t * 0.045);
-      toe.position.set(tx, 0.17 - t * 0.008, -0.02);
+      toe.position.set(tx, 0.175 - t * 0.008, -0.02);
       footGroup.add(toe);
     }
     pivot.add(footGroup);
@@ -1316,95 +1273,39 @@ function buildFirstPersonBabyBody() {
   const legR = buildBabyLeg(1);
   root.add(legL.pivot, legR.pivot);
 
-  // Cute Chubby Newborn Fists peeking at the left & right edges when straining or kicking!
-  function buildBabyArm(side) {
-    const pivot = new THREE.Group();
-    pivot.position.set(side * 0.72, 0.04, 0.08);
-    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.44, 6, 12), skinMat);
-    fore.rotation.x = Math.PI * 0.42;
-    fore.rotation.z = side * 0.36;
-    fore.position.set(side * 0.16, 0.10, -0.22);
-    const fist = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 12), skinMat);
-    fist.scale.set(1.0, 0.92, 1.05);
-    fist.position.set(side * 0.24, 0.22, -0.50);
-    pivot.add(fore, fist);
-    return pivot;
-  }
-  const armL = buildBabyArm(-1);
-  const armR = buildBabyArm(1);
-  root.add(armL, armR);
-
-  // Subtle glistening anticipation droplet right between the baby's hips!
-  const glintOriginMat = createDeliveryStudioMaterial('#ffdf46', '#c48a10', '#ffffff', 0.95, 0.0);
-  const glintOrigin = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), glintOriginMat);
-  glintOrigin.position.set(0, 0.22, -1.08);
-  glintOrigin.visible = false;
-  root.add(glintOrigin);
-
-  // World-space eruption origin point cleanly visible right between the spread kicking legs!
-  const launchOrigin = new THREE.Vector3(0, -1.14, -2.86);
+  // World-space eruption origin tucked right at the bottom-center between the inner thighs!
+  const launchOrigin = new THREE.Vector3(0, -1.40, -1.05);
 
   function update(sceneTime, mode, at) {
-    // Gentle natural breathing on chest & belly
-    const breath = Math.sin(sceneTime * 2.2) * 0.035;
-    bellyGroup.scale.set(1.0 + breath * 0.6, 1.0 + breath * 1.4, 1.0 + breath * 0.5);
-    glintOrigin.visible = false;
-
     if (mode === 'shit') {
-      const strain = THREE.MathUtils.smoothstep(at, 0.08, 0.68) * (1.0 - THREE.MathUtils.smoothstep(at, 0.72, 1.05));
       const blast1 = Math.exp(-Math.pow((at - 0.80) * 4.5, 2.0));
       const blast2 = Math.exp(-Math.pow((at - 1.85) * 4.5, 2.0));
       const blast3 = Math.exp(-Math.pow((at - 2.90) * 4.5, 2.0));
       const blast = Math.min(1.2, blast1 + blast2 * 0.85 + blast3 * 0.72);
-      const tremble = Math.sin(at * 52.0) * (strain * 0.035 + blast * 0.04);
 
-      bellyGroup.scale.set(
-        1.0 + strain * 0.18 - blast * 0.10 + tremble,
-        1.0 + strain * 0.28 - blast * 0.14,
-        1.0 + strain * 0.10
-      );
-
-      // Legs pull up and spread wide so the fluid explosion from the baby body is 100% clear!
-      const spread = THREE.MathUtils.smoothstep(at, 0.10, 0.62) * (1.0 - THREE.MathUtils.smoothstep(at, 4.8, 6.4));
-      const kick = Math.sin(at * 11.0) * 0.12 * spread + blast * 0.28;
-      legL.pivot.rotation.set(0.34 * spread + kick, 0.48 * spread, -0.20 * spread);
-      legR.pivot.rotation.set(0.34 * spread + kick * 0.9, -0.48 * spread, 0.20 * spread);
+      // Baby legs lift and open cleanly on left & right so the fluid explosion erupts straight between them!
+      const spread = THREE.MathUtils.smoothstep(at, 0.08, 0.56) * (1.0 - THREE.MathUtils.smoothstep(at, 4.8, 6.4));
+      const kick = Math.sin(at * 11.0) * 0.10 * spread + blast * 0.22;
+      legL.pivot.rotation.set(0.24 * spread + kick, 0.16 * spread, -0.10 * spread);
+      legR.pivot.rotation.set(0.24 * spread + kick * 0.9, -0.16 * spread, 0.10 * spread);
       legL.footGroup.rotation.x = Math.sin(at * 14.0) * 0.24 * spread;
       legR.footGroup.rotation.x = Math.cos(at * 14.0) * 0.24 * spread;
-
-      // Tiny newborn fists curl up and quiver during strain!
-      armL.rotation.set(0.32 * strain + blast * 0.25, 0.18 * strain, -0.16 * strain + tremble * 2.0);
-      armR.rotation.set(0.32 * strain + blast * 0.25, -0.18 * strain, 0.16 * strain - tremble * 2.0);
     } else if (mode === 'piss') {
-      const arch = THREE.MathUtils.smoothstep(at, 0.10, 0.60) * (1.0 - THREE.MathUtils.smoothstep(at, 6.2, 7.3));
-      const wiggle = Math.sin(at * 7.5) * 0.14 * arch;
-      bellyGroup.scale.set(1.0 + arch * 0.06, 1.0 + arch * 0.10 + Math.sin(at * 4.0) * 0.02, 1.0);
+      const arch = THREE.MathUtils.smoothstep(at, 0.08, 0.54) * (1.0 - THREE.MathUtils.smoothstep(at, 6.2, 7.3));
+      const wiggle = Math.sin(at * 7.5) * 0.12 * arch;
 
-      // Happy wiggling newborn legs opening wide for the golden fountain!
-      legL.pivot.rotation.set(0.26 * arch + wiggle, 0.46 * arch, -0.16 * arch);
-      legR.pivot.rotation.set(0.26 * arch - wiggle, -0.46 * arch, 0.16 * arch);
+      // Happy wiggling baby legs opening cleanly for the pressurized golden fountain!
+      legL.pivot.rotation.set(0.18 * arch + wiggle, 0.15 * arch, -0.08 * arch);
+      legR.pivot.rotation.set(0.18 * arch - wiggle, -0.15 * arch, 0.08 * arch);
       legL.footGroup.rotation.x = Math.sin(at * 9.0) * 0.28 * arch;
       legR.footGroup.rotation.x = Math.cos(at * 9.0) * 0.28 * arch;
-
-      armL.rotation.set(0.18 * arch, 0.12 * arch, -0.08 * arch);
-      armR.rotation.set(0.18 * arch, -0.12 * arch, 0.08 * arch);
-
-      // Glistening golden swell right as the fountain initiates from the baby body!
-      const preGlow = THREE.MathUtils.smoothstep(at, 0.36, 0.68) * (1.0 - THREE.MathUtils.smoothstep(at, 6.5, 7.0));
-      if (preGlow > 0.02) {
-        glintOrigin.visible = true;
-        glintOriginMat.uniforms.uOpacity.value = preGlow * 0.92;
-        glintOrigin.scale.setScalar(0.55 + preGlow * 0.85 + Math.sin(at * 22.0) * 0.12);
-      }
     } else {
-      // Relaxed idle crib kicking
-      const w = Math.sin(sceneTime * 1.9) * 0.06;
-      legL.pivot.rotation.set(0.06 + w, 0.12, 0);
-      legR.pivot.rotation.set(0.06 - w, -0.12, 0);
-      legL.footGroup.rotation.x = w * 1.5;
-      legR.footGroup.rotation.x = -w * 1.5;
-      armL.rotation.set(0, 0, 0);
-      armR.rotation.set(0, 0, 0);
+      // Relaxed low idle posture out of the way while gazing up at Doctor, Mom & Dad
+      const w = Math.sin(sceneTime * 1.9) * 0.04;
+      legL.pivot.rotation.set(-0.14 + w, 0.06, 0);
+      legR.pivot.rotation.set(-0.14 - w, -0.06, 0);
+      legL.footGroup.rotation.x = w * 1.4;
+      legR.footGroup.rotation.x = -w * 1.4;
     }
   }
 
@@ -3062,8 +2963,8 @@ export function createTimelapseController(scene, textures) {
           targetFov = 54 - inhale * 4.5 + wailPulse * 5.2;
           warmth = 0.18 + wailPulse * 0.22;
         } else if (selectedAction === 'shit') {
-          // 1) Look DOWN straight at baby belly & spread kicking legs (0.0 -> 1.48s)
-          // 2) Watch explosive fluid eruption launch FROM between baby legs (0.72 -> 1.48s)
+          // 1) Tilt head DOWN at eye-level to look between your kicking baby legs (0.0 -> 1.48s)
+          // 2) Watch explosive fluid eruption launch FROM between your legs (0.72 -> 1.48s)
           // 3) Sweep UP following the ballistic stream onto Doctor, Dad & Mom (1.48 -> 2.24s)!
           const lookDownIn = THREE.MathUtils.smoothstep(actionTimer, 0.02, 0.46);
           const lookUpOut = THREE.MathUtils.smoothstep(actionTimer, 1.48, 2.24);
@@ -3077,15 +2978,15 @@ export function createTimelapseController(scene, textures) {
           const recoil = k1 + k2 * 0.85 + k3 * 0.72;
 
           camX += Math.sin(actionTimer * 44.0) * (strain * 0.045 + recoil * 0.14);
-          camY += downBlend * 0.34 + Math.cos(actionTimer * 38.0) * (strain * 0.045 + recoil * 0.11);
-          camZ += -downBlend * 0.16 + recoil * 0.30;
+          camY += downBlend * 0.08 + Math.cos(actionTimer * 38.0) * (strain * 0.045 + recoil * 0.11);
+          camZ += -downBlend * 0.12 + recoil * 0.26;
 
-          lookY = THREE.MathUtils.lerp(0.42, -1.48, downBlend) + recoil * 0.16;
-          lookZ = THREE.MathUtils.lerp(-10.5, -2.95, downBlend);
-          targetFov = 54 + downBlend * 5.0 - strain * 3.5 + recoil * 6.0;
+          lookY = THREE.MathUtils.lerp(0.42, -1.32, downBlend) + recoil * 0.16;
+          lookZ = THREE.MathUtils.lerp(-10.5, -2.55, downBlend);
+          targetFov = 54 + downBlend * 4.5 - strain * 3.0 + recoil * 5.5;
         } else if (selectedAction === 'piss') {
-          // 1) Look DOWN straight at baby body & wiggling legs (0.0 -> 1.42s)
-          // 2) Watch continuous golden stream launch FROM baby body (0.68 -> 1.42s)
+          // 1) Tilt head DOWN at eye-level to look between your wiggling baby legs (0.0 -> 1.42s)
+          // 2) Watch continuous golden stream launch FROM between your legs (0.68 -> 1.42s)
           // 3) Sweep UP riding the golden arc onto Doctor -> Dad -> Mom (1.42 -> 6.8s)!
           const lookDownIn = THREE.MathUtils.smoothstep(actionTimer, 0.02, 0.44);
           const lookUpOut = THREE.MathUtils.smoothstep(actionTimer, 1.42, 2.18);
@@ -3099,20 +3000,21 @@ export function createTimelapseController(scene, textures) {
               : THREE.MathUtils.lerp(1.45, -1.45, THREE.MathUtils.smoothstep(actionTimer, 4.75, 5.35)));
           const activeUpStream = (actionTimer > 1.65 && actionTimer < 6.9) ? 1.0 : 0.0;
 
-          camY += downBlend * 0.32;
-          camZ += -downBlend * 0.14;
+          camY += downBlend * 0.08;
+          camZ += -downBlend * 0.12;
           lookX += aimX * activeUpStream * (1.0 - downBlend);
-          lookY = THREE.MathUtils.lerp(0.42 + activeUpStream * 0.24, -1.46, downBlend);
-          lookZ = THREE.MathUtils.lerp(-10.5, -2.92, downBlend);
+          lookY = THREE.MathUtils.lerp(0.42 + activeUpStream * 0.24, -1.30, downBlend);
+          lookZ = THREE.MathUtils.lerp(-10.5, -2.52, downBlend);
           targetFov = 54 + downBlend * 4.5 + activeUpStream * 3.0;
         }
       }
 
-      // Portrait-mobile framing compensation so Doctor, Mom & Dad all fit cleanly on narrow phones!
+      // Portrait-mobile framing compensation: pull back when gazing at Mom/Doctor/Dad,
+      // stay at eye-level (zero Z pullback) with wide FOV when looking down between baby legs!
       if (camera.aspect < 0.85) {
         const portraitFactor = THREE.MathUtils.clamp((0.85 - camera.aspect) / 0.40, 0, 1);
-        camZ += portraitFactor * 2.8 * (1.0 - activeDownBlend * 0.72);
-        targetFov += portraitFactor * 16.0 * (1.0 - activeDownBlend * 0.55);
+        camZ += portraitFactor * 2.8 * (1.0 - activeDownBlend);
+        targetFov += portraitFactor * (16.0 + activeDownBlend * 4.0);
       }
 
       camera.position.set(camX, camY, camZ);

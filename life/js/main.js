@@ -19,7 +19,7 @@ import { createProceduralTextures, CinematicFluidShader } from './shaders.js?v=9
 import { createLabyrinthWorld } from './world.js?v=9';
 import { createProtagonist, createRivalSwarm } from './protagonist.js?v=9';
 import { createOvumSystem } from './ovum.js?v=9';
-import { createTimelapseController } from './timelapse.js?v=9';
+import { createTimelapseController } from './timelapse.js?v=10';
 import { LifeAudioEngine } from './audio.js?v=9';
 import {
   buildSharePayload,
