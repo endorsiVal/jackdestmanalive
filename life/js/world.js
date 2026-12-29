@@ -7,7 +7,7 @@ import {
   getCorridorList,
   sampleWorldSDF,
   sampleWorldNormal
-} from './labyrinth.js';
+} from './labyrinth.js?v=7';
 import {
   createSkyDomeMaterial,
   createOrganicTissueMaterial,
@@ -16,7 +16,7 @@ import {
   createVolumetricShaftMaterial,
   createFibrinVeilMaterial,
   createSentinelMaterial
-} from './shaders.js';
+} from './shaders.js?v=7';
 
 /**
  * LIFE — 3D Organic Labyrinth World Builder & Dynamic Environment Updater

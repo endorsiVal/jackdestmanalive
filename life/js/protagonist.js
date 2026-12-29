@@ -9,12 +9,12 @@ import {
   sampleWorldNormal,
   sampleFlowCurrent,
   buildChemotaxisPath
-} from './labyrinth.js';
+} from './labyrinth.js?v=7';
 import {
   createProtagonistHeadMaterial,
   createFlagellumMaterial,
   createRivalSwarmMaterial
-} from './shaders.js';
+} from './shaders.js?v=7';
 
 /**
  * LIFE — Opalescent Protagonist Spermatozoon, Fluid Swimming Physics,
@@ -618,22 +618,22 @@ export function createProtagonist(scene, sharedUniforms, textures) {
       return { isSurging: state.surgeBlend > 0.2, forward, right };
     }
 
-    // 1. Steering: buttery smooth yaw & pitch combining Keyboard + Mouse/Touch seamlessly
-    const targetYawRate = -input.steerX * 1.95;
-    const targetPitchRate = input.steerY * 1.48;
-    state.yawRate += (targetYawRate - state.yawRate) * Math.min(1, dt * 7.5);
-    state.pitchRate += (targetPitchRate - state.pitchRate) * Math.min(1, dt * 7.5);
+    // 1. Calm, Forgiving Fluid Steering (lowered sensitivity + silky inertial damping)
+    const targetYawRate = -input.steerX * 0.95;
+    const targetPitchRate = input.steerY * 0.70;
+    state.yawRate += (targetYawRate - state.yawRate) * Math.min(1, dt * 4.2);
+    state.pitchRate += (targetPitchRate - state.pitchRate) * Math.min(1, dt * 4.2);
 
     state.yaw += state.yawRate * dt;
-    state.pitch = THREE.MathUtils.clamp(state.pitch + state.pitchRate * dt, -0.88, 0.88);
-    // Soft self-leveling pitch tendency when player isn't actively pitching
-    if (Math.abs(input.steerY) < 0.08) {
-      state.pitch *= Math.pow(0.62, dt);
+    state.pitch = THREE.MathUtils.clamp(state.pitch + state.pitchRate * dt, -0.68, 0.68);
+    // Gentle self-leveling pitch when stick/keys are released
+    if (Math.abs(input.steerY) < 0.06) {
+      state.pitch *= Math.pow(0.50, dt);
     }
 
-    // Graceful cinema horizon banking into turns
-    const targetRoll = THREE.MathUtils.clamp(-state.yawRate * 0.24, -0.34, 0.34);
-    state.roll += (targetRoll - state.roll) * Math.min(1, dt * 5.5);
+    // Subtle steady horizon banking into turns
+    const targetRoll = THREE.MathUtils.clamp(-state.yawRate * 0.22, -0.20, 0.20);
+    state.roll += (targetRoll - state.roll) * Math.min(1, dt * 4.2);
 
     // Compute local orthonormal basis from yaw & pitch
     const cosP = Math.cos(state.pitch);

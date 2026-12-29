@@ -14,13 +14,12 @@
   <link rel="preload" as="font" type="font/ttf" href="/assets/living/fonts/InstrumentSerif-Regular.ttf" crossorigin>
   <link rel="preload" as="font" type="font/ttf" href="/assets/living/fonts/InstrumentSerif-Italic.ttf" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/living/fonts/Geist-Variable.woff2" crossorigin>
-  <link rel="stylesheet" href="./css/life.css?v=3">
+  <link rel="stylesheet" href="./css/life.css?v=7">
 </head>
 <body>
   <!-- Full-Bleed Real-Time WebGL2 Organic World Stage -->
   <main class="stage" aria-label="LIFE interactive 3D journey">
     <canvas id="life-canvas" aria-label="Real-time 3D organic labyrinth and birth simulation"></canvas>
-    <div class="steer-cursor" id="steer-cursor" aria-hidden="true"></div>
   </main>
 
   <!-- Opening Ethereal Title Overlay -->
@@ -39,7 +38,7 @@
       <span aria-hidden="true">→</span>
     </button>
 
-    <p class="title-controls-note">5-minute interactive experience · Headphones recommended · Mouse, Keyboard, or Touch</p>
+    <p class="title-controls-note">5-minute interactive experience · Headphones recommended · Joystick, Keyboard, or Touch</p>
   </section>
 
   <!-- Minimal Liquid-Glass Gameplay HUD -->
@@ -99,7 +98,7 @@
         <span id="essence-count">0</span>
       </div>
 
-      <div class="vitality-track" title="Vitality — Hold Click or Space to Surge" aria-label="Surge vitality">
+      <div class="vitality-track" title="Vitality — Hold Surge or Space to boost" aria-label="Surge vitality">
         <div class="vitality-fill" id="vitality-fill"></div>
       </div>
 
@@ -108,12 +107,27 @@
         <span class="warmth-label">Egg</span>
       </div>
     </div>
-  </div>
 
-  <!-- Mobile Touch Controls -->
-  <div class="mobile-controls" id="mobile-controls" aria-hidden="true">
-    <div class="touch-steer-zone" id="touch-steer-zone"></div>
-    <button type="button" class="touch-surge-btn" id="touch-surge-btn">Surge</button>
+    <!-- Bottom-Left Liquid-Glass Virtual Joystick (Mouse Drag, Touch Drag, & Live Keyboard Mirror) -->
+    <div class="joystick-shell" id="joystick-shell" aria-label="Steering joystick">
+      <div class="joystick-pad" id="joystick-pad" role="slider" aria-label="Drag to steer in 3D" aria-valuetext="Centered" tabindex="0">
+        <div class="joystick-inner-ring" aria-hidden="true"></div>
+        <span class="joy-dir joy-dir--up" aria-hidden="true">↑</span>
+        <span class="joy-dir joy-dir--down" aria-hidden="true">↓</span>
+        <span class="joy-dir joy-dir--left" aria-hidden="true">←</span>
+        <span class="joy-dir joy-dir--right" aria-hidden="true">→</span>
+        <div class="joystick-knob" id="joystick-knob" aria-hidden="true"></div>
+      </div>
+      <span class="control-caption">Drag to steer</span>
+    </div>
+
+    <!-- Bottom-Right Liquid-Glass Surge / Fuse Button (Mouse Hold, Touch Hold, or Space) -->
+    <div class="surge-shell" id="surge-shell">
+      <button type="button" class="surge-pad-btn" id="btn-surge" aria-label="Hold to surge forward or fuse with the Egg" title="Hold to Surge (Space)">
+        <span class="surge-pad-title" id="btn-surge-label">Surge</span>
+        <span class="surge-pad-key">Space</span>
+      </button>
+    </div>
   </div>
 
   <!-- Hold-to-Fuse Circular Resonance Ring (Ovum Sanctuary) -->
@@ -132,6 +146,49 @@
     <h2 class="credits-title" id="credits-title"></h2>
     <p class="credits-body" id="credits-body"></p>
   </aside>
+
+  <!-- Act V: Interactive Cutscene Phase Trigger Prompt -->
+  <div class="phase-prompt" id="phase-prompt" aria-live="polite">
+    <p class="phase-prompt-kicker" id="phase-prompt-kicker">Day 1 · Fertilized Zygote</p>
+    <button type="button" class="phase-trigger-btn" id="btn-phase-trigger">
+      <span class="phase-trigger-dot" aria-hidden="true"></span>
+      <span id="phase-prompt-label">Spark Division</span>
+      <span class="shortcut-key">Space</span>
+    </button>
+    <p class="phase-prompt-hint" id="phase-prompt-hint">Click or press Space to split into two</p>
+  </div>
+
+  <!-- Moment Zero: 0.001x Bullet-Time Telemetry Indicator -->
+  <div class="timescale-pill" id="timescale-pill" role="status" aria-live="polite">
+    <span class="timescale-dot" aria-hidden="true"></span>
+    <span class="timescale-label">TIME DILATED</span>
+    <span class="timescale-value" id="timescale-value">0.001×</span>
+  </div>
+
+  <!-- Moment Zero: 0.001x First-Person Newborn Choice Overlay (Cry / Shit / Piss) -->
+  <section class="birth-choice-overlay" id="birth-choice-overlay" aria-label="Choose your first act on Earth">
+    <div class="birth-choice-card">
+      <p class="birth-choice-kicker">Time 0.001× · First Act on Earth</p>
+      <h2 class="birth-choice-heading">They’re all leaning in. Choose your first move.</h2>
+      <div class="birth-choice-grid" role="group" aria-label="First-person newborn actions">
+        <button type="button" class="choice-btn choice-btn--cry" data-birth-action="cry">
+          <span class="choice-key">1</span>
+          <span class="choice-title">Cry</span>
+          <span class="choice-sub">Shatter the silence</span>
+        </button>
+        <button type="button" class="choice-btn choice-btn--shit" data-birth-action="shit">
+          <span class="choice-key">2</span>
+          <span class="choice-title">Shit</span>
+          <span class="choice-sub">Baptize the delivery room</span>
+        </button>
+        <button type="button" class="choice-btn choice-btn--piss" data-birth-action="piss">
+          <span class="choice-key">3</span>
+          <span class="choice-title">Piss</span>
+          <span class="choice-sub">Golden arc of dominance</span>
+        </button>
+      </div>
+    </div>
+  </section>
 
   <!-- Moment Zero: Opening Your Eyes — Welcome to the World -->
   <section class="welcome-overlay" id="welcome-overlay" aria-label="Journey complete">
@@ -152,12 +209,17 @@
           <span class="stat-label">Essence</span>
           <span class="stat-value" id="stat-essence">0</span>
         </div>
+        <div class="stat-cell">
+          <span class="stat-label">First Act</span>
+          <span class="stat-value" id="stat-first-act">Cried</span>
+        </div>
       </div>
 
       <p class="welcome-odds">Against two hundred million others, you made it here.</p>
 
       <div class="welcome-actions">
-        <button type="button" class="glass-pill welcome-btn-primary" id="btn-live-again">Live Again</button>
+        <button type="button" class="glass-pill welcome-btn-primary" id="btn-try-choice">Try Another Choice</button>
+        <button type="button" class="glass-pill" id="btn-live-again">Live Again</button>
         <a class="glass-pill" href="../">Return to jackdestmanalive.com</a>
       </div>
     </div>
@@ -169,10 +231,10 @@
       <h2 id="help-title">Controls</h2>
       <p class="help-subtitle">Swim through the sunlit labyrinth to reach the Egg.</p>
       <ul class="help-list">
-        <li><span>Steer smoothly in 3D</span><kbd>Mouse · WASD · Arrows</kbd></li>
-        <li><span>Surge &amp; burst through veils</span><kbd>Hold Click · Space</kbd></li>
-        <li><span>Chemotaxis pulse (find the Egg)</span><kbd>Right-Click · E · Shift</kbd></li>
-        <li><span>Pitch up / down (keyboard)</span><kbd>R / F</kbd></li>
+        <li><span>Steer smoothly in 3D</span><kbd>Joystick · WASD · Arrows</kbd></li>
+        <li><span>Surge &amp; burst through veils</span><kbd>Hold Surge · Space</kbd></li>
+        <li><span>Chemotaxis pulse (find the Egg)</span><kbd>Sense · E · Right-Click</kbd></li>
+        <li><span>Climb / dive (keyboard)</span><kbd>R / F</kbd></li>
         <li><span>Mute / unmute soundscape</span><kbd>M</kbd></li>
         <li><span>Pause / resume</span><kbd>Esc</kbd></li>
       </ul>
@@ -182,6 +244,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3"></script>
+  <script type="module" src="./js/main.js?v=7"></script>
 </body>
 </html>

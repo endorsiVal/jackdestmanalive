@@ -76,29 +76,7 @@ body {
   display: block;
   width: 100%;
   height: 100%;
-  cursor: crosshair;
-}
-
-/* Soft floating translucent cursor steering guide */
-.steer-cursor {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
-  border-radius: 50%;
-  border: 1px solid rgba(251, 244, 230, 0.42);
-  background: radial-gradient(circle, rgba(126, 236, 230, 0.5) 0%, rgba(126, 236, 230, 0) 70%);
-  pointer-events: none;
-  z-index: 15;
-  opacity: 0;
-  transition: opacity 0.35s ease;
-  will-change: transform;
-}
-
-.steer-cursor.is-visible {
-  opacity: 0.72;
+  cursor: default;
 }
 
 /* Liquid Glass Shared Primitive */
@@ -538,12 +516,18 @@ a.glass-pill:focus-visible {
 
 .credits-overlay {
   position: fixed;
-  left: max(2.2rem, 6vw);
-  bottom: max(2.8rem, 9vh);
+  left: max(2.0rem, 5vw);
+  bottom: max(2.4rem, 7vh);
   z-index: 32;
   pointer-events: none;
-  max-width: min(26rem, 84vw);
-  padding: 0.75rem 1.1rem 0.85rem 0;
+  max-width: min(28rem, 86vw);
+  padding: 1.0rem 1.4rem 1.1rem;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(16, 12, 18, 0.72) 0%, rgba(16, 12, 18, 0.42) 100%);
+  border: 1px solid rgba(255, 240, 218, 0.18);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.42);
   opacity: 0;
   transition: opacity 0.25s linear;
 }
@@ -636,8 +620,8 @@ a.glass-pill:focus-visible {
 
 .welcome-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.9rem;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
   padding: 0.95rem 0;
   margin-bottom: 1.35rem;
   border-top: 1px solid rgba(255, 244, 226, 0.18);
@@ -687,6 +671,282 @@ a.glass-pill:focus-visible {
   background: rgba(244, 190, 114, 0.24);
   border-color: rgba(255, 224, 168, 0.62);
   color: #fffdf8;
+}
+
+/* ==========================================================================
+   Act V: Interactive Phase Prompt, 0.001x Bullet-Time & Cry/Shit/Piss Choice
+   ========================================================================== */
+
+@keyframes phasePulseRing {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 214, 134, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 9px rgba(255, 214, 134, 0.0);
+  }
+}
+
+.phase-prompt {
+  position: fixed;
+  right: max(2.2rem, 6vw);
+  bottom: max(2.8rem, 9vh);
+  z-index: 36;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.55rem;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s ease;
+}
+
+.phase-prompt.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.phase-prompt-kicker {
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #ffd089;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+}
+
+.phase-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.82rem 1.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 224, 162, 0.62);
+  background: rgba(24, 14, 18, 0.66);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  color: #fffdf6;
+  font-family: var(--serif);
+  font-size: 1.32rem;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.48), 0 0 24px rgba(255, 198, 108, 0.24), inset 0 1px 0 rgba(255, 250, 236, 0.28);
+  transition: transform 0.22s ease, background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.phase-trigger-btn:hover {
+  transform: translateY(-2px) scale(1.02);
+  background: rgba(46, 26, 24, 0.78);
+  border-color: rgba(255, 234, 186, 0.9);
+  box-shadow: 0 16px 46px rgba(0, 0, 0, 0.54), 0 0 32px rgba(255, 206, 118, 0.40);
+}
+
+.phase-trigger-btn:active {
+  transform: scale(0.97);
+}
+
+.phase-trigger-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8de 0%, #ffbf5e 75%);
+  animation: phasePulseRing 1.9s ease-in-out infinite;
+}
+
+.phase-prompt-hint {
+  font-size: 0.76rem;
+  letter-spacing: 0.04em;
+  color: rgba(251, 244, 230, 0.76);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+}
+
+/* 0.001x Bullet-Time Telemetry Indicator */
+.timescale-pill {
+  position: fixed;
+  top: max(1.35rem, env(safe-area-inset-top));
+  left: 50%;
+  transform: translate(-50%, -10px);
+  z-index: 39;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.62rem;
+  padding: 0.48rem 1.1rem;
+  border-radius: 999px;
+  background: rgba(12, 18, 26, 0.72);
+  border: 1px solid rgba(162, 224, 248, 0.44);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.46), 0 0 22px rgba(122, 218, 244, 0.22);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s ease;
+}
+
+.timescale-pill.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.timescale-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8ef2ff;
+  box-shadow: 0 0 12px rgba(142, 242, 255, 0.9);
+}
+
+.timescale-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  color: rgba(214, 240, 252, 0.78);
+}
+
+.timescale-value {
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: #e4fbff;
+}
+
+/* Moment Zero 0.001x First-Person Choice Overlay (Cry / Shit / Piss) */
+.birth-choice-overlay {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: max(1.8rem, 5vh);
+  z-index: 39;
+  display: flex;
+  justify-content: center;
+  padding: 0 1.25rem;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(18px) scale(0.97);
+  pointer-events: none;
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.55s ease;
+}
+
+.birth-choice-overlay.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.birth-choice-card {
+  width: 100%;
+  max-width: 40rem;
+  padding: 1.35rem 1.55rem 1.45rem;
+  border-radius: 24px;
+  background: rgba(16, 14, 20, 0.72);
+  border: 1px solid rgba(226, 240, 255, 0.28);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  text-align: center;
+}
+
+.birth-choice-kicker {
+  font-size: 0.7rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #9de8f8;
+  margin-bottom: 0.38rem;
+}
+
+.birth-choice-heading {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(1.45rem, 3.2vw, 2.05rem);
+  letter-spacing: 0.02em;
+  color: #fffbf2;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.5);
+  margin-bottom: 1.05rem;
+}
+
+.birth-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.8rem;
+}
+
+.choice-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  padding: 1.05rem 0.9rem 1.0rem;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 240, 218, 0.22);
+  background: rgba(255, 250, 240, 0.06);
+  color: var(--ivory);
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.choice-btn:hover,
+.choice-btn:focus-visible {
+  transform: translateY(-3px);
+  outline: none;
+}
+
+.choice-btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.choice-btn--cry:hover,
+.choice-btn--cry:focus-visible {
+  background: rgba(112, 224, 246, 0.20);
+  border-color: rgba(142, 238, 255, 0.78);
+  box-shadow: 0 12px 28px rgba(72, 198, 232, 0.26);
+}
+
+.choice-btn--shit:hover,
+.choice-btn--shit:focus-visible {
+  background: rgba(176, 122, 54, 0.28);
+  border-color: rgba(224, 168, 86, 0.82);
+  box-shadow: 0 12px 28px rgba(162, 108, 38, 0.30);
+}
+
+.choice-btn--piss:hover,
+.choice-btn--piss:focus-visible {
+  background: rgba(246, 202, 54, 0.22);
+  border-color: rgba(255, 224, 104, 0.85);
+  box-shadow: 0 12px 28px rgba(240, 190, 42, 0.28);
+}
+
+.choice-key {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.65rem;
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  padding: 0.12rem 0.4rem;
+  border-radius: 6px;
+  background: rgba(255, 245, 228, 0.12);
+  border: 1px solid rgba(255, 245, 228, 0.2);
+  color: rgba(255, 245, 228, 0.78);
+}
+
+.choice-title {
+  font-family: var(--serif);
+  font-size: 1.65rem;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  color: #fffcf5;
+}
+
+.choice-sub {
+  font-size: 0.74rem;
+  letter-spacing: 0.02em;
+  color: rgba(251, 244, 230, 0.74);
 }
 
 /* ==========================================================================
@@ -774,57 +1034,196 @@ a.glass-pill:focus-visible {
 }
 
 /* ==========================================================================
-   Mobile Touch Controls
+   Liquid-Glass Virtual Joystick & Surge Button (Desktop Mouse + Touch)
    ========================================================================== */
 
-.mobile-controls {
-  position: fixed;
-  inset: 0;
-  z-index: 22;
-  pointer-events: none;
-  display: none;
-}
-
-.mobile-controls.is-visible {
-  display: block;
-}
-
-.touch-steer-zone {
+.joystick-shell {
   position: absolute;
-  left: 0;
-  top: 22%;
-  width: 55%;
-  height: 62%;
+  left: max(1.6rem, env(safe-area-inset-left));
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
   pointer-events: auto;
+  z-index: 26;
 }
 
-.touch-surge-btn {
-  position: absolute;
-  right: max(1.4rem, env(safe-area-inset-right));
-  bottom: max(5.6rem, calc(env(safe-area-inset-bottom) + 4.8rem));
-  width: 72px;
-  height: 72px;
+.joystick-pad {
+  position: relative;
+  width: 124px;
+  height: 124px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 236, 206, 0.36);
-  background: rgba(22, 16, 22, 0.45);
-  backdrop-filter: blur(14px);
-  color: var(--ivory);
-  font-family: var(--serif);
-  font-size: 1rem;
-  letter-spacing: 0.05em;
+  background: radial-gradient(circle at 50% 45%, rgba(28, 20, 26, 0.34) 0%, rgba(16, 11, 16, 0.56) 100%);
+  border: 1px solid rgba(255, 238, 212, 0.24);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 248, 232, 0.16);
   pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
 }
 
-.touch-surge-btn.is-active {
-  background: rgba(255, 206, 118, 0.34);
-  border-color: rgba(255, 226, 162, 0.78);
+.joystick-pad:hover {
+  border-color: rgba(255, 238, 212, 0.40);
 }
 
-@media (max-width: 680px) {
+.joystick-pad.is-active {
+  cursor: grabbing;
+  border-color: rgba(126, 236, 230, 0.62);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.44), 0 0 22px rgba(126, 236, 230, 0.18), inset 0 1px 0 rgba(255, 250, 236, 0.24);
+}
+
+.joystick-inner-ring {
+  position: absolute;
+  inset: 24px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 238, 212, 0.14);
+  pointer-events: none;
+}
+
+.joy-dir {
+  position: absolute;
+  font-size: 0.66rem;
+  line-height: 1;
+  color: rgba(251, 244, 230, 0.42);
+  pointer-events: none;
+}
+
+.joy-dir--up {
+  top: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.joy-dir--down {
+  bottom: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.joy-dir--left {
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.joy-dir--right {
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.joystick-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, rgba(212, 252, 248, 0.92) 0%, rgba(114, 224, 220, 0.62) 55%, rgba(44, 128, 136, 0.56) 100%);
+  border: 1px solid rgba(255, 250, 238, 0.65);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42), 0 0 16px rgba(126, 236, 230, 0.35);
+  pointer-events: none;
+  will-change: transform;
+  transition: box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.joystick-pad.is-active .joystick-knob {
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48), 0 0 24px rgba(126, 236, 230, 0.62);
+}
+
+.control-caption {
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(251, 244, 230, 0.64);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+}
+
+.surge-shell {
+  position: absolute;
+  right: max(1.6rem, env(safe-area-inset-right));
+  bottom: max(2.05rem, calc(env(safe-area-inset-bottom) + 0.55rem));
+  pointer-events: auto;
+  z-index: 26;
+}
+
+.surge-pad-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.18rem;
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 236, 206, 0.28);
+  background: radial-gradient(circle at 50% 42%, rgba(30, 22, 26, 0.42) 0%, rgba(16, 11, 16, 0.62) 100%);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 248, 232, 0.18);
+  color: var(--ivory);
+  cursor: pointer;
+  touch-action: none;
+  transition: transform 0.18s ease, background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.surge-pad-btn:hover {
+  border-color: rgba(255, 226, 172, 0.56);
+  background: radial-gradient(circle at 50% 42%, rgba(46, 32, 28, 0.54) 0%, rgba(22, 14, 18, 0.70) 100%);
+}
+
+.surge-pad-btn.is-active {
+  transform: scale(0.95);
+  border-color: rgba(255, 222, 144, 0.85);
+  background: radial-gradient(circle at 50% 42%, rgba(255, 208, 118, 0.38) 0%, rgba(74, 46, 24, 0.62) 100%);
+  box-shadow: 0 0 28px rgba(255, 198, 102, 0.45), inset 0 1px 0 rgba(255, 250, 236, 0.35);
+}
+
+.surge-pad-title {
+  font-family: var(--serif);
+  font-size: 1.18rem;
+  letter-spacing: 0.06em;
+  line-height: 1;
+}
+
+.surge-pad-key {
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(251, 244, 230, 0.58);
+}
+
+@media (max-width: 720px) {
   .biome-chip,
   .shortcut-key,
-  .warmth-label {
+  .warmth-label,
+  .surge-pad-key,
+  .choice-key {
     display: none;
+  }
+
+  .joystick-shell {
+    left: max(1rem, env(safe-area-inset-left));
+    bottom: max(4.6rem, calc(env(safe-area-inset-bottom) + 3.8rem));
+  }
+
+  .joystick-pad {
+    width: 112px;
+    height: 112px;
+  }
+
+  .surge-shell {
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(5.2rem, calc(env(safe-area-inset-bottom) + 4.4rem));
+  }
+
+  .surge-pad-btn {
+    width: 82px;
+    height: 82px;
   }
 
   .hud-bottom {
@@ -836,8 +1235,39 @@ a.glass-pill:focus-visible {
     padding: 1.4rem 1.35rem;
   }
 
+  .welcome-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
   .credits-overlay {
     left: 1.3rem;
     bottom: 2.2rem;
+  }
+
+  .phase-prompt {
+    right: 50%;
+    transform: translate(50%, 10px);
+    align-items: center;
+    bottom: max(1.8rem, env(safe-area-inset-bottom));
+  }
+
+  .phase-prompt.is-visible {
+    transform: translate(50%, 0);
+  }
+
+  .birth-choice-card {
+    padding: 1.1rem 1.05rem;
+  }
+
+  .birth-choice-grid {
+    gap: 0.55rem;
+  }
+
+  .choice-btn {
+    padding: 0.85rem 0.55rem;
+  }
+
+  .choice-title {
+    font-size: 1.38rem;
   }
 }

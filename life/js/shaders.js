@@ -1183,7 +1183,8 @@ export const CinematicFluidShader = {
     uBlurAmount: { value: 0 },
     uEyelidOpen: { value: 1.0 },
     uWhiteFlash: { value: 0.0 },
-    uWarmth: { value: 0.0 }
+    uWarmth: { value: 0.0 },
+    uTimeSlow: { value: 0.0 }
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -1203,6 +1204,7 @@ export const CinematicFluidShader = {
     uniform float uEyelidOpen;
     uniform float uWhiteFlash;
     uniform float uWarmth;
+    uniform float uTimeSlow;
     varying vec2 vUv;
 
     float rand2(vec2 co) {
@@ -1214,8 +1216,8 @@ export const CinematicFluidShader = {
       vec2 centered = uv - 0.5;
       float r2 = dot(centered, centered);
 
-      // 1. Subtle liquid chromatic dispersion (gently heightened during Surge!)
-      float ca = (0.0012 + uSurge * 0.0038 + uBlurAmount * 0.003) * (0.4 + r2 * 2.2);
+      // 1. Subtle liquid chromatic dispersion (heightened during Surge and 0.001x bullet time!)
+      float ca = (0.0012 + uSurge * 0.0038 + uBlurAmount * 0.003 + uTimeSlow * 0.0046) * (0.4 + r2 * 2.2);
       vec2 caDir = centered * ca;
 
       vec3 col;
@@ -1270,9 +1272,20 @@ export const CinematicFluidShader = {
         col = mix(col, col * vec3(1.06, 1.01, 0.94) + vec3(0.03, 0.02, 0.008), uWarmth);
       }
 
+      // 3b. Bullet-time 0.001x suspended-moment cinema grade (cool-silver outer halo + crisp focus center)
+      if (uTimeSlow > 0.001) {
+        float lum = dot(col, vec3(0.299, 0.587, 0.114));
+        float edgeMask = smoothstep(0.14, 0.68, length(centered));
+        vec3 coolTint = vec3(lum) * vec3(0.92, 0.98, 1.08);
+        col = mix(col, coolTint, uTimeSlow * (0.24 + edgeMask * 0.42));
+        // Subtle suspended time-ring shimmer near periphery
+        float ring = exp(-pow((length(centered) - 0.44) * 14.0, 2.0)) * 0.09;
+        col += vec3(0.75, 0.90, 1.0) * ring * uTimeSlow;
+      }
+
       // 4. Cinematic micro-lens vignette framing the cavern shadows richly
       float vig = smoothstep(1.02, 0.24, length(centered * vec2(1.12, 1.0)));
-      col *= mix(0.64, 1.0, vig);
+      col *= mix(0.64 - uTimeSlow * 0.14, 1.0, vig);
 
       // 5. Zinc Spark / Birth luminous white-gold crescendo flash
       if (uWhiteFlash > 0.001) {

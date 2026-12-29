@@ -205,13 +205,13 @@ export class LifeAudioEngine {
     }
   }
 
-  updateTimelapse(elapsed, prevElapsed) {
+  updateTimelapse(elapsed, prevElapsed, timeScale = 1.0) {
     if (!this.initialized || !this.ctx) return;
     const now = this.ctx.currentTime;
     this.fertilizeGain.gain.setTargetAtTime(0.0001, now, 0.15);
 
     // Embryonic & fetal heartbeat scheduling (starts awakening at Week 6 = 19.8s!)
-    if (elapsed >= 19.8 && elapsed < 56.2) {
+    if (elapsed >= 19.8 && elapsed < 56.2 && timeScale > 0.2) {
       const bpm = elapsed < 32 ? 136 : (elapsed < 48 ? 118 : 88);
       const period = 60 / bpm;
       if (Math.floor(elapsed / period) > Math.floor(prevElapsed / period)) {
@@ -219,6 +219,14 @@ export class LifeAudioEngine {
         const vol = elapsed < 48 ? 0.36 : 0.46;
         this.triggerHeartbeat(vol, pitch);
       }
+    }
+
+    // During 0.001x bullet-time dilation, hush the air into suspended crystalline stillness!
+    if (timeScale < 0.15) {
+      this.wombFilter.frequency.setTargetAtTime(340, now, 0.16);
+      this.fluidGain.gain.setTargetAtTime(0.012, now, 0.15);
+      this.padGain.gain.setTargetAtTime(0.055, now, 0.22);
+      return;
     }
 
     // Muffled womb warmth shifting to wide-open sunlit clarity at Birth (t >= 55.5s)!
@@ -387,5 +395,309 @@ export class LifeAudioEngine {
       osc.start(now + delay);
       osc.stop(now + delay + 8.8);
     });
+  }
+
+  /**
+   * Tactile organic sound feedback when the player triggers a cutscene life-phase gate!
+   */
+  playPhaseTrigger(kind = 'divide') {
+    if (!this.initialized || this.muted || !this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    if (kind === 'heartbeat') {
+      this.triggerHeartbeat(0.75, 1.38);
+      this.triggerHeartbeat(0.48, 1.42);
+    } else if (kind === 'kick') {
+      // Muffled deep amniotic thump + warm harmonic bloom
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(118, now);
+      osc.frequency.exponentialRampToValueAtTime(40, now + 0.36);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.42, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+      osc.connect(g);
+      g.connect(this.wombFilter);
+      osc.start(now);
+      osc.stop(now + 0.46);
+    }
+
+    const chords = {
+      divide: [440.0, 587.33, 880.0],
+      heartbeat: [293.66, 440.0, 659.25],
+      kick: [369.99, 554.37, 739.99],
+      birth: [293.66, 440.0, 587.33, 880.0],
+      eyes: [587.33, 739.99, 987.77, 1174.66]
+    };
+    const notes = chords[kind] || chords.divide;
+    notes.forEach((hz, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      const delay = i * 0.055;
+      osc.frequency.setValueAtTime(hz, now + delay);
+      g.gain.setValueAtTime(0.0001, now + delay);
+      g.gain.linearRampToValueAtTime(0.11, now + delay + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + delay + 1.85);
+      osc.connect(g);
+      g.connect(this.reverbNode);
+      osc.start(now + delay);
+      osc.stop(now + delay + 1.95);
+    });
+  }
+
+  /**
+   * Cinematic 0.001x bullet-time bass drop & crystalline pitch deceleration!
+   */
+  playTimeSlow() {
+    if (!this.initialized || this.muted || !this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    // Deep sub-bass time-brake drop
+    const sub = ctx.createOscillator();
+    const sg = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(165, now);
+    sub.frequency.exponentialRampToValueAtTime(28, now + 0.85);
+    sg.gain.setValueAtTime(0.0001, now);
+    sg.gain.linearRampToValueAtTime(0.42, now + 0.05);
+    sg.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+    sub.connect(sg);
+    sg.connect(this.masterGain);
+    sub.start(now);
+    sub.stop(now + 1.2);
+
+    // Suspended crystalline harmonic shimmer diving down a fifth
+    const shimmer = ctx.createOscillator();
+    const shg = ctx.createGain();
+    shimmer.type = 'triangle';
+    shimmer.frequency.setValueAtTime(987.77, now);
+    shimmer.frequency.exponentialRampToValueAtTime(293.66, now + 0.72);
+    shg.gain.setValueAtTime(0.0001, now);
+    shg.gain.linearRampToValueAtTime(0.12, now + 0.04);
+    shg.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+    shimmer.connect(shg);
+    shg.connect(this.reverbNode);
+    shimmer.start(now);
+    shimmer.stop(now + 1.4);
+  }
+
+  /**
+   * Kinetic time-snap back to 1.0x when the player picks Cry / Shit / Piss!
+   */
+  playTimeResume() {
+    if (!this.initialized || this.muted || !this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(48, now);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.22);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.28, now + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.30);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.34);
+  }
+
+  /**
+   * First-person newborn mighty sonic CRY! (Expressive formant sweeps + vocal vibrato)
+   */
+  playBabyCry() {
+    if (!this.initialized || this.muted || !this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const wails = [
+      { delay: 0.38, dur: 1.15, base: 540, peak: 710 },
+      { delay: 1.72, dur: 1.35, base: 560, peak: 760 },
+      { delay: 3.30, dur: 1.10, base: 520, peak: 670 }
+    ];
+
+    wails.forEach((w) => {
+      const start = now + w.delay;
+      const osc = ctx.createOscillator();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      const formant = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(w.base * 0.85, start);
+      osc.frequency.linearRampToValueAtTime(w.peak, start + w.dur * 0.26);
+      osc.frequency.linearRampToValueAtTime(w.base, start + w.dur * 0.85);
+      osc.frequency.exponentialRampToValueAtTime(w.base * 0.72, start + w.dur);
+
+      lfo.type = 'sine';
+      lfo.frequency.value = 6.8;
+      lfoGain.gain.value = 24;
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+
+      formant.type = 'bandpass';
+      formant.frequency.setValueAtTime(1150, start);
+      formant.frequency.linearRampToValueAtTime(1650, start + w.dur * 0.35);
+      formant.frequency.linearRampToValueAtTime(980, start + w.dur);
+      formant.Q.value = 3.2;
+
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.linearRampToValueAtTime(0.24, start + 0.09);
+      g.gain.setValueAtTime(0.22, start + w.dur * 0.72);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + w.dur);
+
+      osc.connect(formant);
+      formant.connect(g);
+      g.connect(this.masterGain);
+      g.connect(this.reverbNode);
+
+      osc.start(start);
+      lfo.start(start);
+      osc.stop(start + w.dur + 0.05);
+      lfo.stop(start + w.dur + 0.05);
+    });
+  }
+
+  /**
+   * First-person newborn comedic explosive SHIT! (Low strain rumble -> splutter bursts -> wet splats)
+   */
+  playBabyShit() {
+    if (!this.initialized || this.muted || !this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    // 1. Brief tense straining bass swell (0.05 - 0.50s)
+    const strain = ctx.createOscillator();
+    const strainG = ctx.createGain();
+    strain.type = 'triangle';
+    strain.frequency.setValueAtTime(92, now + 0.05);
+    strain.frequency.linearRampToValueAtTime(132, now + 0.48);
+    strainG.gain.setValueAtTime(0.0001, now + 0.05);
+    strainG.gain.linearRampToValueAtTime(0.16, now + 0.38);
+    strainG.gain.exponentialRampToValueAtTime(0.0001, now + 0.54);
+    strain.connect(strainG);
+    strainG.connect(this.masterGain);
+    strain.start(now + 0.05);
+    strain.stop(now + 0.58);
+
+    // 2. Three comic wet sputtering bursts!
+    const bursts = [
+      { delay: 0.52, dur: 0.72, f0: 112, f1: 44, rate: 26 },
+      { delay: 1.32, dur: 0.58, f0: 138, f1: 52, rate: 32 },
+      { delay: 2.02, dur: 0.65, f0: 96,  f1: 38, rate: 22 }
+    ];
+
+    bursts.forEach((b) => {
+      const st = now + b.delay;
+      const osc = ctx.createOscillator();
+      const flutter = ctx.createOscillator();
+      const flutterG = ctx.createGain();
+      const filt = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(b.f0, st);
+      osc.frequency.exponentialRampToValueAtTime(b.f1, st + b.dur);
+
+      flutter.type = 'square';
+      flutter.frequency.value = b.rate;
+      flutterG.gain.value = 28;
+      flutter.connect(flutterG);
+      flutterG.connect(osc.frequency);
+
+      filt.type = 'bandpass';
+      filt.frequency.setValueAtTime(420, st);
+      filt.frequency.exponentialRampToValueAtTime(160, st + b.dur);
+      filt.Q.value = 2.6;
+
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.linearRampToValueAtTime(0.38, st + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + b.dur);
+
+      osc.connect(filt);
+      filt.connect(g);
+      g.connect(this.masterGain);
+      osc.start(st);
+      flutter.start(st);
+      osc.stop(st + b.dur + 0.04);
+      flutter.stop(st + b.dur + 0.04);
+
+      // Wet splat impact noise burst ~0.36s after launch!
+      const splatTime = st + 0.34;
+      const sLen = Math.floor(ctx.sampleRate * 0.22);
+      const sBuf = ctx.createBuffer(1, sLen, ctx.sampleRate);
+      const sd = sBuf.getChannelData(0);
+      for (let i = 0; i < sLen; i++) {
+        sd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / sLen, 1.8);
+      }
+      const sSrc = ctx.createBufferSource();
+      sSrc.buffer = sBuf;
+      const sFilt = ctx.createBiquadFilter();
+      sFilt.type = 'bandpass';
+      sFilt.frequency.setValueAtTime(680, splatTime);
+      sFilt.frequency.exponentialRampToValueAtTime(180, splatTime + 0.20);
+      sFilt.Q.value = 2.2;
+      const sg = ctx.createGain();
+      sg.gain.setValueAtTime(0.28, splatTime);
+      sg.gain.exponentialRampToValueAtTime(0.0001, splatTime + 0.22);
+      sSrc.connect(sFilt);
+      sFilt.connect(sg);
+      sg.connect(this.masterGain);
+      sSrc.start(splatTime);
+    });
+  }
+
+  /**
+   * First-person newborn pressurized golden PISS fountain arc! (Continuous spray + splashes)
+   */
+  playBabyPiss() {
+    if (!this.initialized || this.muted || !this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const start = now + 0.30;
+    const dur = 4.35;
+
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const env = Math.sin(Math.min(1, i / (ctx.sampleRate * 0.18)) * Math.PI * 0.5)
+        * Math.min(1, (len - i) / (ctx.sampleRate * 0.55));
+      // Subtle watery bubble modulation
+      const bub = 0.72 + 0.28 * Math.sin(i * 0.015 + Math.sin(i * 0.002) * 5.0);
+      data[i] = (Math.random() * 2 - 1) * env * bub;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1650, start);
+    bp.frequency.linearRampToValueAtTime(2450, start + 1.2);
+    bp.frequency.linearRampToValueAtTime(1950, start + 2.6);
+    bp.frequency.linearRampToValueAtTime(1250, start + dur);
+    bp.Q.value = 2.0;
+
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 720;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.linearRampToValueAtTime(0.28, start + 0.18);
+    g.gain.setValueAtTime(0.25, start + dur - 0.65);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+    src.connect(bp);
+    bp.connect(hp);
+    hp.connect(g);
+    g.connect(this.masterGain);
+    g.connect(this.reverbNode);
+    src.start(start);
   }
 }

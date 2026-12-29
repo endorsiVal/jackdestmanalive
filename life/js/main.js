@@ -14,13 +14,13 @@ import {
   sampleWorldSDF,
   sampleBiomeAtmosphere,
   generateLabyrinthFeatures
-} from './labyrinth.js';
-import { createProceduralTextures, CinematicFluidShader } from './shaders.js';
-import { createLabyrinthWorld } from './world.js';
-import { createProtagonist, createRivalSwarm } from './protagonist.js';
-import { createOvumSystem } from './ovum.js';
-import { createTimelapseController } from './timelapse.js';
-import { LifeAudioEngine } from './audio.js';
+} from './labyrinth.js?v=7';
+import { createProceduralTextures, CinematicFluidShader } from './shaders.js?v=7';
+import { createLabyrinthWorld } from './world.js?v=7';
+import { createProtagonist, createRivalSwarm } from './protagonist.js?v=7';
+import { createOvumSystem } from './ovum.js?v=7';
+import { createTimelapseController } from './timelapse.js?v=7';
+import { LifeAudioEngine } from './audio.js?v=7';
 
 /**
  * LIFE — Main Simulation Engine, Post-Processing Pipeline, Input Rig & Game State Machine
@@ -52,19 +52,30 @@ const helpModal = document.getElementById('help-modal');
 const btnHelpClose = document.getElementById('btn-help-close');
 const fuseRingWrap = document.getElementById('fuse-ring-wrap');
 const fuseRingProgress = document.getElementById('fuse-ring-progress');
-const steerCursor = document.getElementById('steer-cursor');
+const joystickPad = document.getElementById('joystick-pad');
+const joystickKnob = document.getElementById('joystick-knob');
+const btnSurge = document.getElementById('btn-surge');
+const btnSurgeLabel = document.getElementById('btn-surge-label');
 const creditsOverlay = document.getElementById('credits-overlay');
 const creditsKicker = document.getElementById('credits-kicker');
 const creditsTitle = document.getElementById('credits-title');
 const creditsBody = document.getElementById('credits-body');
+const phasePrompt = document.getElementById('phase-prompt');
+const phasePromptKicker = document.getElementById('phase-prompt-kicker');
+const btnPhaseTrigger = document.getElementById('btn-phase-trigger');
+const phasePromptLabel = document.getElementById('phase-prompt-label');
+const phasePromptHint = document.getElementById('phase-prompt-hint');
+const timescalePill = document.getElementById('timescale-pill');
+const timescaleValue = document.getElementById('timescale-value');
+const birthChoiceOverlay = document.getElementById('birth-choice-overlay');
+const choiceButtons = Array.from(document.querySelectorAll('[data-birth-action]'));
 const welcomeOverlay = document.getElementById('welcome-overlay');
 const statTimeEl = document.getElementById('stat-time');
 const statDistEl = document.getElementById('stat-dist');
 const statEssenceEl = document.getElementById('stat-essence');
+const statFirstActEl = document.getElementById('stat-first-act');
+const btnTryChoice = document.getElementById('btn-try-choice');
 const btnLiveAgain = document.getElementById('btn-live-again');
-const mobileControls = document.getElementById('mobile-controls');
-const touchSteerZone = document.getElementById('touch-steer-zone');
-const touchSurgeBtn = document.getElementById('touch-surge-btn');
 
 // ---------------------------------------------------------------------------
 // Renderer & Cinematic Post-Processing Pipeline (Three.js r188 WebGL2)
@@ -183,32 +194,150 @@ const blendedAtmo = {
 };
 
 // ---------------------------------------------------------------------------
-// Unified Multi-Modal Input Controller (Keyboard + Mouse + Touch + Gamepad)
+// Unified Simple Input Controller (Virtual Joystick + Surge Pad + Keyboard + Gamepad)
 // ---------------------------------------------------------------------------
 
 const keys = new Set();
 const inputState = {
-  mouseNormX: 0,
-  mouseNormY: 0,
-  mouseActive: false,
-  mouseLastMoved: 0,
-  mouseLeftDown: false,
-  touchSteerX: 0,
-  touchSteerY: 0,
-  touchActive: false,
-  touchSurge: false,
+  joyActive: false,
+  joyPointerId: null,
+  joyX: 0,
+  joyY: 0,
+  knobVisualX: 0,
+  knobVisualY: 0,
+  surgeBtnDown: false,
+  canvasLeftDown: false,
   steerX: 0,
   steerY: 0,
   throttle: 0,
   surge: false
 };
 
+function updateJoystickFromPointer(clientX, clientY) {
+  if (!joystickPad) return;
+  const rect = joystickPad.getBoundingClientRect();
+  const cx = rect.left + rect.width * 0.5;
+  const cy = rect.top + rect.height * 0.5;
+  const maxRadius = rect.width * 0.36;
+
+  const dx = clientX - cx;
+  const dy = clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  const clamped = Math.min(dist, maxRadius);
+  const angle = Math.atan2(dy, dx);
+
+  const normX = maxRadius > 0 ? (Math.cos(angle) * clamped) / maxRadius : 0;
+  const normY = maxRadius > 0 ? -(Math.sin(angle) * clamped) / maxRadius : 0;
+
+  inputState.joyX = THREE.MathUtils.clamp(normX, -1, 1);
+  inputState.joyY = THREE.MathUtils.clamp(normY, -1, 1);
+  if (joystickPad) {
+    joystickPad.setAttribute(
+      'aria-valuetext',
+      `Horizontal ${Math.round(inputState.joyX * 100)}%, Vertical ${Math.round(inputState.joyY * 100)}%`
+    );
+  }
+}
+
+function resetJoystick() {
+  inputState.joyActive = false;
+  inputState.joyPointerId = null;
+  inputState.joyX = 0;
+  inputState.joyY = 0;
+  if (joystickPad) {
+    joystickPad.classList.remove('is-active');
+    joystickPad.setAttribute('aria-valuetext', 'Centered');
+  }
+}
+
+function isPlayableInputMode() {
+  return gameState.mode === 'intro' || gameState.mode === 'playing' || gameState.mode === 'fertilizing';
+}
+
+if (joystickPad) {
+  const startJoy = (e) => {
+    if (!isPlayableInputMode()) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    audio.unlock();
+    inputState.joyActive = true;
+    inputState.joyPointerId = e.pointerType === 'mouse' ? 'mouse' : e.pointerId;
+    joystickPad.classList.add('is-active');
+    updateJoystickFromPointer(e.clientX, e.clientY);
+  };
+  joystickPad.addEventListener('pointerdown', startJoy);
+
+  window.addEventListener('pointermove', (e) => {
+    if (!inputState.joyActive) return;
+    const id = e.pointerType === 'mouse' ? 'mouse' : e.pointerId;
+    if (inputState.joyPointerId !== null && id !== inputState.joyPointerId) return;
+    updateJoystickFromPointer(e.clientX, e.clientY);
+  }, { passive: true });
+
+  const endJoy = (e) => {
+    if (!inputState.joyActive) return;
+    const id = e.pointerType === 'mouse' ? 'mouse' : e.pointerId;
+    if (inputState.joyPointerId !== null && id !== inputState.joyPointerId) return;
+    resetJoystick();
+  };
+  window.addEventListener('pointerup', endJoy);
+  window.addEventListener('pointercancel', endJoy);
+}
+
+if (btnSurge) {
+  let surgePointerId = null;
+  btnSurge.addEventListener('pointerdown', (e) => {
+    if (!isPlayableInputMode()) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    audio.unlock();
+    surgePointerId = e.pointerType === 'mouse' ? 'mouse' : e.pointerId;
+    inputState.surgeBtnDown = true;
+    btnSurge.classList.add('is-active');
+  });
+
+  const stopSurgeBtn = (e) => {
+    if (!inputState.surgeBtnDown) return;
+    const id = e.pointerType === 'mouse' ? 'mouse' : e.pointerId;
+    if (surgePointerId !== null && id !== surgePointerId) return;
+    surgePointerId = null;
+    inputState.surgeBtnDown = false;
+    btnSurge.classList.remove('is-active');
+  };
+  window.addEventListener('pointerup', stopSurgeBtn);
+  window.addEventListener('pointercancel', stopSurgeBtn);
+}
+
 window.addEventListener('keydown', (e) => {
   const code = e.code;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
-    if (gameState.mode === 'playing' || gameState.mode === 'fertilizing') e.preventDefault();
+    if (isPlayableInputMode() || gameState.mode === 'timelapse') e.preventDefault();
   }
   keys.add(code);
+
+  // Act V interactive cutscene phase gates & 0.001x first-person choice hotkeys
+  if (gameState.mode === 'timelapse') {
+    const cPhase = timelapse.getChoicePhase();
+    if (cPhase === 'choosing' || cPhase === 'slowing') {
+      if (code === 'Digit1' || code === 'Numpad1') {
+        handleBirthActionChoice('cry');
+        return;
+      }
+      if (code === 'Digit2' || code === 'Numpad2') {
+        handleBirthActionChoice('shit');
+        return;
+      }
+      if (code === 'Digit3' || code === 'Numpad3') {
+        handleBirthActionChoice('piss');
+        return;
+      }
+    } else if ((code === 'Space' || code === 'Enter') && timelapse.getPendingGate()) {
+      handlePhaseGateTrigger();
+      return;
+    }
+  }
 
   if (code === 'KeyE' || code === 'ShiftLeft' || code === 'ShiftRight') {
     if (gameState.mode === 'playing' && !gameState.paused) {
@@ -229,32 +358,27 @@ window.addEventListener('keyup', (e) => {
   keys.delete(e.code);
 });
 
-window.addEventListener('mousemove', (e) => {
-  const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
-  const ny = -((e.clientY / Math.max(1, window.innerHeight)) * 2 - 1);
-  inputState.mouseNormX = THREE.MathUtils.clamp(nx, -1, 1);
-  inputState.mouseNormY = THREE.MathUtils.clamp(ny, -1, 1);
-  inputState.mouseActive = true;
-  inputState.mouseLastMoved = performance.now();
-
-  if (steerCursor && gameState.mode === 'playing' && !gameState.paused) {
-    steerCursor.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
-    steerCursor.classList.add('is-visible');
-  }
+window.addEventListener('blur', () => {
+  keys.clear();
+  resetJoystick();
+  inputState.surgeBtnDown = false;
+  inputState.canvasLeftDown = false;
+  if (btnSurge) btnSurge.classList.remove('is-active');
 });
 
-canvas.addEventListener('mousedown', (e) => {
-  if (gameState.mode !== 'playing' && gameState.mode !== 'fertilizing') return;
+// Direct canvas hold also surges/fuses cleanly; right-click pulses chemotaxis
+canvas.addEventListener('pointerdown', (e) => {
+  if (!isPlayableInputMode()) return;
   audio.unlock();
   if (e.button === 0) {
-    inputState.mouseLeftDown = true;
+    inputState.canvasLeftDown = true;
   } else if (e.button === 2 && gameState.mode === 'playing') {
     fireChemotaxisPulse();
   }
 });
 
-window.addEventListener('mouseup', (e) => {
-  if (e.button === 0) inputState.mouseLeftDown = false;
+window.addEventListener('pointerup', (e) => {
+  if (e.button === 0) inputState.canvasLeftDown = false;
 });
 
 canvas.addEventListener('contextmenu', (e) => {
@@ -263,125 +387,90 @@ canvas.addEventListener('contextmenu', (e) => {
   }
 });
 
-// Touch Controls for Mobile & Tablet
-let steerTouchId = null;
-let steerOriginX = 0;
-let steerOriginY = 0;
-
-if (touchSteerZone) {
-  touchSteerZone.addEventListener('touchstart', (e) => {
-    if (gameState.mode !== 'playing' && gameState.mode !== 'fertilizing') return;
-    audio.unlock();
-    const t = e.changedTouches[0];
-    steerTouchId = t.identifier;
-    steerOriginX = t.clientX;
-    steerOriginY = t.clientY;
-    inputState.touchActive = true;
-  }, { passive: true });
-
-  touchSteerZone.addEventListener('touchmove', (e) => {
-    for (const t of e.changedTouches) {
-      if (t.identifier === steerTouchId) {
-        const dx = (t.clientX - steerOriginX) / 68;
-        const dy = -(t.clientY - steerOriginY) / 68;
-        inputState.touchSteerX = THREE.MathUtils.clamp(dx, -1, 1);
-        inputState.touchSteerY = THREE.MathUtils.clamp(dy, -1, 1);
-      }
-    }
-  }, { passive: true });
-
-  const endTouch = (e) => {
-    for (const t of e.changedTouches) {
-      if (t.identifier === steerTouchId) {
-        steerTouchId = null;
-        inputState.touchActive = false;
-        inputState.touchSteerX = 0;
-        inputState.touchSteerY = 0;
-      }
-    }
-  };
-  touchSteerZone.addEventListener('touchend', endTouch, { passive: true });
-  touchSteerZone.addEventListener('touchcancel', endTouch, { passive: true });
+function applySoftCurve(val, deadzone = 0.11, exponent = 1.45) {
+  const mag = Math.abs(val);
+  if (mag <= deadzone) return 0;
+  const scaled = (mag - deadzone) / (1 - deadzone);
+  return Math.sign(val) * Math.pow(scaled, exponent);
 }
 
-if (touchSurgeBtn) {
-  touchSurgeBtn.addEventListener('touchstart', (e) => {
-    e.preventDefault();
-    audio.unlock();
-    inputState.touchSurge = true;
-    touchSurgeBtn.classList.add('is-active');
-  }, { passive: false });
-  const stopSurge = () => {
-    inputState.touchSurge = false;
-    touchSurgeBtn.classList.remove('is-active');
-  };
-  touchSurgeBtn.addEventListener('touchend', stopSurge);
-  touchSurgeBtn.addEventListener('touchcancel', stopSurge);
-}
-
-function sampleUnifiedInput() {
-  let sx = 0;
-  let sy = 0;
+function sampleUnifiedInput(dt = 0.016) {
+  let rawX = 0;
+  let rawY = 0;
   let throttle = 0;
-  let surge = inputState.mouseLeftDown || inputState.touchSurge || keys.has('Space');
+  let surge = inputState.surgeBtnDown || inputState.canvasLeftDown || keys.has('Space');
 
-  // Keyboard directional steering (takes clean priority when pressed!)
+  // 1. Virtual Joystick (Mouse drag or Touch drag) — calm nonlinear precision curve!
+  if (inputState.joyActive) {
+    rawX = applySoftCurve(inputState.joyX, 0.11, 1.45);
+    rawY = applySoftCurve(inputState.joyY, 0.11, 1.45);
+    const mag = Math.hypot(inputState.joyX, inputState.joyY);
+    if (mag > 0.12) {
+      throttle = THREE.MathUtils.lerp(0.25, 0.72, Math.min(1, mag));
+    }
+  }
+
+  // 2. Keyboard Controls (clean & steady, mirrors visually onto the joystick!)
   const keyLeft = keys.has('KeyA') || keys.has('ArrowLeft');
   const keyRight = keys.has('KeyD') || keys.has('ArrowRight');
   const keyUp = keys.has('KeyW') || keys.has('ArrowUp');
   const keyDown = keys.has('KeyS') || keys.has('ArrowDown');
-  const keyPitchUp = keys.has('KeyR') || keys.has('PageUp');
-  const keyPitchDown = keys.has('KeyF') || keys.has('PageDown');
+  const keyPitchUp = keys.has('KeyR') || keys.has('KeyQ') || keys.has('PageUp');
+  const keyPitchDown = keys.has('KeyF') || keys.has('KeyZ') || keys.has('PageDown');
 
-  if (keyLeft) sx -= 1;
-  if (keyRight) sx += 1;
-  if (keyUp) throttle += 1;
-  if (keyDown) throttle -= 1;
-  if (keyPitchUp) sy += 1;
-  if (keyPitchDown) sy -= 1;
+  let kbX = 0;
+  let kbY = 0;
+  if (keyLeft) kbX -= 0.78;
+  if (keyRight) kbX += 0.78;
+  if (keyPitchUp) kbY += 0.78;
+  if (keyPitchDown) kbY -= 0.78;
+  if (keyUp) throttle = Math.max(throttle, 0.92);
+  if (keyDown) throttle = -0.85;
 
-  // Gamepad support
+  if (!inputState.joyActive && (kbX !== 0 || kbY !== 0)) {
+    rawX = kbX;
+    rawY = kbY;
+  }
+
+  // 3. Gamepad support
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   for (const pad of pads) {
     if (!pad) continue;
-    if (Math.abs(pad.axes[0]) > 0.14) sx = pad.axes[0];
-    if (Math.abs(pad.axes[1]) > 0.14) sy = -pad.axes[1];
+    const gx = applySoftCurve(pad.axes[0] || 0, 0.16, 1.45);
+    const gy = applySoftCurve(-(pad.axes[1] || 0), 0.16, 1.45);
+    if (gx !== 0 || gy !== 0) {
+      rawX = gx;
+      rawY = gy;
+      throttle = Math.max(throttle, 0.65);
+    }
     if (pad.buttons[0]?.pressed || pad.buttons[7]?.pressed) surge = true;
     if (pad.buttons[2]?.pressed || pad.buttons[4]?.pressed) fireChemotaxisPulse();
     break;
   }
 
-  // Smooth Mouse Steering (with comfortable center deadzone so resting mouse stays calm!)
-  const usingKbSteer = keyLeft || keyRight || keyPitchUp || keyPitchDown;
-  if (!usingKbSteer && !inputState.touchActive && inputState.mouseActive) {
-    const idleMs = performance.now() - inputState.mouseLastMoved;
-    if (idleMs < 9000) {
-      const dead = 0.08;
-      const mx = Math.abs(inputState.mouseNormX) > dead
-        ? (inputState.mouseNormX - Math.sign(inputState.mouseNormX) * dead) / (1 - dead)
-        : 0;
-      const my = Math.abs(inputState.mouseNormY) > dead
-        ? (inputState.mouseNormY - Math.sign(inputState.mouseNormY) * dead) / (1 - dead)
-        : 0;
-      // Soft nonlinear response curve for silky precision near center & agile wide turns
-      sx = Math.sign(mx) * Math.pow(Math.abs(mx), 1.35) * 0.92;
-      sy = Math.sign(my) * Math.pow(Math.abs(my), 1.35) * 0.85;
-      if (throttle === 0 && (Math.abs(mx) > 0.02 || Math.abs(my) > 0.02)) {
-        throttle = 0.55;
-      }
-    }
-  }
-
-  if (inputState.touchActive) {
-    sx = inputState.touchSteerX;
-    sy = inputState.touchSteerY;
-    throttle = 0.72;
-  }
-
-  inputState.steerX = THREE.MathUtils.clamp(sx, -1, 1);
-  inputState.steerY = THREE.MathUtils.clamp(sy, -1, 1);
+  inputState.steerX = THREE.MathUtils.clamp(rawX, -1, 1);
+  inputState.steerY = THREE.MathUtils.clamp(rawY, -1, 1);
   inputState.throttle = THREE.MathUtils.clamp(throttle, -1, 1);
   inputState.surge = surge;
+
+  // Smoothly animate the visible joystick knob to reflect drag OR keyboard steering!
+  if (joystickKnob && joystickPad) {
+    const targetVisX = inputState.joyActive ? inputState.joyX : inputState.steerX;
+    const targetVisY = inputState.joyActive ? inputState.joyY : inputState.steerY;
+    const rate = Math.min(1, dt * (inputState.joyActive ? 24 : 12));
+    inputState.knobVisualX += (targetVisX - inputState.knobVisualX) * rate;
+    inputState.knobVisualY += (targetVisY - inputState.knobVisualY) * rate;
+    const maxOffset = (joystickPad.clientWidth || 124) * 0.34;
+    const px = inputState.knobVisualX * maxOffset;
+    const py = -inputState.knobVisualY * maxOffset;
+    joystickKnob.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+  }
+
+  // Sync Surge button highlight when Space or Canvas hold is active
+  if (btnSurge) {
+    btnSurge.classList.toggle('is-active', surge);
+  }
+
   return inputState;
 }
 
@@ -436,7 +525,7 @@ function toggleHelpModal(forceState) {
     helpModal.classList.toggle('is-visible', next);
     helpModal.setAttribute('aria-hidden', String(!next));
   }
-  if (steerCursor && next) steerCursor.classList.remove('is-visible');
+  if (next) resetJoystick();
 }
 
 function formatDuration(sec) {
@@ -454,18 +543,17 @@ function startJourney() {
   gameState.playElapsed = 0;
   gameState.bestDistToEgg = SPAWN_POINT.distanceTo(OVUM_CENTER);
   gameState.stagnantTimer = 0;
+  if (btnSurgeLabel) btnSurgeLabel.textContent = 'Surge';
   titleOverlay.classList.add('is-hidden');
   hudRoot.classList.add('is-visible');
-  if ('ontouchstart' in window && mobileControls) {
-    mobileControls.classList.add('is-visible');
-  }
   showBiomeBanner(BIOMES[0]);
-  showWhisper('Move mouse or WASD to steer · Hold Click or Space to surge', 7.5);
+  showWhisper('Drag the joystick or use WASD to steer · Hold Surge or Space to boost', 7.5);
 }
 
 function restartJourney() {
   audio.unlock();
   world.reset();
+  resetJoystick();
 
   timelapse.stop();
   protagonist.reset();
@@ -475,12 +563,17 @@ function restartJourney() {
   fluidPostPass.uniforms.uBlurAmount.value = 0.0;
   fluidPostPass.uniforms.uWhiteFlash.value = 0.0;
   fluidPostPass.uniforms.uWarmth.value = 0.0;
-  fluidPostPass.uniforms.uGodRayStrength.value = 0.28;
+  fluidPostPass.uniforms.uTimeSlow.value = 0.0;
+  fluidPostPass.uniforms.uGodRayStrength.value = 0.16;
 
   welcomeOverlay.classList.remove('is-visible');
   creditsOverlay.classList.remove('is-visible');
   fuseRingWrap.classList.remove('is-visible');
+  if (phasePrompt) phasePrompt.classList.remove('is-visible');
+  if (timescalePill) timescalePill.classList.remove('is-visible');
+  if (birthChoiceOverlay) birthChoiceOverlay.classList.remove('is-visible');
   hudRoot.classList.add('is-visible');
+  if (btnSurgeLabel) btnSurgeLabel.textContent = 'Surge';
 
   gameState.mode = 'intro';
   gameState.introTimer = 0;
@@ -492,7 +585,41 @@ function restartJourney() {
   gameState.prevTimelapseSec = 0;
   essenceCountEl.textContent = '0';
   showBiomeBanner(BIOMES[0]);
-  showWhisper('Move mouse or WASD to steer · Hold Click or Space to surge', 6.5);
+  showWhisper('Drag the joystick or use WASD to steer · Hold Surge or Space to boost', 6.5);
+}
+
+function handlePhaseGateTrigger() {
+  if (gameState.mode !== 'timelapse') return;
+  audio.unlock();
+  const gate = timelapse.triggerPhaseGate();
+  if (gate) {
+    audio.playPhaseTrigger(gate.sound);
+    if (phasePrompt) phasePrompt.classList.remove('is-visible');
+  }
+}
+
+function handleBirthActionChoice(kind) {
+  if (gameState.mode !== 'timelapse') return;
+  audio.unlock();
+  if (!timelapse.selectBirthAction(kind)) return;
+  if (birthChoiceOverlay) birthChoiceOverlay.classList.remove('is-visible');
+  audio.playTimeResume();
+  if (kind === 'cry') {
+    audio.playBabyCry();
+  } else if (kind === 'shit') {
+    audio.playBabyShit();
+  } else if (kind === 'piss') {
+    audio.playBabyPiss();
+  }
+}
+
+function rewindToBirthChoice() {
+  audio.unlock();
+  if (welcomeOverlay) welcomeOverlay.classList.remove('is-visible');
+  if (creditsOverlay) creditsOverlay.classList.remove('is-visible');
+  gameState.mode = 'timelapse';
+  timelapse.rewindToChoice();
+  audio.playTimeSlow();
 }
 
 if (btnBegin) btnBegin.addEventListener('click', startJourney);
@@ -500,6 +627,14 @@ if (btnPulse) btnPulse.addEventListener('click', () => { audio.unlock(); fireChe
 if (btnMute) btnMute.addEventListener('click', () => { audio.unlock(); toggleMuteUI(); });
 if (btnHelp) btnHelp.addEventListener('click', () => toggleHelpModal());
 if (btnHelpClose) btnHelpClose.addEventListener('click', () => toggleHelpModal(false));
+if (btnPhaseTrigger) btnPhaseTrigger.addEventListener('click', handlePhaseGateTrigger);
+choiceButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const kind = btn.getAttribute('data-birth-action');
+    if (kind) handleBirthActionChoice(kind);
+  });
+});
+if (btnTryChoice) btnTryChoice.addEventListener('click', rewindToBirthChoice);
 if (btnLiveAgain) btnLiveAgain.addEventListener('click', restartJourney);
 
 // ---------------------------------------------------------------------------
@@ -667,7 +802,7 @@ function tick(now) {
   // MODE 2 & 3: INTRO SWOOP + OPEN LABYRINTH PLAY + OVUM FERTILIZATION
   // =========================================================================
   if (gameState.mode === 'intro' || gameState.mode === 'playing' || gameState.mode === 'fertilizing') {
-    const input = sampleUnifiedInput();
+    const input = sampleUnifiedInput(dt);
 
     if (gameState.mode === 'intro') {
       gameState.introTimer += dt;
@@ -708,7 +843,7 @@ function tick(now) {
         onVeilResist: (pushNorm) => {
           protagonist.applyVeilResistance(pushNorm);
           if (gameState.whisperTimer <= 0.2) {
-            showWhisper('Hold Click or Space to surge through the veil', 3.2);
+            showWhisper('Hold Surge or Space to break through the veil', 3.2);
           }
         }
       }
@@ -754,7 +889,7 @@ function tick(now) {
         gameState.stagnantTimer += dt;
         if (gameState.stagnantTimer > 18.0 && !gameState.hintedPulse) {
           gameState.hintedPulse = true;
-          showWhisper('Press E or Right-Click to sense the Egg’s call', 5.2);
+          showWhisper('Press E or tap Sense to feel the Egg’s call', 5.2);
         }
       }
     }
@@ -764,9 +899,10 @@ function tick(now) {
       onDock: () => {
         gameState.mode = 'fertilizing';
         gameState.conceptionDurationSec = gameState.playElapsed;
-        if (steerCursor) steerCursor.classList.remove('is-visible');
+        resetJoystick();
+        if (btnSurgeLabel) btnSurgeLabel.textContent = 'Fuse';
         if (fuseRingWrap) fuseRingWrap.classList.add('is-visible');
-        showWhisper('Hold Click or Space to fuse with the Egg', 6.0);
+        showWhisper('Hold Fuse or Space to unite with the Egg', 6.0);
       },
       onFertilizeProgress: (prog) => {
         if (fuseRingProgress) {
@@ -776,10 +912,10 @@ function tick(now) {
       },
       onConception: () => {
         audio.playZincSpark();
+        resetJoystick();
         if (fuseRingWrap) fuseRingWrap.classList.remove('is-visible');
         if (whisperPrompt) whisperPrompt.classList.remove('is-visible');
         if (hudRoot) hudRoot.classList.remove('is-visible');
-        if (mobileControls) mobileControls.classList.remove('is-visible');
       },
       onStartTimelapse: () => {
         enterTimelapseMode();
@@ -839,44 +975,87 @@ function tick(now) {
     fluidPostPass.uniforms.uEyelidOpen.value = 1.0;
     fluidPostPass.uniforms.uBlurAmount.value = 0.0;
     fluidPostPass.uniforms.uWarmth.value = ovumState.fertilizeProgress * 0.25;
+    fluidPostPass.uniforms.uTimeSlow.value = 0.0;
 
     composer.render();
     return;
   }
 
   // =========================================================================
-  // MODE 4 & 5: ACT V — REAL-TIME 3D BABY TIMELAPSE, BIRTH & OPENING EYES!
+  // MODE 4 & 5: ACT V — INTERACTIVE 3D TIMELAPSE, 0.001x CHOICE & BIRTH POV!
   // =========================================================================
   if (gameState.mode === 'timelapse' || gameState.mode === 'welcome') {
-    const res = timelapse.update(dt, simTime, camera, {
+    const timelapseDt = Math.min(0.16, Math.max(0.001, rawDt));
+    const res = timelapse.update(timelapseDt, simTime, camera, {
       onBirthMoment: () => {
         audio.playBirthOpen();
       },
-      onWelcomeToWorld: () => {
+      onEnterBulletTime: () => {
+        audio.playTimeSlow();
+      },
+      onWelcomeToWorld: (firstAct) => {
         gameState.mode = 'welcome';
         if (statTimeEl) statTimeEl.textContent = formatDuration(gameState.conceptionDurationSec || gameState.playElapsed);
         if (statDistEl) statDistEl.textContent = `${Math.max(410, Math.round(protagonist.state.distanceSwum))} μm`;
         if (statEssenceEl) statEssenceEl.textContent = String(protagonist.state.essenceCount);
+        if (statFirstActEl) {
+          const labelMap = { cry: 'Cried', shit: 'Shat', piss: 'Pissed' };
+          statFirstActEl.textContent = labelMap[firstAct] || 'Cried';
+        }
         if (creditsOverlay) creditsOverlay.classList.remove('is-visible');
+        if (phasePrompt) phasePrompt.classList.remove('is-visible');
+        if (timescalePill) timescalePill.classList.remove('is-visible');
+        if (birthChoiceOverlay) birthChoiceOverlay.classList.remove('is-visible');
         if (welcomeOverlay) welcomeOverlay.classList.add('is-visible');
       }
     });
 
     if (res) {
-      audio.updateTimelapse(res.elapsed, gameState.prevTimelapseSec);
+      audio.updateTimelapse(res.elapsed, gameState.prevTimelapseSec, res.timeScale);
       gameState.prevTimelapseSec = res.elapsed;
 
       world.skyDome.visible = false;
       fluidPostPass.uniforms.uTime.value = simTime;
       fluidPostPass.uniforms.uSurge.value = 0.0;
-      fluidPostPass.uniforms.uGodRayStrength.value = res.elapsed > 57 ? 0.22 : 0.12;
+      fluidPostPass.uniforms.uGodRayStrength.value = res.elapsed > 57 ? 0.06 : 0.12;
       fluidPostPass.uniforms.uSunScreenPos.value.set(0.54, 0.62);
       fluidPostPass.uniforms.uWhiteFlash.value = res.whiteFlash;
       fluidPostPass.uniforms.uEyelidOpen.value = res.eyelidOpen;
       fluidPostPass.uniforms.uBlurAmount.value = res.blurAmount;
       fluidPostPass.uniforms.uWarmth.value = res.warmth;
+      fluidPostPass.uniforms.uTimeSlow.value = res.slowIntensity;
 
-      // Update poetic end-credit chapter overlay
+      // 1. Update Interactive Cutscene Phase Prompt
+      if (phasePrompt) {
+        const showGate = Boolean(res.pendingGate && gameState.mode === 'timelapse');
+        if (showGate) {
+          if (phasePromptKicker) phasePromptKicker.textContent = res.pendingGate.kicker;
+          if (phasePromptLabel) phasePromptLabel.textContent = res.pendingGate.label;
+          if (phasePromptHint) phasePromptHint.textContent = res.pendingGate.hint;
+        }
+        phasePrompt.classList.toggle('is-visible', showGate);
+      }
+
+      // 2. Update 0.001x Bullet-Time Telemetry Indicator
+      if (timescalePill) {
+        const showSlow =
+          gameState.mode === 'timelapse' &&
+          (res.choicePhase === 'slowing' ||
+            res.choicePhase === 'choosing' ||
+            (res.choicePhase === 'acting' && res.actionTimer < 0.65));
+        timescalePill.classList.toggle('is-visible', showSlow);
+        if (showSlow && timescaleValue) {
+          timescaleValue.textContent = `${res.timeScale.toFixed(3)}×`;
+        }
+      }
+
+      // 3. Update First-Person Choice Overlay (Cry / Shit / Piss)
+      if (birthChoiceOverlay) {
+        const showChoice = gameState.mode === 'timelapse' && res.choicePhase === 'choosing';
+        birthChoiceOverlay.classList.toggle('is-visible', showChoice);
+      }
+
+      // 4. Update poetic end-credit & First-Act caption overlay
       if (creditsOverlay && gameState.mode === 'timelapse') {
         if (res.activeChapter && res.activeChapter.opacity > 0.02) {
           creditsKicker.textContent = res.activeChapter.kicker;
@@ -897,6 +1076,7 @@ function tick(now) {
 function enterTimelapseMode() {
   gameState.mode = 'timelapse';
   gameState.prevTimelapseSec = 0;
+  resetJoystick();
   world.setVisible(false);
   world.skyDome.visible = false;
   rivalSwarm.inst.visible = false;
@@ -904,7 +1084,9 @@ function enterTimelapseMode() {
   ovum.group.visible = false;
   if (hudRoot) hudRoot.classList.remove('is-visible');
   if (fuseRingWrap) fuseRingWrap.classList.remove('is-visible');
-  if (steerCursor) steerCursor.classList.remove('is-visible');
+  if (phasePrompt) phasePrompt.classList.remove('is-visible');
+  if (timescalePill) timescalePill.classList.remove('is-visible');
+  if (birthChoiceOverlay) birthChoiceOverlay.classList.remove('is-visible');
   timelapse.start();
 }
 
@@ -954,12 +1136,30 @@ window.__LIFE__ = {
     essence: protagonist.state.essenceCount,
     playElapsed: Number(gameState.playElapsed.toFixed(2)),
     timelapseElapsed: Number(timelapse.getElapsed().toFixed(2)),
+    timeScale: Number(timelapse.getTimeScale().toFixed(3)),
+    choicePhase: timelapse.getChoicePhase(),
+    selectedAction: timelapse.getSelectedAction(),
+    pendingGate: timelapse.getPendingGate()?.id || null,
     eyelidOpen: Number(fluidPostPass.uniforms.uEyelidOpen.value.toFixed(2)),
     blurAmount: Number(fluidPostPass.uniforms.uBlurAmount.value.toFixed(2)),
     ovumPhase: ovum.state.phase
   }),
   start: () => startJourney(),
   pulse: () => fireChemotaxisPulse(),
+  triggerPhase: () => handlePhaseGateTrigger(),
+  enterChoice: (instant = true) => {
+    titleOverlay.classList.add('is-hidden');
+    if (gameState.mode !== 'timelapse') {
+      gameState.conceptionDurationSec = gameState.playElapsed || 248;
+      enterTimelapseMode();
+    }
+    if (welcomeOverlay) welcomeOverlay.classList.remove('is-visible');
+    timelapse.enterBulletTimeChoice(instant);
+  },
+  pickAction: (kind) => {
+    window.__LIFE__.enterChoice(true);
+    handleBirthActionChoice(kind);
+  },
   teleportTo: (x, y, z, yaw = 0, showBanner = true) => {
     protagonist.state.pos.set(x, y, z);
     protagonist.state.yaw = yaw;
@@ -1003,10 +1203,8 @@ window.__LIFE__ = {
     }
     timelapse.seekTo(sec);
     gameState.prevTimelapseSec = Math.max(0, sec - 0.05);
-    if (sec < 70) {
-      gameState.mode = 'timelapse';
-      welcomeOverlay.classList.remove('is-visible');
-    }
+    gameState.mode = 'timelapse';
+    welcomeOverlay.classList.remove('is-visible');
   },
   restart: () => restartJourney()
 };
@@ -1030,6 +1228,16 @@ window.__LIFE__ = {
       window.__LIFE__.teleportNearOvum();
     } else if (sceneParam === 'dock') {
       window.__LIFE__.dockOvum();
+    } else if (sceneParam === 'gate0') {
+      window.__LIFE__.seekTimelapse(5.78);
+    } else if (sceneParam === 'gate1') {
+      window.__LIFE__.seekTimelapse(19.78);
+    } else if (sceneParam === 'gate2') {
+      window.__LIFE__.seekTimelapse(35.78);
+    } else if (sceneParam === 'gate3') {
+      window.__LIFE__.seekTimelapse(47.38);
+    } else if (sceneParam === 'gate4') {
+      window.__LIFE__.seekTimelapse(59.38);
     } else if (sceneParam === 'mitosis') {
       window.__LIFE__.seekTimelapse(13.5);
     } else if (sceneParam === 'embryo') {
@@ -1039,9 +1247,16 @@ window.__LIFE__ = {
     } else if (sceneParam === 'birth') {
       window.__LIFE__.seekTimelapse(52.5);
     } else if (sceneParam === 'eyes') {
-      window.__LIFE__.seekTimelapse(64.5);
+      window.__LIFE__.seekTimelapse(61.5);
+    } else if (sceneParam === 'choice') {
+      window.__LIFE__.enterChoice(true);
+    } else if (sceneParam === 'cry' || sceneParam === 'shit' || sceneParam === 'piss') {
+      window.__LIFE__.pickAction(sceneParam);
     } else if (sceneParam === 'welcome') {
-      window.__LIFE__.seekTimelapse(72.0);
+      window.__LIFE__.pickAction('cry');
+      gameState.mode = 'welcome';
+      if (statFirstActEl) statFirstActEl.textContent = 'Cried';
+      if (welcomeOverlay) welcomeOverlay.classList.add('is-visible');
     }
   }
 }
