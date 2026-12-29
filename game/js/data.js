@@ -186,15 +186,22 @@ export const LANDMARKS = [
     triggerOffset: [0, 3.85],
     autoPopup: true,
     icon: 'lab',
-    summary: 'Home of Redacted AI Lab — explore Freedom AI, Perception, GoonSahur, Iverson ML Model, DisCollectibles, and ServiceIQ.',
+    summary: 'Home of Redacted AI Lab — explore LIFE, Freedom AI, Perception, GoonSahur, Iverson ML Model, DisCollectibles, and ServiceIQ.',
     content: {
       kicker: 'IV · Redacted AI Lab & Selected Works',
       title: 'The Research Lab',
       lead: 'An observatory of frontier AI engineering, WebGPU/WASM runtimes, neural simulation, and systems built from first principles.',
       stats: [
-        { label: 'Selected Works', value: '8 Selected Works' }
+        { label: 'Selected Works', value: '9 Selected Works' }
       ],
       projects: [
+        {
+          name: "LIFE",
+          badge: 'slop',
+          image: "../life/assets/og-card.png",
+          href: "/life/",
+          detail: "Ethereal 5-minute 3D microscopic odyssey from sperm to egg through a sunlit organic labyrinth, ending in an interactive birth timelapse"
+        },
         { name: "Freedom Labs", badge: 'slop', image: "../images/freedomlabs-page-preview.jpg", detail: "", href: "/freedomlabs/" },
         { name: "Cock Trainer", badge: 'slop', image: "../cocktrainer/assets/og-card.png?v=2", detail: "", href: "/cocktrainer/" },
         {
