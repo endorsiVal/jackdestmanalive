@@ -619,7 +619,7 @@ async function boot() {
     aarya.root.position.set(0,0,interior.depth/2-2.7);
     headingYaw=Math.PI; cameraYaw=0; targetCameraYaw=0; cameraPitch=.32; targetCameraPitch=.32; cameraDist=12; targetCameraDist=12;
     jumpHeight=0; jumpVel=0; isGrounded=true;
-    document.body.classList.add('in-interior'); indoorHud.hidden=false;
+    document.body.classList.add('in-interior'); indoorHud.hidden=false; if(touchJumpBtn && kind==='gym') { touchJumpBtn.setAttribute('aria-label','Drop from climbing wall'); touchJumpBtn.querySelector('.touch-orb-label').textContent='Drop'; }
     zoneNameEl.textContent=kind==='gym'?'Climbing Gym':kind==='office'?'YouTube Office':'San Francisco Mansion';
     showToast('Explore with WASD or the joystick');
   }
@@ -632,7 +632,7 @@ async function boot() {
     cameraYaw=savedOutdoor.yaw; cameraPitch=savedOutdoor.pitch; cameraDist=savedOutdoor.dist;
     targetCameraYaw=savedOutdoor.ty; targetCameraPitch=savedOutdoor.tp; targetCameraDist=savedOutdoor.td; headingYaw=savedOutdoor.heading;
     keys.clear(); joyX=0; joyY=0; velX=savedOutdoor.velX; velZ=savedOutdoor.velZ; jumpHeight=savedOutdoor.jumpHeight; jumpVel=savedOutdoor.jumpVel; isGrounded=savedOutdoor.isGrounded; hasDoubleJumped=savedOutdoor.hasDoubleJumped; jumpHeld=savedOutdoor.jumpHeld; coyoteTimer=savedOutdoor.coyoteTimer; jumpBufferTimer=savedOutdoor.jumpBufferTimer; spinTimer=savedOutdoor.spinTimer; skidTimer=savedOutdoor.skidTimer;
-    document.body.classList.remove('in-interior'); indoorHud.hidden=true;
+    document.body.classList.remove('in-interior'); indoorHud.hidden=true; if(touchJumpBtn) { touchJumpBtn.setAttribute('aria-label','Jump or double-tap to Star-Spin'); touchJumpBtn.querySelector('.touch-orb-label').textContent='Jump'; }
     showToast('Back in the world with Titan');
   }
   function startClimb() {
