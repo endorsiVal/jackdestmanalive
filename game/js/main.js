@@ -620,7 +620,7 @@ async function boot() {
     transitionVeil.classList.add('is-active');
     setTimeout(()=>{
       try { change(); } finally {
-        requestAnimationFrame(()=>requestAnimationFrame(()=>transitionVeil.classList.remove('is-active')));
+        transitionVeil.classList.remove('is-active');
         setTimeout(()=>{transitioning=false;},260);
       }
     },220);
