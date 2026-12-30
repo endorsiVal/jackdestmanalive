@@ -17,7 +17,7 @@ import { createAaryaCharacter, createTitanCompanion } from './characters.js?v=19
 import { buildAllLandmarksAndCollectibles } from './landmarks.js?v=18';
 import { AstrolabeMinimap } from './minimap.js';
 import { SoundEngine } from './audio.js';
-import { buildInterior } from './interiors.js?v=26';
+import { buildInterior } from './interiors.js?v=27';
 
 function createHeartGeometry() {
   const s = new THREE.Shape();

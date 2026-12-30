@@ -17,8 +17,22 @@ export function buildInterior(kind, mats) {
   box(W,.32,D,0,-.16,0,kind==='gym'?padding:floor);
   box(W,8,.35,0,4,-D/2,kind==='gym'?chalk:stone);
   // Open front wall leaves a view into the room from the camera.
-  box(.35,8,D,-W/2,4,0,kind==='gym'?chalk:stone);
-  box(.35,8,D,W/2,4,0,kind==='gym'?chalk:stone);
+  if(kind !== 'mansion') {
+    box(.35,8,D,-W/2,4,0,kind==='gym'?chalk:stone);
+    box(.35,8,D,W/2,4,0,kind==='gym'?chalk:stone);
+  } else {
+    for(const side of [-1,1]) {
+      const x=side*W/2;
+      for(const [z,d] of [[-8.25,4.5],[0,2],[8.25,4.5]]) box(.35,8,d,x,4,z,stone);
+      for(const z of [-3,3]) {
+        box(.35,2,4,x,7,z,stone);
+        box(.25,6,4,side*11.35,3,z,matte('#b4b8b4'));
+        box(1.5,.18,4,side*10.65,.02,z,floor);
+        box(1.5,.22,4,side*10.65,6.05,z,stone).castShadow=false;
+        for(const dz of [-2,2]) box(1.5,6,.24,side*10.65,3,z+dz,stone);
+      }
+    }
+  }
   if (kind === 'mansion') { for (const x of [-W/2+.5,W/2-.5]) for (const z of [-D/2+1,0]) { cylinder(.20,7.1,x,3.55,z,mats.marbleFluted); box(.7,.18,.7,x,7.1,z,mats.goldLeaf); } }
   const routes=[];
   if(kind==='gym') {
@@ -100,18 +114,14 @@ export function buildInterior(kind, mats) {
       box(.45,.38,D-.4,x,7.15,0,stone);
       box(.55,.15,D-.4,x,7.45,0,mats.marbleBright);
     }
-    // Recessed-looking side bays add depth without obstructing the stair or floor.
-    const bayShadow=matte('#73899a'), bayInset=matte('#c5b49a');
+    // Deep limestone returns and cool recesses behind the open bays.
     for(const side of [-1,1]) for(const z of [-3,3]) {
-      const x=side*9.76;
-      box(.08,5.4,4.35,x,3.15,z,bayShadow);
-      box(.10,4.75,3.55,x-side*.06,3.08,z,bayInset);
-      for(const dz of [-2.15,2.15]) {
-        box(.32,5.7,.3,x-side*.15,2.95,z+dz,stone);
-        box(.48,.22,.55,x-side*.22,5.8,z+dz,mats.marbleBright);
+      for(const dz of [-2.05,2.05]) {
+        box(.55,6.1,.42,side*9.78,3.05,z+dz,stone);
+        box(.75,.25,.65,side*9.72,6.1,z+dz,mats.marbleBright);
       }
-      box(.42,.32,4.6,x-side*.16,5.95,z,stone);
-      box(.54,.10,4.8,x-side*.20,6.14,z,mats.marbleBright);
+      box(.65,.44,4.5,side*9.76,6.3,z,stone);
+      box(.78,.12,4.65,side*9.72,6.55,z,mats.marbleBright);
     }
     // A thicker balustrade and cornice make the upper level read as masonry.
     box(W-1.1,.18,.36,0,4.58,-D/2+4.18,stone);
@@ -121,6 +131,13 @@ export function buildInterior(kind, mats) {
     for(const x of [-7,7]) box(5.5,.24,D-.4,x,7.85,0,stone).castShadow=false;
     for(const z of [-8,8]) box(8.5,.24,4.5,0,7.85,z,stone).castShadow=false;
     for(const x of [-4.2,4.2]) box(.35,.22,11.5,x,7.75,0,mats.marbleBright).castShadow=false;
+    // Recessed coffer beams and warm pools under the skylight.
+    const ceilingInset=matte('#dbd0bc');
+    for(const x of [-7,7]) for(const z of [-6,-2,2,6]) {
+      box(3.9,.08,3.3,x,7.70,z,ceilingInset).castShadow=false;
+      for(const dz of [-1.55,1.55]) box(4.0,.12,.10,x,7.61,z+dz,mats.marbleBright).castShadow=false;
+    }
+    for(const x of [-6,6]) { const lamp=new THREE.PointLight('#ffd69b',1.4,12,2); lamp.position.set(x,5.8,-2); group.add(lamp); }
     // Deep gilt frames surround paintings already shipped with the portfolio.
     const imgs=['../assets/living/colonnade.webp','./textures/capitol-fresco.webp','../assets/living/portrait.webp'];
     const loader=new THREE.TextureLoader();
@@ -135,7 +152,7 @@ export function buildInterior(kind, mats) {
     for(const side of [-1,1]) for(const [j,z] of [-3,3].entries()) {
       const tex=loader.load(imgs[(j+(side===1?1:0))%imgs.length]); tex.colorSpace=THREE.SRGBColorSpace;
       const art=new THREE.MeshStandardMaterial({map:tex,roughness:.8,side:THREE.DoubleSide});
-      const x=side*9.34;
+      const x=side*11.05;
       box(.14,2.18,2.82,x,3.3,z,walnut);
       box(.12,2.03,2.66,x-side*.09,3.3,z,mats.goldLeaf);
       const canvas=new THREE.Mesh(new THREE.PlaneGeometry(2.5,1.88),art);
