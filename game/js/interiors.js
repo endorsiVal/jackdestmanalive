@@ -28,6 +28,14 @@ export function buildInterior(kind, mats) {
     for(let i=0;i<4;i++) {
       const x=-6.3+i*4.2;
       const panel=box(3.9,6.7,.45,x,3.35,-D/2+.48,chalk); panel.rotation.x=[-.08,.08,-.16,.10][i];
+      // Low-profile angular climbing volumes give each face a distinct silhouette.
+      const volumeColors=['#d8cbb5','#c9bda8','#d9d4c8','#c7d0c9'];
+      const volumeMat=matte(volumeColors[i]);
+      for (let j=0;j<2;j++) {
+        const v=new THREE.Mesh(new THREE.ConeGeometry(.55+j*.18,.85,4),volumeMat);
+        v.position.set((j ? .95 : -.95),-.85+j*2.55,.36);
+        v.rotation.x=Math.PI/2; v.rotation.y=(i+j)*.31; v.castShadow=false; panel.add(v);
+      }
       const mat=new THREE.MeshStandardMaterial({color:colors[i],roughness:.92,metalness:0});
       for(let j=0;j<8;j++) {
         const h=new THREE.Mesh(new THREE.IcosahedronGeometry(.19+(j%3)*.06,1),mat);
