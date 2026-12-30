@@ -36,6 +36,31 @@ export function buildInterior(kind, mats) {
       }
       routes.push({name:names[i],x, z:-D/2+1.3, color:colors[i]});
     }
+    // Edge detailing and timber kickboards articulate the connected climbing wall.
+    for(const x of [-8.35,-4.2,0,4.2,8.35]) {
+      box(.075,6.9,.09,x,3.5,-D/2+.84,steel).castShadow=false;
+    }
+    for(let i=0;i<4;i++) {
+      const x=-6.3+i*4.2;
+      box(3.75,.18,.2,x,.14,-D/2+.8,oak);
+      // Small route-identifying plaques: matching color in a charcoal holder.
+      box(.62,.42,.14,x,.54,-D/2+.84,steel);
+      box(.48,.28,.05,x,.54,-D/2+.93,matte(colors[i]));
+    }
+    // Soft seam strips give the continuous mat a more legible cushioned edge.
+    for (const x of [-8.8,8.8]) box(.22,.14,D-.4,x,.07,0,steel);
+    for (const z of [-8.5,8.5]) box(W-.4,.14,.22,0,.07,z,steel);
+    // Industrial trusses: slender diagonal braces, no shadow stripes on routes.
+    for(const z of [-6,0,6]) for(let x=-7;x<7;x+=2) {
+      const brace=box(2.15,.07,.08,x+1,7.18,z,steel);
+      brace.rotation.z=(Math.floor((x+7)/2)%2===0 ? .32 : -.32);
+      brace.castShadow=false;
+    }
+    // Chalk tubs tucked near the walls, clear of the central approach.
+    for(const x of [-7.7,7.7]) {
+      cylinder(.34,.42,x,.21,3.8,steel);
+      cylinder(.29,.06,x,.43,3.8,matte('#f4eee3'));
+    }
     for(let z=-6;z<8;z+=3) box(W-.4,.035,.035,0,.025,z,steel); for(const x of [-8.5,8.5]) for(const z of [-7,0,7]) box(.22,7,.22,x,3.5,z,steel); for(const z of [-6,0,6]) { box(W-.4,.20,.22,0,7.45,z,steel); for(const x of [-5,0,5]) {cylinder(.06,.6,x,7.1,z,steel); cylinder(.30,.12,x,6.75,z,steel);} }
     for(const x of [-6,6]) {box(2,.25,.7,x,.55,6,oak); for(const a of [-.75,.75]) box(.12,.5,.55,x+a,.25,6,mats.antiqueBronze);}
   } else if(kind==='mansion') {
