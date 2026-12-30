@@ -117,6 +117,25 @@ export function buildInterior(kind, mats) {
     for(const x of [-9,-5,5,9]) {box(.3,7.2,.25,x,3.6,-D/2+.3,mats.marble); box(.65,.22,.4,x,7.1,-D/2+.3,mats.marbleBright);} for(let x=-8;x<=8;x+=4) box(.12,.12,D-.5,x,7.7,0,mats.marbleBright).castShadow=false;
   } else {
     // Inspired by the published San Bruno lobby, not a replica of private workspaces.
+    // Architectural interpretation: a daylit atrium with a sheltered reception axis.
+    const officeWall=matte('#e7e2d7'), officeOak=matte('#b58c5c');
+    for(const x of [-7.3,7.3]) {
+      box(3.2,.22,D-.4,x,7.8,0,officeWall).castShadow=false;
+      box(.15,7.4,.15,x,3.7,-1,steel);
+    }
+    for(const z of [-8,8]) box(8,.22,2,0,7.8,z,officeWall).castShadow=false;
+    for(const x of [-4.3,4.3]) box(.14,.24,D-.5,x,7.65,0,steel).castShadow=false;
+    for(const z of [-5,0,5]) box(8.5,.12,.12,0,7.65,z,steel).castShadow=false;
+    for(const x of [-8.85,8.85]) for(const z of [-5,-2,1,4]) {
+      box(.16,5.7,.16,x,2.85,z,officeOak);
+      box(.2,.16,2.5,x,5.8,z+1.15,officeOak);
+    }
+    for(const x of [-5,5]) {
+      box(2.8,.12,1.15,x,.53,4.2,officeOak);
+      box(2.5,.22,1,x,.7,4.2,officeWall);
+      for(const dx of [-1.15,1.15]) box(.12,.52,.8,x+dx,.26,4.2,steel);
+    }
+
     box(3,1.8,.12,0,3.9,-D/2+.3,new THREE.MeshStandardMaterial({color:'#d94035',roughness:.8}));
     const white=new THREE.MeshStandardMaterial({color:'#fff8ec',roughness:.5});
     const shape=new THREE.Shape(); shape.moveTo(-.45,-.55);shape.lineTo(.65,0);shape.lineTo(-.45,.55);shape.closePath();
