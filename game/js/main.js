@@ -1323,8 +1323,8 @@ async function boot() {
         if(interior.kind==='mansion') {
           const p=aarya.root.position;
           // Height follows the gallery stair and its landing; elsewhere the ground stays level.
-          const staircase=p.x < -6.85 && p.z < 5.45 && p.z > -6.75;
-          const landing=p.z <= -6.3 && p.x < -6.85;
+          const staircase=p.x < -6.85 && p.z < 5.45 && p.z > -6.75 && (p.z > 4.2 || p.y > .1);
+          const landing=p.z <= -6.3 && p.x < -6.85 && p.y > 2.9;
           const upper= p.y > 2.9 && p.z <= -6.3;
           const targetY=staircase ? THREE.MathUtils.clamp((5.45-p.z)/.9*.3,0,3.6) : (landing || upper ? 3.6 : 0);
           p.y=THREE.MathUtils.lerp(p.y,targetY,Math.min(1,dt*12));
