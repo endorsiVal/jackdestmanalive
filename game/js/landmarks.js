@@ -158,109 +158,26 @@ function createArrivalPad(mats, x, z, accentHex) {
  */
 function buildBelvedere(mats) {
   const g = new THREE.Group();
-
-  const floor = new THREE.Mesh(new THREE.CylinderGeometry(3.40, 3.48, 0.44, 52), mats.mosaic);
-  floor.position.y = -0.19;
-  floor.receiveShadow = true;
-  g.add(floor);
-
-  const curb = new THREE.Mesh(new THREE.TorusGeometry(3.42, 0.082, 14, 60), mats.marbleBright);
-  curb.rotation.x = Math.PI / 2;
-  curb.position.y = 0.02;
-  g.add(curb);
-
-  const trim = new THREE.Mesh(new THREE.TorusGeometry(3.31, 0.034, 10, 60), mats.goldLeaf);
-  trim.rotation.x = Math.PI / 2;
-  trim.position.y = 0.058;
-  g.add(trim);
-
-  // Sculpted classical Lathe urn profile
-  const urnPts = [
-    new THREE.Vector2(0.01, 0),
-    new THREE.Vector2(0.20, 0.03),
-    new THREE.Vector2(0.14, 0.14),
-    new THREE.Vector2(0.32, 0.36),
-    new THREE.Vector2(0.35, 0.48),
-    new THREE.Vector2(0.26, 0.52)
-  ];
-  const urnBowlGeo = new THREE.LatheGeometry(urnPts, 24);
-  const foliageGeo = new THREE.SphereGeometry(1, 20, 14);
-
-  for (const s of [-1, 1]) {
-    const col1 = createCorinthianColumn(mats, 3.05, 0.22);
-    col1.position.set(s * 3.12, 0.02, -0.92);
-    g.add(col1);
-
-    const col2 = createCorinthianColumn(mats, 2.38, 0.18);
-    col2.position.set(s * 3.30, 0.02, 0.58);
-    g.add(col2);
-
-    const swagGroup = new THREE.Group();
-    const drapeCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(s * 3.12, 2.66, -0.88),
-      new THREE.Vector3(s * 3.21, 1.92, -0.14),
-      new THREE.Vector3(s * 3.30, 2.08, 0.56)
-    ]);
-    const drapeTube = new THREE.Mesh(new THREE.TubeGeometry(drapeCurve, 24, 0.11, 12, false), mats.crimsonDrapery);
-    drapeTube.castShadow = true;
-    swagGroup.add(drapeTube);
-
-    const pennant = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 1.26), mats.crimsonDrapery);
-    pennant.position.set(s * 3.12, 1.98, -0.66);
-    pennant.rotation.y = s * -0.42;
-    pennant.castShadow = true;
-    swagGroup.add(pennant);
-
-    const goldHem = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.46, 6, 10), mats.goldLeaf);
-    goldHem.rotation.z = Math.PI / 2;
-    goldHem.rotation.y = s * -0.42;
-    goldHem.position.set(s * 3.12, 1.35, -0.66);
-    swagGroup.add(goldHem);
-    g.add(swagGroup);
-
-    const urnPed = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.70, 20), mats.marbleBright);
-    urnPed.position.set(s * 2.52, 0.34, -2.02);
-    urnPed.castShadow = true;
-    g.add(urnPed);
-
-    const urnBowl = new THREE.Mesh(urnBowlGeo, mats.marbleBright);
-    urnBowl.position.set(s * 2.52, 0.68, -2.02);
-    g.add(urnBowl);
-
-    const oliveCrown = new THREE.Mesh(foliageGeo, mats.oliveHighlight);
-    oliveCrown.position.set(s * 2.52, 1.32, -2.02);
-    oliveCrown.scale.set(0.36, 0.30, 0.36);
-    g.add(oliveCrown);
+  // The open forecourt stays at the spawn point; the mansion sits behind it.
+  const add = (w,h,d,x,y,z,mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; g.add(m); return m; };
+  const court=new THREE.Mesh(new THREE.CylinderGeometry(3.8,3.9,.18,48),mats.mosaic);
+  court.position.y=-.10; court.receiveShadow=true; g.add(court);
+  add(7.4,5.4,2.5,0,2.7,-4.9,mats.marble);
+  for(const side of [-1,1]) {
+    add(2.1,4.1,2.6,side*4.3,2.05,-4.6,mats.limestone);
+    add(2.3,.3,2.8,side*4.3,4.25,-4.6,mats.marbleBright);
+    for(let y=1.3;y<5;y+=1.6) for(let x=1;x<=3;x+=1.3) {
+      add(.75,1.05,.08,side*x,y,-3.61,mats.observatoryGlass);
+      add(.9,.12,.15,side*x,y-.58,-3.56,mats.goldLeaf);
+    }
+    const col=createCorinthianColumn(mats,2.55,.19); col.position.set(side*1.4,0,-3.2); g.add(col);
+    const tower=new THREE.Mesh(new THREE.ConeGeometry(1.65,1.45,4),mats.terracottaShingles); tower.rotation.y=Math.PI/4;tower.position.set(side*4.3,5.05,-4.6);g.add(tower);
   }
-
-  // Impasto Portrait Easel of Aarya with smooth beveled frame
-  const steleGroup = new THREE.Group();
-  steleGroup.position.set(2.48, 0.02, 1.62);
-  steleGroup.rotation.y = -0.72;
-  const stelePed = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.56, 0.30), mats.marbleBright);
-  stelePed.position.y = 0.28;
-  stelePed.castShadow = true;
-  steleGroup.add(stelePed);
-
-  const frameGeo = new THREE.ExtrudeGeometry(createRoundedRectShape(1.16, 1.16, 0.08), {
-    depth: 0.09,
-    bevelEnabled: true,
-    bevelThickness: 0.025,
-    bevelSize: 0.025,
-    bevelSegments: 4
-  });
-  frameGeo.translate(0, 0, -0.045);
-  const steleFrame = new THREE.Mesh(frameGeo, mats.goldLeaf);
-  steleFrame.position.y = 1.12;
-  steleFrame.castShadow = true;
-  steleGroup.add(steleFrame);
-
-  const portraitCanvas = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.98), mats.aaryaPortraitFrame);
-  portraitCanvas.position.set(0, 1.12, 0.072);
-  steleGroup.add(portraitCanvas);
-  g.add(steleGroup);
-
-  return { group: g, animate: null };
+  add(3.4,.3,1.2,0,2.65,-3.35,mats.marbleBright);
+  add(1.7,2.3,.12,0,1.15,-3.57,mats.woodBark);
+  add(7.9,.28,2.9,0,5.55,-4.9,mats.marbleBright);
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(4.6,1.35,4),mats.terracottaShingles);roof.rotation.y=Math.PI/4;roof.position.set(0,6.3,-4.9);roof.scale.z=.52;g.add(roof);
+  return { group:g, animate:null };
 }
 
 /**

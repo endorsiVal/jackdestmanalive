@@ -46,9 +46,9 @@ export const LANDMARKS = [
   {
     id: 'belvedere',
     roman: 'I',
-    shortName: 'Belvedere',
-    name: 'The Fresco Belvedere',
-    subtitle: 'Sunlit Overlook · Start Plaza',
+    shortName: 'San Francisco',
+    name: 'San Francisco',
+    subtitle: 'The Mansion · Start Plaza',
     category: 'Arrival',
     accent: '#c89246',
     lat: 90,
