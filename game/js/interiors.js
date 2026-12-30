@@ -64,6 +64,16 @@ export function buildInterior(kind, mats) {
     for(let z=-6;z<8;z+=3) box(W-.4,.035,.035,0,.025,z,steel); for(const x of [-8.5,8.5]) for(const z of [-7,0,7]) box(.22,7,.22,x,3.5,z,steel); for(const z of [-6,0,6]) { box(W-.4,.20,.22,0,7.45,z,steel); for(const x of [-5,0,5]) {cylinder(.06,.6,x,7.1,z,steel); cylinder(.30,.12,x,6.75,z,steel);} }
     for(const x of [-6,6]) {box(2,.25,.7,x,.55,6,oak); for(const a of [-.75,.75]) box(.12,.5,.55,x+a,.25,6,mats.antiqueBronze);}
   } else if(kind==='mansion') {
+    // A shallow upper gallery and wide side stair extend the walkable gallery.
+    box(W-1.1,.3,3.8,0,3.6,-D/2+2.3,stone);
+    box(W-1.1,.12,.12,0,4.55,-D/2+4.18,mats.goldLeaf);
+    for(let x=-9;x<=9;x+=1.5) box(.09,.85,.09,x,4.08,-D/2+4.18,mats.goldLeaf);
+    // Each visible tread matches the walking-height ramp used by the player.
+    for(let i=0;i<12;i++) {
+      const z=5-i*.9, y=(i+1)*.3;
+      box(2.25,.18,.94,-8,y-.09,z,stone);
+    }
+    box(.12,.12,11.4,-9.1,2.45,.05,mats.goldLeaf).rotation.x=-.32;
     // Deep gilt frames surround paintings already shipped with the portfolio.
     const imgs=['../assets/living/colonnade.webp','./textures/capitol-fresco.webp','../assets/living/portrait.webp'];
     const loader=new THREE.TextureLoader();

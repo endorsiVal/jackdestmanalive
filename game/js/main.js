@@ -17,7 +17,7 @@ import { createAaryaCharacter, createTitanCompanion } from './characters.js?v=19
 import { buildAllLandmarksAndCollectibles } from './landmarks.js?v=18';
 import { AstrolabeMinimap } from './minimap.js';
 import { SoundEngine } from './audio.js';
-import { buildInterior } from './interiors.js?v=20';
+import { buildInterior } from './interiors.js?v=21';
 
 function createHeartGeometry() {
   const s = new THREE.Shape();
@@ -1320,6 +1320,15 @@ async function boot() {
         const vx=(ix*c+iz*sn)*4.3, vz=(-ix*sn+iz*c)*4.3;
         aarya.root.position.x=THREE.MathUtils.clamp(aarya.root.position.x+vx*dt,-interior.width/2+1,interior.width/2-1);
         aarya.root.position.z=THREE.MathUtils.clamp(aarya.root.position.z+vz*dt,-interior.depth/2+1.3,interior.depth/2-1.4);
+        if(interior.kind==='mansion') {
+          const p=aarya.root.position;
+          // Height follows the gallery stair and its landing; elsewhere the ground stays level.
+          const staircase=p.x < -6.85 && p.z < 5.45 && p.z > -6.75;
+          const landing=p.z <= -6.3 && p.x < -6.85;
+          const upper= p.y > 2.9 && p.z <= -6.3;
+          const targetY=staircase ? THREE.MathUtils.clamp((5.45-p.z)/.9*.3,0,3.6) : (landing || upper ? 3.6 : 0);
+          p.y=THREE.MathUtils.lerp(p.y,targetY,Math.min(1,dt*12));
+        }
         speed=Math.hypot(vx,vz); if(speed>.1) headingYaw+=angleDiff(headingYaw,Math.atan2(vx,vz))*Math.min(1,dt*12);
       }
       availableRoute=interior.routes.find(r=>Math.hypot(r.x-aarya.root.position.x,r.z-aarya.root.position.z)<1.8) || null;
