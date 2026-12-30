@@ -123,6 +123,18 @@ export function buildInterior(kind, mats) {
       box(w+.3,h+.3,.18,x,5.75,z,walnut); box(w+.12,h+.12,.12,x,5.75,z+.1,mats.goldLeaf);
       box(w,h,.08,x,5.75,z+.19,m); box(.7,.12,.07,x,5.75-h/2-.18,z+.16,mats.goldLeaf);
     });
+    // Lower-level gallery canvases face inward; brass picture bars mark their frames.
+    for(const side of [-1,1]) for(const [j,z] of [-3,3].entries()) {
+      const tex=loader.load(imgs[(j+(side===1?1:0))%imgs.length]); tex.colorSpace=THREE.SRGBColorSpace;
+      const art=new THREE.MeshStandardMaterial({map:tex,roughness:.8,side:THREE.DoubleSide});
+      const x=side*9.34;
+      box(.14,2.18,2.82,x,3.3,z,walnut);
+      box(.12,2.03,2.66,x-side*.09,3.3,z,mats.goldLeaf);
+      const canvas=new THREE.Mesh(new THREE.PlaneGeometry(2.5,1.88),art);
+      canvas.position.set(x-side*.17,3.3,z); canvas.rotation.y=-side*Math.PI/2; group.add(canvas);
+      box(.18,.12,1.05,x-side*.24,4.55,z,mats.goldLeaf).castShadow=false;
+      box(.14,.12,.45,x-side*.23,2.08,z,mats.goldLeaf).castShadow=false;
+    }
     for(const x of [-9.55,9.55]) { for(const z of [-6,0,6]) box(.18,7,.38,x,3.5,z,mats.marbleBright); box(.3,.3,D,x,7.4,0,mats.marbleBright); box(.25,.3,D,x,.15,0,mats.marbleBright); } for(const x of [-6,0,6]) box(1.3,.11,.22,x,7.18,-D/2+.55,mats.goldLeaf).castShadow=false;
     for(const x of [-6,6]) {
       box(3.2,.28,1.15,x,.55,3,walnut); box(2.8,.12,1,x,.75,3,rug);
