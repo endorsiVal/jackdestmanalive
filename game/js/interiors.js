@@ -68,12 +68,34 @@ export function buildInterior(kind, mats) {
     box(W-1.1,.3,3.8,0,3.6,-D/2+2.3,stone);
     box(W-1.1,.12,.12,0,4.55,-D/2+4.18,mats.goldLeaf);
     for(let x=-9;x<=9;x+=1.5) box(.09,.85,.09,x,4.08,-D/2+4.18,mats.goldLeaf);
-    // Each visible tread matches the walking-height ramp used by the player.
+    // Closed limestone risers and solid stringers give the stair architectural mass.
     for(let i=0;i<12;i++) {
       const z=5-i*.9, y=(i+1)*.3;
-      box(2.25,.18,.94,-8,y-.09,z,stone);
+      box(2.25,y,.91,-8,y/2,z,stone);
+      box(2.32,.06,.94,-8,y+.03,z,floor);
+      if(i%2===0) {
+        box(.13,.9,.13,-6.88,y+.45,z,mats.antiqueBronze);
+        box(.23,.1,.23,-6.88,y+.92,z,mats.antiqueBronze);
+      }
     }
-    box(.12,.12,11.4,-9.1,2.45,.05,mats.goldLeaf).rotation.x=-.32;
+    const rail=box(.16,.16,11.4,-6.88,2.72,.05,walnut); rail.rotation.x=-.32;
+    const stringer=box(.22,.35,11.4,-6.82,1.85,.05,stone); stringer.rotation.x=-.32;
+    // Heavy fascia, pilasters and shallow side bays imply a larger house beyond.
+    box(W-1.1,.48,.3,0,3.49,-D/2+4.14,stone);
+    box(W-1.1,.12,.38,0,3.22,-D/2+4.14,mats.marbleBright);
+    for(const x of [-9.7,9.7]) for(const z of [-4,2,7]) {
+      box(.4,6.4,.48,x,3.2,z,stone);
+      box(.7,.25,.8,x,6.5,z,mats.marbleBright);
+      box(.68,.22,.8,x,.12,z,mats.marbleBright);
+    }
+    for(const x of [-9.6,9.6]) {
+      box(.45,.38,D-.4,x,7.15,0,stone);
+      box(.55,.15,D-.4,x,7.45,0,mats.marbleBright);
+    }
+    // Roof panels leave a central skylight and conceal the open-box ceiling.
+    for(const x of [-7,7]) box(5.5,.24,D-.4,x,7.85,0,stone).castShadow=false;
+    for(const z of [-8,8]) box(8.5,.24,4.5,0,7.85,z,stone).castShadow=false;
+    for(const x of [-4.2,4.2]) box(.35,.22,11.5,x,7.75,0,mats.marbleBright).castShadow=false;
     // Deep gilt frames surround paintings already shipped with the portfolio.
     const imgs=['../assets/living/colonnade.webp','./textures/capitol-fresco.webp','../assets/living/portrait.webp'];
     const loader=new THREE.TextureLoader();
