@@ -614,7 +614,7 @@ async function boot() {
     const kind=id==='climbing'?'gym':id==='youtube'?'office':'mansion';
     if (!roomCache.has(kind)) { const room=buildInterior(kind,mats); room.kind=kind; roomCache.set(kind,room); scene.add(room.group); }
     interior=roomCache.get(kind); interior.group.visible=true;
-    if(kind==='mansion') { sunLight.intensity=1.45; sunLight.castShadow=false; hemiLight.intensity=1.18; }
+    if(kind==='mansion') { sunLight.intensity=1.5; hemiLight.intensity=1.2; }
     planetRoot.visible=false; backdrop.group.visible=false; halo.mesh.visible=false; scene.background=new THREE.Color('#8097a4');
     aarya.root.position.set(0,0,interior.depth/2-2.7);
     headingYaw=Math.PI; cameraYaw=0; targetCameraYaw=0; cameraPitch=.32; targetCameraPitch=.32; cameraDist=12; targetCameraDist=12;

@@ -127,12 +127,13 @@ export function buildInterior(kind, mats) {
     box(W-1.1,.18,.36,0,4.58,-D/2+4.18,stone);
     box(W-1.1,.13,.48,0,7.02,-D/2+.58,mats.marbleBright);
     box(W-1.1,.28,.34,0,6.8,-D/2+.48,stone);
+    const ceilingInset=new THREE.MeshStandardMaterial({color:'#eee6d6',roughness:.95,emissive:'#ad9d82',emissiveIntensity:.34});
     // Roof panels leave a central skylight and conceal the open-box ceiling.
-    for(const x of [-7,7]) box(5.5,.24,D-.4,x,7.85,0,stone).castShadow=false;
-    for(const z of [-8,8]) box(8.5,.24,4.5,0,7.85,z,stone).castShadow=false;
+    for(const x of [-7,7]) box(5.5,.24,D-.4,x,7.85,0,ceilingInset).castShadow=false;
+    for(const z of [-8,8]) box(8.5,.24,4.5,0,7.85,z,ceilingInset).castShadow=false;
     for(const x of [-4.2,4.2]) box(.35,.22,11.5,x,7.75,0,mats.marbleBright).castShadow=false;
     // Recessed coffer beams and warm pools under the skylight.
-    const ceilingInset=new THREE.MeshStandardMaterial({color:'#eee6d6',roughness:.95,emissive:'#ad9d82',emissiveIntensity:.34});
+
     for(const x of [-7,7]) for(const z of [-6,-2,2,6]) {
       box(3.9,.08,3.3,x,7.70,z,ceilingInset).castShadow=false;
       for(const dz of [-1.55,1.55]) box(4.0,.12,.10,x,7.61,z+dz,mats.marbleBright).castShadow=false;
