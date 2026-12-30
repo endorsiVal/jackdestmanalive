@@ -1543,3 +1543,9 @@ body.has-astrolabe-open .onboard-pill {
 .mini-project-card { grid-template-columns: 88px minmax(0, 1fr); min-width: 0; }
 .mini-project-card > div { min-width: 0; overflow-wrap: anywhere; }
 .folio-body { min-height: 0; }
+body.in-interior .atlas-dock, body.in-interior .mobile-places-btn, body.in-interior .astrolabe-shell,
+body.in-interior .proximity-pill, body.in-interior .onboard-pill, body.in-interior #touch-pet { display:none !important; }
+.interior-hud { position:fixed; z-index:40; bottom:max(26px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); display:flex; align-items:center; justify-content:center; gap:10px; width:max-content; max-width:94vw; padding:10px; border:1px solid rgba(255,230,180,.45); border-radius:20px; color:#fff8e9; background:rgba(20,36,52,.87); box-shadow:0 8px 30px #0005; font:500 13px sans-serif; }
+.interior-hud[hidden], .interior-hud button[hidden] { display:none; }
+.interior-hud .folio-cta { cursor:pointer; border:0; white-space:nowrap; }
+@media(max-width:760px) { .interior-hud { top:max(85px,env(safe-area-inset-top)); bottom:auto; font-size:11px; } }

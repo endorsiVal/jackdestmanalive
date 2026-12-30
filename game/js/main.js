@@ -17,6 +17,7 @@ import { createAaryaCharacter, createTitanCompanion } from './characters.js';
 import { buildAllLandmarksAndCollectibles } from './landmarks.js';
 import { AstrolabeMinimap } from './minimap.js';
 import { SoundEngine } from './audio.js';
+import { buildInterior } from './interiors.js';
 
 function createHeartGeometry() {
   const s = new THREE.Shape();
@@ -577,7 +578,10 @@ async function boot() {
       `).join('')}</div>`);
     }
 
+    if (['climbing','belvedere','youtube'].includes(lm.id)) parts.unshift(`<div class="folio-actions"><button type="button" class="folio-cta" id="enter-interior">Enter ${lm.id === 'climbing' ? 'Climbing Gym' : lm.id === 'youtube' ? 'YouTube Office' : 'Mansion'} →</button></div>`);
     folioBody.innerHTML = parts.join('');
+    const enter = folioBody.querySelector('#enter-interior');
+    if (enter) enter.addEventListener('click', () => enterInterior(lm.id));
     folioBody.scrollTop = 0;
 
     // Bind copy buttons
@@ -592,6 +596,50 @@ async function boot() {
       });
     });
   }
+
+  // Outdoor state stays frozen while the player explores a room.
+  let interior = null, savedOutdoor = null, climb = null, availableRoute = null;
+  const indoorHud = document.createElement('div');
+  indoorHud.className = 'interior-hud'; indoorHud.hidden = true;
+  indoorHud.innerHTML = '<span id="interior-hint"></span><button type="button" class="folio-cta" id="climb-action">Climb</button><button type="button" class="folio-cta folio-cta--secondary" id="indoor-exit">Exit to world</button>';
+  document.body.appendChild(indoorHud);
+  const indoorHint = indoorHud.querySelector('#interior-hint');
+  const climbAction = indoorHud.querySelector('#climb-action');
+  function enterInterior(id) {
+    if (interior) return;
+    savedOutdoor = { position:aarya.root.position.clone(), yaw:cameraYaw, pitch:cameraPitch, dist:cameraDist, ty:targetCameraYaw, tp:targetCameraPitch, td:targetCameraDist, heading:headingYaw };
+    closeLandmarkFolio(); closePlacesSheet(); collapseAstrolabe();
+    autopilot=null; velX=0; velZ=0; keys.clear(); joyX=0; joyY=0;
+    const kind=id==='climbing'?'gym':id==='youtube'?'office':'mansion';
+    interior=buildInterior(kind,mats); interior.kind=kind; scene.add(interior.group);
+    planetRoot.visible=false; backdrop.group.visible=false; halo.mesh.visible=false;
+    aarya.root.position.set(0,0,interior.depth/2-2.7);
+    headingYaw=Math.PI; cameraYaw=0; targetCameraYaw=0; cameraPitch=.55; targetCameraPitch=.55; cameraDist=10; targetCameraDist=10;
+    jumpHeight=0; jumpVel=0; isGrounded=true;
+    document.body.classList.add('in-interior'); indoorHud.hidden=false;
+    zoneNameEl.textContent=kind==='gym'?'Climbing Gym':kind==='office'?'YouTube Office':'San Francisco Mansion';
+    showToast('Explore with WASD or the joystick');
+  }
+  function exitInterior() {
+    if(!interior) return;
+    scene.remove(interior.group); interior=null; climb=null; availableRoute=null;
+    planetRoot.visible=true; backdrop.group.visible=true; halo.mesh.visible=true;
+    aarya.root.position.copy(savedOutdoor.position);
+    cameraYaw=savedOutdoor.yaw; cameraPitch=savedOutdoor.pitch; cameraDist=savedOutdoor.dist;
+    targetCameraYaw=savedOutdoor.ty; targetCameraPitch=savedOutdoor.tp; targetCameraDist=savedOutdoor.td; headingYaw=savedOutdoor.heading;
+    keys.clear(); joyX=0; joyY=0; velX=0; velZ=0;
+    document.body.classList.remove('in-interior'); indoorHud.hidden=true;
+    showToast('Back in the world with Titan');
+  }
+  function startClimb() {
+    if(!interior || !availableRoute || climb) return;
+    climb={route:availableRoute,height:0};
+    aarya.root.position.set(availableRoute.x,0,availableRoute.z);
+    headingYaw=Math.PI;
+    showToast('Hold W or push the joystick up to climb; S to descend');
+  }
+  indoorHud.querySelector('#indoor-exit').addEventListener('click',exitInterior);
+  climbAction.addEventListener('click',startClimb);
 
   const zoneBadgeBtn = document.getElementById('zone-badge');
 
@@ -937,6 +985,7 @@ async function boot() {
   }
 
   function triggerJump() {
+    if (interior) { if (climb) { climb=null; aarya.root.position.y=0; } return; }
     jumpHeld = true;
     if (isGrounded || coyoteTimer > 0) {
       executeGroundJump();
@@ -957,6 +1006,8 @@ async function boot() {
 
   window.addEventListener('keydown', (e) => {
     const code = e.code;
+    if (interior && (code === 'KeyE' || code === 'Enter') && !e.repeat) { startClimb(); return; }
+    if (interior && code === 'Escape') { exitInterior(); return; }
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
       e.preventDefault();
     }
@@ -1067,7 +1118,7 @@ async function boot() {
     canvasPointers.delete(e.pointerId);
     if (canvasPointers.size < 2) prevPinchDist = null;
     if (canvasPointers.size === 0) canvas.classList.remove('is-dragging');
-    if (!allowTap || !pt || pt.moved || wasMultiTouch || canvasPointers.size > 0) return;
+    if (!allowTap || !pt || pt.moved || wasMultiTouch || canvasPointers.size > 0 || interior) return;
 
     // Clean single tap / click: check Titan, Landmark buildings, or planet surface!
     const rect = canvas.getBoundingClientRect();
@@ -1247,6 +1298,38 @@ async function boot() {
     frameCount++;
 
     mats.sharedUniforms.uTime.value = elapsed;
+    if (interior) {
+      let ix=joyX, iz=joyY;
+      if(keys.has('KeyW')||keys.has('ArrowUp')) iz-=1;
+      if(keys.has('KeyS')||keys.has('ArrowDown')) iz+=1;
+      if(keys.has('KeyA')||keys.has('ArrowLeft')) ix-=1;
+      if(keys.has('KeyD')||keys.has('ArrowRight')) ix+=1;
+      cameraYaw += angleDiff(cameraYaw,targetCameraYaw)*Math.min(1,dt*8);
+      cameraPitch=THREE.MathUtils.lerp(cameraPitch,targetCameraPitch,Math.min(1,dt*8));
+      const mag=Math.hypot(ix,iz); if(mag>1){ix/=mag;iz/=mag;}
+      let speed=0;
+      if(climb) {
+        climb.height=THREE.MathUtils.clamp(climb.height-iz*dt*1.8,0,5.1);
+        aarya.root.position.y=climb.height; speed=Math.abs(iz)*3;
+        if(climb.height>=5.1){showToast(climb.route.name+' route topped!');climb=null; aarya.root.position.y=0;}
+        else if(climb.height<=0 && iz>0){climb=null;}
+      } else {
+        const c=Math.cos(cameraYaw),sn=Math.sin(cameraYaw);
+        const vx=(ix*c+iz*sn)*4.3, vz=(-ix*sn+iz*c)*4.3;
+        aarya.root.position.x=THREE.MathUtils.clamp(aarya.root.position.x+vx*dt,-interior.width/2+1,interior.width/2-1);
+        aarya.root.position.z=THREE.MathUtils.clamp(aarya.root.position.z+vz*dt,-interior.depth/2+1.3,interior.depth/2-1.4);
+        speed=Math.hypot(vx,vz); if(speed>.1) headingYaw+=angleDiff(headingYaw,Math.atan2(vx,vz))*Math.min(1,dt*12);
+      }
+      availableRoute=interior.routes.find(r=>Math.hypot(r.x-aarya.root.position.x,r.z-aarya.root.position.z)<1.8) || null;
+      climbAction.hidden=!availableRoute || !!climb;
+      indoorHint.textContent=climb?'Climbing '+climb.route.name+' · W / S to move · Space to drop':availableRoute?availableRoute.name+' route · E to climb':'Explore · WASD / joystick';
+      aarya.update(dt,{speedNorm:speed/8.5,isGrounded:!climb,jumpHeight:0,jumpVel:0,isSpinning:false,headingYaw,turnRate:0});
+      const p=aarya.root.position, dist=9.5, cp=Math.cos(cameraPitch), sp=Math.sin(cameraPitch);
+      camera.position.set(p.x+Math.sin(cameraYaw)*cp*dist,p.y+1.2+sp*dist,p.z+Math.cos(cameraYaw)*cp*dist);
+      camera.lookAt(p.x,p.y+1.1,p.z);
+      renderer.render(scene,camera); return;
+    }
+
 
     // A. Compute Desired World-Space Velocity (Keyboard / Touch Joystick / Autopilot)
     let inputX = joyX;
@@ -1611,6 +1694,9 @@ async function boot() {
   window.__ATLAS_GAME__ = {
     getState: () => ({
       frameCount,
+      interior: interior ? interior.kind : null,
+      climbing: climb ? climb.route.name : null,
+      interiorPosition: interior ? aarya.root.position.toArray() : null,
       atmosphere: atmosphereKeys[atmosphereIdx],
       collectedLaurels,
       visited: Array.from(visitedLandmarks),
