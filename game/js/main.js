@@ -614,7 +614,7 @@ async function boot() {
     interior=buildInterior(kind,mats); interior.kind=kind; scene.add(interior.group);
     planetRoot.visible=false; backdrop.group.visible=false; halo.mesh.visible=false;
     aarya.root.position.set(0,0,interior.depth/2-2.7);
-    headingYaw=Math.PI; cameraYaw=0; targetCameraYaw=0; cameraPitch=.55; targetCameraPitch=.55; cameraDist=10; targetCameraDist=10;
+    headingYaw=Math.PI; cameraYaw=0; targetCameraYaw=0; cameraPitch=.32; targetCameraPitch=.32; cameraDist=12; targetCameraDist=12;
     jumpHeight=0; jumpVel=0; isGrounded=true;
     document.body.classList.add('in-interior'); indoorHud.hidden=false;
     zoneNameEl.textContent=kind==='gym'?'Climbing Gym':kind==='office'?'YouTube Office':'San Francisco Mansion';
@@ -1324,9 +1324,9 @@ async function boot() {
       climbAction.hidden=!availableRoute || !!climb;
       indoorHint.textContent=climb?'Climbing '+climb.route.name+' · W / S to move · Space to drop':availableRoute?availableRoute.name+' route · E to climb':'Explore · WASD / joystick';
       aarya.update(dt,{speedNorm:speed/8.5,isGrounded:!climb,jumpHeight:0,jumpVel:0,isSpinning:false,headingYaw,turnRate:0});
-      const p=aarya.root.position, dist=9.5, cp=Math.cos(cameraPitch), sp=Math.sin(cameraPitch);
+      const p=aarya.root.position, dist=12, cp=Math.cos(cameraPitch), sp=Math.sin(cameraPitch);
       camera.position.set(p.x+Math.sin(cameraYaw)*cp*dist,p.y+1.2+sp*dist,p.z+Math.cos(cameraYaw)*cp*dist);
-      camera.lookAt(p.x,p.y+1.1,p.z);
+      camera.lookAt(p.x,p.y+2.1,p.z-1.7);
       renderer.render(scene,camera); return;
     }
 

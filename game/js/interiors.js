@@ -18,28 +18,20 @@ export function buildInterior(kind, mats) {
   // Open front wall leaves a view into the room from the camera.
   box(.35,8,D,-W/2,4,0,mats.marble);
   box(.35,8,D,W/2,4,0,mats.marble);
-  for (const x of [-W/2+.5,W/2-.5]) for (const z of [-D/2+1,0,D/2-1]) {
-    cylinder(.20,7.1,x,3.55,z,mats.marbleFluted);
-    box(.7,.18,.7,x,7.1,z,mats.goldLeaf);
-  }
-  for (let z=-D/2+2;z<D/2;z+=4) box(W-.4,.16,.25,0,7.65,z,mats.marbleBright);
-  // A threshold and side jambs communicate the doorway; the camera-facing wall is cut away.
-  box(3.4,.1,1,0,.06,D/2-.8,mats.marbleBright);
-  for(const x of [-1.8,1.8]) box(.25,3,.35,x,1.5,D/2-.6,mats.goldLeaf);
-  box(3.8,.22,.35,0,3.1,D/2-.6,mats.marbleBright);
+  if (kind === 'mansion') { for (const x of [-W/2+.5,W/2-.5]) for (const z of [-D/2+1,0]) { cylinder(.20,7.1,x,3.55,z,mats.marbleFluted); box(.7,.18,.7,x,7.1,z,mats.goldLeaf); } }
   const routes=[];
   if(kind==='gym') {
     // Climbing faces and individual color-coded hold paths on a continuous padded floor.
-    const colors=['#f04c34','#ffca38','#3092e8','#42ba64'];
+    const colors=['#e85c43','#e2b84c','#4285b4','#6b9a65'];
     const names=['Coral','Gold','Azure','Laurel'];
     for(let i=0;i<4;i++) {
       const x=-6.3+i*4.2;
       box(3.9,6.7,.45,x,3.35,-D/2+.48,mats.limestone);
-      const mat=new THREE.MeshStandardMaterial({color:colors[i],roughness:.38,metalness:.05});
+      const mat=new THREE.MeshStandardMaterial({color:colors[i],roughness:.92,metalness:0});
       for(let j=0;j<8;j++) {
-        const h=new THREE.Mesh(new THREE.SphereGeometry(.22,12,8),mat);
+        const h=new THREE.Mesh(new THREE.IcosahedronGeometry(.19+(j%3)*.06,1),mat);
         h.position.set(x+Math.sin(j*1.9+i)*.58,.65+j*.72,-D/2+.83);
-        h.scale.set(1.2,.65,.65); group.add(h);
+        h.scale.set(1.2,.65,.8); h.rotation.z=j*.72; group.add(h);
       }
       routes.push({name:names[i],x, z:-D/2+1.3, color:colors[i]});
     }
@@ -67,9 +59,9 @@ export function buildInterior(kind, mats) {
     for(let x=-8;x<=8;x+=4) box(.12,.12,D-.5,x,7.7,0,mats.goldLeaf);
   } else {
     // Inspired by the published San Bruno lobby, not a replica of private workspaces.
-    box(7,4.3,.12,0,3.9,-D/2+.3,mats.crimsonDrapery);
+    box(3,1.8,.12,0,3.9,-D/2+.3,new THREE.MeshStandardMaterial({color:'#d94035',roughness:.8}));
     const white=new THREE.MeshStandardMaterial({color:'#fff8ec',roughness:.5});
-    const shape=new THREE.Shape(); shape.moveTo(-.65,-.85);shape.lineTo(.85,0);shape.lineTo(-.65,.85);shape.closePath();
+    const shape=new THREE.Shape(); shape.moveTo(-.45,-.55);shape.lineTo(.65,0);shape.lineTo(-.45,.55);shape.closePath();
     const mark=new THREE.Mesh(new THREE.ShapeGeometry(shape),white); mark.position.set(0,4,-D/2+.4);group.add(mark);
     box(4,.9,1.2,0,.45,-4,mats.woodBark); box(4.2,.12,1.35,0,.95,-4,mats.marbleBright);
     for(const x of [-6,6]) {
