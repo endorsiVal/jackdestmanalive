@@ -92,6 +92,23 @@ export function buildInterior(kind, mats) {
       box(.45,.38,D-.4,x,7.15,0,stone);
       box(.55,.15,D-.4,x,7.45,0,mats.marbleBright);
     }
+    // Recessed-looking side bays add depth without obstructing the stair or floor.
+    const bayShadow=matte('#73899a'), bayInset=matte('#c5b49a');
+    for(const side of [-1,1]) for(const z of [-3,3]) {
+      const x=side*9.76;
+      box(.08,5.4,4.35,x,3.15,z,bayShadow);
+      box(.10,4.75,3.55,x-side*.06,3.08,z,bayInset);
+      for(const dz of [-2.15,2.15]) {
+        box(.32,5.7,.3,x-side*.15,2.95,z+dz,stone);
+        box(.48,.22,.55,x-side*.22,5.8,z+dz,mats.marbleBright);
+      }
+      box(.42,.32,4.6,x-side*.16,5.95,z,stone);
+      box(.54,.10,4.8,x-side*.20,6.14,z,mats.marbleBright);
+    }
+    // A thicker balustrade and cornice make the upper level read as masonry.
+    box(W-1.1,.18,.36,0,4.58,-D/2+4.18,stone);
+    box(W-1.1,.13,.48,0,7.02,-D/2+.58,mats.marbleBright);
+    box(W-1.1,.28,.34,0,6.8,-D/2+.48,stone);
     // Roof panels leave a central skylight and conceal the open-box ceiling.
     for(const x of [-7,7]) box(5.5,.24,D-.4,x,7.85,0,stone).castShadow=false;
     for(const z of [-8,8]) box(8.5,.24,4.5,0,7.85,z,stone).castShadow=false;
