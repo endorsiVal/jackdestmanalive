@@ -65,7 +65,7 @@ export function buildInterior(kind, mats) {
     for(const x of [-6,6]) {box(2,.25,.7,x,.55,6,oak); for(const a of [-.75,.75]) box(.12,.5,.55,x+a,.25,6,mats.antiqueBronze);}
   } else if(kind==='mansion') {
     // A shallow upper gallery and wide side stair extend the walkable gallery.
-    box(W-1.1,.3,3.8,0,3.6,-D/2+2.3,stone);
+    box(W-1.1,.3,3.8,0,3.45,-D/2+2.3,stone);
     box(W-1.1,.12,.12,0,4.55,-D/2+4.18,mats.goldLeaf);
     for(let x=-9;x<=9;x+=1.5) box(.09,.85,.09,x,4.08,-D/2+4.18,mats.goldLeaf);
     // Closed limestone risers and solid stringers give the stair architectural mass.
@@ -78,8 +78,8 @@ export function buildInterior(kind, mats) {
         box(.23,.1,.23,-6.88,y+.92,z,mats.antiqueBronze);
       }
     }
-    const rail=box(.16,.16,11.4,-6.88,2.72,.05,walnut); rail.rotation.x=-.32;
-    const stringer=box(.22,.35,11.4,-6.82,1.85,.05,stone); stringer.rotation.x=-.32;
+    const rail=box(.16,.16,11.4,-6.88,2.72,.05,walnut); rail.rotation.x=.32;
+    const stringer=box(.22,.35,11.4,-6.82,1.85,.05,stone); stringer.rotation.x=.32;
     // Heavy fascia, pilasters and shallow side bays imply a larger house beyond.
     box(W-1.1,.48,.3,0,3.49,-D/2+4.14,stone);
     box(W-1.1,.12,.38,0,3.22,-D/2+4.14,mats.marbleBright);
