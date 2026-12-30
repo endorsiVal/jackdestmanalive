@@ -606,27 +606,7 @@ async function boot() {
   document.body.appendChild(indoorHud);
   const indoorHint = indoorHud.querySelector('#interior-hint');
   const climbAction = indoorHud.querySelector('#climb-action');
-  const transitionVeil=document.createElement('div');
-  transitionVeil.className='interior-transition'; transitionVeil.setAttribute('aria-hidden','true');
-  document.body.appendChild(transitionVeil);
-  let transitioning=false;
-  function transitionRoom(change) {
-    if(transitioning) return;
-    transitioning=true;
-    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      try { change(); } finally { transitioning=false; }
-      return;
-    }
-    transitionVeil.classList.add('is-active');
-    setTimeout(()=>{
-      try { change(); } finally {
-        transitionVeil.classList.remove('is-active');
-        setTimeout(()=>{transitioning=false;},260);
-      }
-    },220);
-  }
-  function enterInterior(id) { transitionRoom(()=>enterInteriorNow(id)); }
-  function enterInteriorNow(id) {
+  function enterInterior(id) {
     if (interior) return;
     savedOutdoor = { position:aarya.root.position.clone(), yaw:cameraYaw, pitch:cameraPitch, dist:cameraDist, ty:targetCameraYaw, tp:targetCameraPitch, td:targetCameraDist, background:scene.background, heading:headingYaw, velX, velZ, jumpHeight, jumpVel, isGrounded, hasDoubleJumped, jumpHeld, coyoteTimer, jumpBufferTimer, spinTimer, skidTimer };
     closeLandmarkFolio(); closePlacesSheet(); collapseAstrolabe();
@@ -642,8 +622,7 @@ async function boot() {
     zoneNameEl.textContent=kind==='gym'?'Climbing Gym':kind==='office'?'YouTube Office':'San Francisco Mansion';
     showToast('Explore with WASD or the joystick');
   }
-  function exitInterior() { transitionRoom(exitInteriorNow); }
-  function exitInteriorNow() {
+  function exitInterior() {
     if(!interior) return;
     interior.group.visible=false; interior=null; climb=null; availableRoute=null;
     planetRoot.visible=true; backdrop.group.visible=true; halo.mesh.visible=true; scene.background=savedOutdoor.background;

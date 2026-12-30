@@ -1549,7 +1549,3 @@ body.in-interior .proximity-pill, body.in-interior .onboard-pill, body.in-interi
 .interior-hud[hidden], .interior-hud button[hidden] { display:none; }
 .interior-hud .folio-cta { cursor:pointer; border:0; white-space:nowrap; }
 @media(max-width:760px) { .interior-hud { top:max(85px,env(safe-area-inset-top)); bottom:auto; font-size:11px; } }
-
-.interior-transition { position:fixed; inset:0; z-index:9999; pointer-events:none; background:#15232c; opacity:0; transition:opacity 220ms ease-in-out; }
-.interior-transition.is-active { opacity:1; pointer-events:all; }
-@media (prefers-reduced-motion: reduce) { .interior-transition { transition:none; } }
