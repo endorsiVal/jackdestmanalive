@@ -480,6 +480,7 @@ export function createAaryaCharacter(mats) {
       jumpHeight,
       jumpVel = 0,
       isSpinning,
+      isClimbing = false,
       isSkidding = false,
       accelPitch = 0,
       headingYaw,
@@ -527,7 +528,16 @@ export function createAaryaCharacter(mats) {
         br.position.y = THREE.MathUtils.lerp(br.position.y, 0.415 + joyLift, Math.min(1, dt * 12));
       }
 
-      if (!isGrounded) {
+      if (isClimbing) {
+        stridePhase += dt * (2 + speedNorm * 9);
+        const reach = Math.sin(stridePhase) * Math.min(1, speedNorm * 3);
+        pelvis.position.y = THREE.MathUtils.lerp(pelvis.position.y, .76, Math.min(1,dt*10));
+        leftArm.rotation.x = -2.25 + reach * .45; rightArm.rotation.x = -2.25 - reach * .45;
+        leftArm.rotation.z = .35; rightArm.rotation.z = -.35;
+        leftLeg.legPivot.rotation.x = -.55 + reach*.32; rightLeg.legPivot.rotation.x = -.55 - reach*.32;
+        leftLeg.shinPivot.rotation.x = .65; rightLeg.shinPivot.rotation.x = .65;
+        torsoPivot.rotation.x = -.12; torsoPivot.rotation.z = reach*.08;
+      } else if (!isGrounded) {
         const rising = jumpVel > 0.4;
         pelvis.position.y = THREE.MathUtils.lerp(pelvis.position.y, rising ? 0.80 : 0.75, dt * 11);
         leftLeg.legPivot.rotation.x = THREE.MathUtils.lerp(leftLeg.legPivot.rotation.x, rising ? -0.74 : -0.34, dt * 10);

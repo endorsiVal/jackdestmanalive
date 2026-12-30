@@ -13,7 +13,7 @@ import {
   buildCelestialBackdrop,
   buildPlanetFloraAndProps
 } from './planet.js';
-import { createAaryaCharacter, createTitanCompanion } from './characters.js';
+import { createAaryaCharacter, createTitanCompanion } from './characters.js?v=19';
 import { buildAllLandmarksAndCollectibles } from './landmarks.js?v=18';
 import { AstrolabeMinimap } from './minimap.js';
 import { SoundEngine } from './audio.js';
@@ -1325,7 +1325,7 @@ async function boot() {
       availableRoute=interior.routes.find(r=>Math.hypot(r.x-aarya.root.position.x,r.z-aarya.root.position.z)<1.8) || null;
       climbAction.hidden=!availableRoute || !!climb;
       indoorHint.textContent=climb?'Climbing '+climb.route.name+' · W / S to move · Space to drop':availableRoute?availableRoute.name+' route · E to climb':'Explore · WASD / joystick';
-      aarya.update(dt,{speedNorm:speed/8.5,isGrounded:!climb,jumpHeight:0,jumpVel:0,isSpinning:false,headingYaw,turnRate:0});
+      aarya.update(dt,{speedNorm:speed/8.5,isGrounded:!climb,isClimbing:!!climb,jumpHeight:climb?climb.height:0,jumpVel:0,isSpinning:false,headingYaw,turnRate:0});
       const p=aarya.root.position, dist=12, cp=Math.cos(cameraPitch), sp=Math.sin(cameraPitch);
       camera.position.set(p.x+Math.sin(cameraYaw)*cp*dist,p.y+1.2+sp*dist,p.z+Math.cos(cameraYaw)*cp*dist);
       camera.lookAt(p.x,p.y+2.1,p.z-1.7);
