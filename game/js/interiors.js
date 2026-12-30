@@ -13,11 +13,12 @@ export function buildInterior(kind, mats) {
     m.position.set(x,y,z); m.castShadow = true; group.add(m); return m;
   };
   const W=kind==='mansion'?20:18, D=kind==='mansion'?21:18;
-  box(W,.32,D,0,-.16,0,kind==='gym'?mats.deepSlate:mats.mosaic);
-  box(W,8,.35,0,4,-D/2,mats.limestone);
+  const matte = color => new THREE.MeshStandardMaterial({color,roughness:.9}); const steel=matte('#333943'), padding=matte('#48535b'), chalk=matte('#e9dfca'), oak=matte('#a77c50'), stone=matte('#d8c7aa'), floor=matte('#eee6d6'), green=matte('#527b58'), rug=matte('#783e37'), walnut=matte('#674836');
+  box(W,.32,D,0,-.16,0,kind==='gym'?padding:floor);
+  box(W,8,.35,0,4,-D/2,kind==='gym'?chalk:stone);
   // Open front wall leaves a view into the room from the camera.
-  box(.35,8,D,-W/2,4,0,mats.marble);
-  box(.35,8,D,W/2,4,0,mats.marble);
+  box(.35,8,D,-W/2,4,0,kind==='gym'?chalk:stone);
+  box(.35,8,D,W/2,4,0,kind==='gym'?chalk:stone);
   if (kind === 'mansion') { for (const x of [-W/2+.5,W/2-.5]) for (const z of [-D/2+1,0]) { cylinder(.20,7.1,x,3.55,z,mats.marbleFluted); box(.7,.18,.7,x,7.1,z,mats.goldLeaf); } }
   const routes=[];
   if(kind==='gym') {
@@ -26,37 +27,37 @@ export function buildInterior(kind, mats) {
     const names=['Coral','Gold','Azure','Laurel'];
     for(let i=0;i<4;i++) {
       const x=-6.3+i*4.2;
-      box(3.9,6.7,.45,x,3.35,-D/2+.48,mats.limestone);
+      const panel=box(3.9,6.7,.45,x,3.35,-D/2+.48,chalk); panel.rotation.x=[-.08,.08,-.16,.10][i];
       const mat=new THREE.MeshStandardMaterial({color:colors[i],roughness:.92,metalness:0});
       for(let j=0;j<8;j++) {
         const h=new THREE.Mesh(new THREE.IcosahedronGeometry(.19+(j%3)*.06,1),mat);
-        h.position.set(x+Math.sin(j*1.9+i)*.58,.65+j*.72,-D/2+.83);
-        h.scale.set(1.2,.65,.8); h.rotation.z=j*.72; group.add(h);
+        h.position.set(Math.sin(j*1.9+i)*.58,.65+j*.72-3.35,.32);
+        h.scale.set(1.2,.65,.8); h.rotation.z=j*.72; panel.add(h);
       }
       routes.push({name:names[i],x, z:-D/2+1.3, color:colors[i]});
     }
-    for(let z=-6;z<8;z+=3) box(W-.4,.035,.035,0,.025,z,mats.marbleDark);
-    for(const x of [-6,6]) {box(2,.25,.7,x,.55,6,mats.woodBark); for(const a of [-.75,.75]) box(.12,.5,.55,x+a,.25,6,mats.antiqueBronze);}
+    for(let z=-6;z<8;z+=3) box(W-.4,.035,.035,0,.025,z,steel); for(const x of [-8.5,8.5]) for(const z of [-7,0,7]) box(.22,7,.22,x,3.5,z,steel); for(const z of [-6,0,6]) { box(W-.4,.20,.22,0,7.45,z,steel); for(const x of [-5,0,5]) {cylinder(.06,.6,x,7.1,z,steel); cylinder(.30,.12,x,6.75,z,steel);} }
+    for(const x of [-6,6]) {box(2,.25,.7,x,.55,6,oak); for(const a of [-.75,.75]) box(.12,.5,.55,x+a,.25,6,mats.antiqueBronze);}
   } else if(kind==='mansion') {
     // Deep gilt frames surround paintings already shipped with the portfolio.
-    const imgs=['../assets/living/portrait.webp','../assets/living/colonnade.webp','./textures/capitol-fresco.webp','./textures/sky-fresco.webp','./textures/aarya-portrait.webp','./textures/climbing-hero.webp'];
+    const imgs=['../assets/living/colonnade.webp','./textures/capitol-fresco.webp','../assets/living/portrait.webp'];
     const loader=new THREE.TextureLoader();
     imgs.forEach((url,i)=>{
       const tex=loader.load(url); tex.colorSpace=THREE.SRGBColorSpace;
       const m=new THREE.MeshStandardMaterial({map:tex,roughness:.8});
-      const x=-7.5+i*3, z=-D/2+.24;
-      box(2.45,2.55,.18,x,4.2,z,mats.goldLeaf);
-      box(2.20,2.30,.08,x,4.2,z+.14,m);
+      const x=[-6,0,6][i], z=-D/2+.24, w=i===1?4.4:2.65, h=i===1?3.5:2.6;
+      box(w+.3,h+.3,.18,x,4.2,z,walnut); box(w+.12,h+.12,.12,x,4.2,z+.1,mats.goldLeaf);
+      box(w,h,.08,x,4.2,z+.19,m); box(.7,.12,.07,x,4.2-h/2-.24,z+.16,mats.goldLeaf);
     });
-    // Two open galleries flank the central axis; furnishings sit outside circulation.
+    for(const x of [-9.55,9.55]) { for(const z of [-6,0,6]) box(.18,7,.38,x,3.5,z,mats.marbleBright); box(.3,.3,D,x,7.4,0,mats.marbleBright); box(.25,.3,D,x,.15,0,mats.marbleBright); } for(const x of [-6,0,6]) box(1.3,.11,.22,x,6.25,-D/2+.55,mats.goldLeaf).castShadow=false;
     for(const x of [-6,6]) {
-      box(4,.15,1.2,x,.48,3,mats.woodBark);
+      box(3.2,.28,1.15,x,.55,3,walnut); box(2.8,.12,1,x,.75,3,rug);
       box(.18,.48,.8,x-1.5,.24,3,mats.antiqueBronze);
       box(.18,.48,.8,x+1.5,.24,3,mats.antiqueBronze);
-      for(const z of [-5,1]) cylinder(.28,5.8,x,2.9,z,mats.marbleFluted);
+      for(const z of [-5,1]) { cylinder(.28,5.8,x,2.9,z,mats.marbleFluted); cylinder(.42,.16,x,.08,z,mats.marbleBright); cylinder(.42,.16,x,5.85,z,mats.marbleBright); }
     }
-    box(5,.09,12,0,.06,0,mats.crimsonDrapery);
-    for(let x=-8;x<=8;x+=4) box(.12,.12,D-.5,x,7.7,0,mats.goldLeaf);
+    box(5.2,.07,12.2,0,.04,0,walnut); box(5,.07,12,0,.09,0,rug); for(const x of [-9,9]) box(.12,.03,D-2,x,.02,0,mats.goldLeaf); for(const z of [-D/2+1,D/2-1]) box(W-2,.03,.12,0,.02,z,mats.goldLeaf); box(1.1,1.1,1.1,7,.55,-4,stone); cylinder(.3,.8,7,1.5,-4,mats.marbleBright);
+    for(const x of [-9,-5,5,9]) {box(.3,7.2,.25,x,3.6,-D/2+.3,mats.marble); box(.65,.22,.4,x,7.1,-D/2+.3,mats.marbleBright);} for(let x=-8;x<=8;x+=4) box(.12,.12,D-.5,x,7.7,0,mats.marbleBright).castShadow=false;
   } else {
     // Inspired by the published San Bruno lobby, not a replica of private workspaces.
     box(3,1.8,.12,0,3.9,-D/2+.3,new THREE.MeshStandardMaterial({color:'#d94035',roughness:.8}));
@@ -69,7 +70,8 @@ export function buildInterior(kind, mats) {
       for(const dx of [-1.2,1.2]) box(.18,.9,1,x+dx,.45,2,mats.antiqueBronze);
       for(const z of [-5,-2,1,4]) {box(.5,.6,.5,x, .3,z,mats.terracotta); const plant=new THREE.Mesh(new THREE.SphereGeometry(.48,12,8),mats.oliveFoliage);plant.position.set(x,1,z);group.add(plant);}
     }
-    for(const x of [-4,0,4]) box(.2,.2,D-1,x,7.6,0,mats.antiqueBronze);
+    for(const x of [-8,8]) for(const z of [-7,0,7]) box(.25,7.4,.25,x,3.7,z,steel); for(const z of [-6,0,6]) box(W-.4,.2,.2,0,7.5,z,steel); for(let x=-8;x<-4;x+=.65) for(let y=1;y<5;y+=.65) { const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(.38,1),green); bush.position.set(x,y,-D/2+.6); group.add(bush); } for(const x of [-4,0,4]) box(.2,.2,D-1,x,7.6,0,steel);
   }
+  group.traverse(o => { if(o.isMesh && o.position.y>7) o.castShadow=false; });
   return {group,routes,width:W,depth:D};
 }

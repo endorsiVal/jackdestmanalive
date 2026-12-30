@@ -599,6 +599,7 @@ async function boot() {
 
   // Outdoor state stays frozen while the player explores a room.
   let interior = null, savedOutdoor = null, climb = null, availableRoute = null;
+  const roomCache = new Map();
   const indoorHud = document.createElement('div');
   indoorHud.className = 'interior-hud'; indoorHud.hidden = true;
   indoorHud.innerHTML = '<span id="interior-hint"></span><button type="button" class="folio-cta" id="climb-action">Climb</button><button type="button" class="folio-cta folio-cta--secondary" id="indoor-exit">Exit to world</button>';
@@ -611,7 +612,8 @@ async function boot() {
     closeLandmarkFolio(); closePlacesSheet(); collapseAstrolabe();
     autopilot=null; velX=0; velZ=0; keys.clear(); joyX=0; joyY=0;
     const kind=id==='climbing'?'gym':id==='youtube'?'office':'mansion';
-    interior=buildInterior(kind,mats); interior.kind=kind; scene.add(interior.group);
+    if (!roomCache.has(kind)) { const room=buildInterior(kind,mats); room.kind=kind; roomCache.set(kind,room); scene.add(room.group); }
+    interior=roomCache.get(kind); interior.group.visible=true;
     planetRoot.visible=false; backdrop.group.visible=false; halo.mesh.visible=false; scene.background=new THREE.Color('#8097a4');
     aarya.root.position.set(0,0,interior.depth/2-2.7);
     headingYaw=Math.PI; cameraYaw=0; targetCameraYaw=0; cameraPitch=.32; targetCameraPitch=.32; cameraDist=12; targetCameraDist=12;
@@ -622,7 +624,7 @@ async function boot() {
   }
   function exitInterior() {
     if(!interior) return;
-    scene.remove(interior.group); interior=null; climb=null; availableRoute=null;
+    interior.group.visible=false; interior=null; climb=null; availableRoute=null;
     planetRoot.visible=true; backdrop.group.visible=true; halo.mesh.visible=true; scene.background=savedOutdoor.background;
     aarya.root.position.copy(savedOutdoor.position);
     cameraYaw=savedOutdoor.yaw; cameraPitch=savedOutdoor.pitch; cameraDist=savedOutdoor.dist;
@@ -1704,7 +1706,8 @@ async function boot() {
       nearbyLandmark: nearbyLandmark ? nearbyLandmark.id : null,
       placesOpen,
       astrolabeExpanded,
-      cameraDist,
+      cameraDist, cameraYaw, cameraPitch, targetCameraYaw, targetCameraPitch, targetCameraDist,
+      playerPosition: aarya.root.position.toArray(), planetQuaternion: planetRoot.quaternion.toArray(),
       playerDir: _playerLocalDir.toArray(),
       titanDir: titan.state.dir.toArray()
     }),
