@@ -5,7 +5,7 @@ import {
   ATMOSPHERES,
   getTerrainInfo,
   getSurfaceRadius
-} from './data.js?v=17';
+} from './data.js?v=18';
 import { createMaterialLibrary } from './materials.js';
 import {
   buildPlanetCore,
@@ -14,10 +14,10 @@ import {
   buildPlanetFloraAndProps
 } from './planet.js';
 import { createAaryaCharacter, createTitanCompanion } from './characters.js';
-import { buildAllLandmarksAndCollectibles } from './landmarks.js';
+import { buildAllLandmarksAndCollectibles } from './landmarks.js?v=18';
 import { AstrolabeMinimap } from './minimap.js';
 import { SoundEngine } from './audio.js';
-import { buildInterior } from './interiors.js';
+import { buildInterior } from './interiors.js?v=18';
 
 function createHeartGeometry() {
   const s = new THREE.Shape();

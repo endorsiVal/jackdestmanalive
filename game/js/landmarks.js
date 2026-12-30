@@ -4,7 +4,7 @@ import {
   LANDMARKS,
   getSurfaceRadius,
   buildLaurelPositions
-} from './data.js';
+} from './data.js?v=18';
 
 /**
  * Helper: Rounded pill-rectangle Shape for YouTube crest & classical arches (zero sharp box edges!).
