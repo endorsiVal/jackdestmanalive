@@ -132,7 +132,7 @@ export function buildInterior(kind, mats) {
     for(const z of [-8,8]) box(8.5,.24,4.5,0,7.85,z,stone).castShadow=false;
     for(const x of [-4.2,4.2]) box(.35,.22,11.5,x,7.75,0,mats.marbleBright).castShadow=false;
     // Recessed coffer beams and warm pools under the skylight.
-    const ceilingInset=matte('#dbd0bc');
+    const ceilingInset=new THREE.MeshStandardMaterial({color:'#e8ddc7',roughness:.95,emissive:'#5e5040',emissiveIntensity:.22});
     for(const x of [-7,7]) for(const z of [-6,-2,2,6]) {
       box(3.9,.08,3.3,x,7.70,z,ceilingInset).castShadow=false;
       for(const dz of [-1.55,1.55]) box(4.0,.12,.10,x,7.61,z+dz,mats.marbleBright).castShadow=false;
@@ -152,7 +152,7 @@ export function buildInterior(kind, mats) {
     for(const side of [-1,1]) for(const [j,z] of [-3,3].entries()) {
       const tex=loader.load(imgs[(j+(side===1?1:0))%imgs.length]); tex.colorSpace=THREE.SRGBColorSpace;
       const art=new THREE.MeshStandardMaterial({map:tex,roughness:.8,side:THREE.DoubleSide});
-      const x=side*11.05;
+      const x=side*10.12;
       box(.14,2.18,2.82,x,3.3,z,walnut);
       box(.12,2.03,2.66,x-side*.09,3.3,z,mats.goldLeaf);
       const canvas=new THREE.Mesh(new THREE.PlaneGeometry(2.5,1.88),art);
