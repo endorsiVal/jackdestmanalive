@@ -608,12 +608,13 @@ async function boot() {
   const climbAction = indoorHud.querySelector('#climb-action');
   function enterInterior(id) {
     if (interior) return;
-    savedOutdoor = { position:aarya.root.position.clone(), yaw:cameraYaw, pitch:cameraPitch, dist:cameraDist, ty:targetCameraYaw, tp:targetCameraPitch, td:targetCameraDist, background:scene.background, heading:headingYaw, velX, velZ, jumpHeight, jumpVel, isGrounded, hasDoubleJumped, jumpHeld, coyoteTimer, jumpBufferTimer, spinTimer, skidTimer };
+    savedOutdoor = { position:aarya.root.position.clone(), yaw:cameraYaw, pitch:cameraPitch, dist:cameraDist, ty:targetCameraYaw, tp:targetCameraPitch, td:targetCameraDist, background:scene.background, heading:headingYaw, velX, velZ, jumpHeight, jumpVel, isGrounded, hasDoubleJumped, jumpHeld, coyoteTimer, jumpBufferTimer, spinTimer, skidTimer, sunIntensity:sunLight.intensity, sunShadow:sunLight.castShadow, hemiIntensity:hemiLight.intensity };
     closeLandmarkFolio(); closePlacesSheet(); collapseAstrolabe();
     autopilot=null; velX=0; velZ=0; keys.clear(); joyX=0; joyY=0;
     const kind=id==='climbing'?'gym':id==='youtube'?'office':'mansion';
     if (!roomCache.has(kind)) { const room=buildInterior(kind,mats); room.kind=kind; roomCache.set(kind,room); scene.add(room.group); }
     interior=roomCache.get(kind); interior.group.visible=true;
+    if(kind==='mansion') { sunLight.intensity=1.45; sunLight.castShadow=false; hemiLight.intensity=1.18; }
     planetRoot.visible=false; backdrop.group.visible=false; halo.mesh.visible=false; scene.background=new THREE.Color('#8097a4');
     aarya.root.position.set(0,0,interior.depth/2-2.7);
     headingYaw=Math.PI; cameraYaw=0; targetCameraYaw=0; cameraPitch=.32; targetCameraPitch=.32; cameraDist=12; targetCameraDist=12;
@@ -625,6 +626,7 @@ async function boot() {
   function exitInterior() {
     if(!interior) return;
     interior.group.visible=false; interior=null; climb=null; availableRoute=null;
+    sunLight.intensity=savedOutdoor.sunIntensity; sunLight.castShadow=savedOutdoor.sunShadow; hemiLight.intensity=savedOutdoor.hemiIntensity;
     planetRoot.visible=true; backdrop.group.visible=true; halo.mesh.visible=true; scene.background=savedOutdoor.background;
     aarya.root.position.copy(savedOutdoor.position);
     cameraYaw=savedOutdoor.yaw; cameraPitch=savedOutdoor.pitch; cameraDist=savedOutdoor.dist;
