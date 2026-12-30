@@ -80,11 +80,11 @@ export function buildInterior(kind, mats) {
     imgs.forEach((url,i)=>{
       const tex=loader.load(url); tex.colorSpace=THREE.SRGBColorSpace;
       const m=new THREE.MeshStandardMaterial({map:tex,roughness:.8});
-      const x=[-6,0,6][i], z=-D/2+.24, w=i===1?4.4:2.65, h=i===1?3.5:2.6;
-      box(w+.3,h+.3,.18,x,4.2,z,walnut); box(w+.12,h+.12,.12,x,4.2,z+.1,mats.goldLeaf);
-      box(w,h,.08,x,4.2,z+.19,m); box(.7,.12,.07,x,4.2-h/2-.24,z+.16,mats.goldLeaf);
+      const x=[-6,0,6][i], z=-D/2+.24, w=i===1?4.4:2.65, h=i===1?2.5:2.15;
+      box(w+.3,h+.3,.18,x,5.75,z,walnut); box(w+.12,h+.12,.12,x,5.75,z+.1,mats.goldLeaf);
+      box(w,h,.08,x,5.75,z+.19,m); box(.7,.12,.07,x,5.75-h/2-.18,z+.16,mats.goldLeaf);
     });
-    for(const x of [-9.55,9.55]) { for(const z of [-6,0,6]) box(.18,7,.38,x,3.5,z,mats.marbleBright); box(.3,.3,D,x,7.4,0,mats.marbleBright); box(.25,.3,D,x,.15,0,mats.marbleBright); } for(const x of [-6,0,6]) box(1.3,.11,.22,x,6.25,-D/2+.55,mats.goldLeaf).castShadow=false;
+    for(const x of [-9.55,9.55]) { for(const z of [-6,0,6]) box(.18,7,.38,x,3.5,z,mats.marbleBright); box(.3,.3,D,x,7.4,0,mats.marbleBright); box(.25,.3,D,x,.15,0,mats.marbleBright); } for(const x of [-6,0,6]) box(1.3,.11,.22,x,7.18,-D/2+.55,mats.goldLeaf).castShadow=false;
     for(const x of [-6,6]) {
       box(3.2,.28,1.15,x,.55,3,walnut); box(2.8,.12,1,x,.75,3,rug);
       box(.18,.48,.8,x-1.5,.24,3,mats.antiqueBronze);
