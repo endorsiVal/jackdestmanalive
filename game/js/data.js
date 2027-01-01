@@ -91,7 +91,7 @@ export const LANDMARKS = [
     subtitle: 'YouTube Office · Career & Engineering',
     category: 'Career',
     accent: '#b6341c',
-    lat: 44,
+    lat: 21,
     lon: -146,
     yaw: 0.12,
     plazaRadius: 5.0,
@@ -103,8 +103,8 @@ export const LANDMARKS = [
     summary: 'Product & ML Software Engineer at YouTube, Founder & CEO at Redacted AI Lab.',
     content: {
       kicker: 'II · Career & Work Ledger',
-      title: 'YouTube Office & Career',
-      lead: 'Product & ML Software Engineer at YouTube. Founder & CEO at Redacted AI Lab.',
+      title: 'YouTube Office',
+      lead: 'Recommendation Engineer for Primetime Channels and YouTube TV.',
       heroImage: './textures/capitol-fresco.webp',
       heroCaption: 'Capitol of Creation · Inspired by the Main Fresco Rotunda',
       stats: [
@@ -112,7 +112,7 @@ export const LANDMARKS = [
         { label: 'Venture', value: 'Redacted AI Lab' }
       ],
       timeline: [
-        { org: "YouTube", role: "Product & ML Software Engineer", period: "Aug 2024 – Present", location: "", detail: "", current: true },
+        { org: "YouTube", role: "Recommendation Engineer for Primetime Channels and YouTube TV", period: "Aug 2024 – Present", location: "", detail: "", current: true },
         { org: "Redacted AI Lab", role: "Founder & CEO", period: "Sep 2025 – Present", location: "", detail: "", current: true },
         { org: "IMC Trading", role: "Incoming Software Engineer Intern", period: "Summer 2024", location: "", detail: "" },
         { org: "Google", role: "Software Engineer Intern", period: "Summer 2023", location: "", detail: "" },
@@ -131,13 +131,13 @@ export const LANDMARKS = [
   {
     id: 'climbing',
     roman: 'III',
-    shortName: 'Climbing Gym',
-    name: 'The Acropolis Crag',
-    subtitle: 'Climbing Gym · Limestone & Athletics',
+    shortName: 'Gregory Gymnasium',
+    name: 'Gregory Gymnasium',
+    subtitle: 'Gregory Gymnasium · Limestone & Athletics',
     category: 'Athletics',
     accent: '#b47428',
-    lat: 44,
-    lon: 142,
+    lat: -8,
+    lon: 148,
     yaw: -0.14,
     plazaRadius: 5.0,
     colliderRadius: 2.7,
@@ -148,24 +148,22 @@ export const LANDMARKS = [
     summary: 'Sunlit limestone overhangs, dynamic bouldering, chalk-dusted sessions, and the Athlete & Engineer ethos.',
     content: {
       kicker: 'III · Athlete & Bouldering Sanctuary',
-      title: 'The Acropolis Climbing Gym',
-      lead: 'Climbing is my main sport. I climb at Benchmark Climbing in San Francisco and Nova Boulders, compete in the Spray Lords league, and climb Hueco Tanks on El Paso trips.',
+      title: 'Gregory Gymnasium',
+      lead: 'V12 climber at Benchmark Climbing in San Francisco.',
       heroImage: './textures/climbing-hero.webp',
       heroCaption: 'Aarya Atluri rock climbing under a limestone overhang',
       stats: [
-        { label: 'Gym', value: 'Benchmark Climbing · San Francisco' },
-        { label: 'League', value: 'Spray Lords' },
-        { label: 'Membership', value: 'Movement · All Locations' }
+        { label: 'Climbing', value: 'V12' },
+        { label: 'Gym', value: 'Benchmark Climbing · Van Ness, San Francisco' }
       ],
       achievements: [
-        { badge: 'Climbing', title: 'Gyms', detail: 'Benchmark Climbing on Van Ness in San Francisco and Nova Boulders.' },
-        { badge: 'Competition', title: 'Spray Lords', detail: 'Competes in the Spray Lords league.' },
-        { badge: 'Outdoors', title: 'Hueco Tanks', detail: 'Climbs Hueco Tanks on El Paso trips.' },
-        { badge: 'Recovery', title: 'Yoga', detail: 'Heated vinyasa for recovery.' }
+        { badge: 'Lifting · Apr 2025', title: 'Weighted Pullup', detail: '+205 lbs' },
+        { badge: 'Lifting · Jan 2025', title: 'Weighted One Arm Pullup', detail: '+30 lbs' },
+        { badge: 'Lifting · Jun 2023', title: 'One Armed Deadlift (2 hands is too easy)', detail: '325 lbs' },
+        { badge: 'Lifting · Apr 2025', title: 'Single Arm Strict Curl', detail: '75 lbs' }
       ],
       actions: [
-        { label: 'Read “HOW TO GET JACKED”', href: '../post1.html', external: false },
-        { label: 'Climbing Wishlist Kit', href: '../#wishlist', external: false }
+        { label: 'Instagram ↗', href: 'https://www.instagram.com/jackdestmanalive/', external: true }
       ]
     }
   },
@@ -253,9 +251,9 @@ export const LANDMARKS = [
   {
     id: 'home',
     roman: 'V',
-    shortName: 'My Home',
-    name: 'Villa Atluri',
-    subtitle: 'Home & Contact · Titan’s Sun Terrace',
+    shortName: 'Correspondence',
+    name: 'Correspondence · Villa Atluri',
+    subtitle: 'Villa Atluri · Home & Guesthouse',
     category: 'Contact',
     accent: '#a8371c',
     lat: -10,
@@ -270,8 +268,7 @@ export const LANDMARKS = [
     summary: 'Reach Aarya directly via email, phone, GitHub, LinkedIn, Twitter/X, or Instagram — and visit Titan’s plush monkey on the terrace.',
     content: {
       kicker: 'V · Correspondence & Villa Atluri',
-      title: 'My Home & Contact',
-      lead: 'Pull up a sunlit marble chair on the courtyard terrace — Titan’s favorite brown plush monkey is resting just outside the portico. Reach out anytime.',
+      title: 'Correspondence',
       heroImage: './textures/titan-portrait.webp',
       heroCaption: 'Titan sunbathing in window-pane shadows — loyal guardian of Villa Atluri',
       contacts: [

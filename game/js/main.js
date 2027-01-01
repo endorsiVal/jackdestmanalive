@@ -5,17 +5,17 @@ import {
   ATMOSPHERES,
   getTerrainInfo,
   getSurfaceRadius
-} from './data.js?v=19';
+} from './data.js?v=20';
 import { createMaterialLibrary } from './materials.js';
 import {
   buildPlanetCore,
   buildAtmosphereHalo,
   buildCelestialBackdrop,
   buildPlanetFloraAndProps
-} from './planet.js?v=20261231';
-import { createAaryaCharacter, createTitanCompanion } from './characters.js?v=20261231';
-import { buildAllLandmarksAndCollectibles } from './landmarks.js?v=18';
-import { AstrolabeMinimap } from './minimap.js?v=20261231';
+} from './planet.js?v=20261231b';
+import { createAaryaCharacter, createTitanCompanion } from './characters.js?v=20261231b';
+import { buildAllLandmarksAndCollectibles } from './landmarks.js?v=20';
+import { AstrolabeMinimap } from './minimap.js?v=20261231b';
 import { SoundEngine } from './audio.js';
 import { buildInterior } from './interiors.js?v=27';
 
@@ -582,7 +582,7 @@ async function boot() {
       `).join('')}</div>`);
     }
 
-    if (['climbing','belvedere','youtube'].includes(lm.id)) parts.unshift(`<div class="folio-actions"><button type="button" class="folio-cta" id="enter-interior">Enter ${lm.id === 'climbing' ? 'Climbing Gym' : lm.id === 'youtube' ? 'YouTube Office' : 'Mansion'} →</button></div>`);
+    if (['climbing','belvedere','youtube'].includes(lm.id)) parts.unshift(`<div class="folio-actions"><button type="button" class="folio-cta" id="enter-interior">Enter ${lm.id === 'climbing' ? 'Gregory Gymnasium' : lm.id === 'youtube' ? 'YouTube Office' : 'Mansion'} →</button></div>`);
     folioBody.innerHTML = parts.join('');
     const enter = folioBody.querySelector('#enter-interior');
     if (enter) enter.addEventListener('click', () => enterInterior(lm.id));
@@ -624,7 +624,7 @@ async function boot() {
     headingYaw=Math.PI; cameraYaw=0; targetCameraYaw=0; cameraPitch=.32; targetCameraPitch=.32; cameraDist=12; targetCameraDist=12;
     jumpHeight=0; jumpVel=0; isGrounded=true;
     document.body.classList.add('in-interior'); indoorHud.hidden=false; if(touchJumpBtn && kind==='gym') { touchJumpBtn.setAttribute('aria-label','Drop from climbing wall'); touchJumpBtn.querySelector('.touch-orb-label').textContent='Drop'; }
-    zoneNameEl.textContent=kind==='gym'?'Climbing Gym':kind==='office'?'YouTube Office':'San Francisco Mansion';
+    zoneNameEl.textContent=kind==='gym'?'Gregory Gymnasium':kind==='office'?'YouTube Office':'San Francisco Mansion';
     showToast('Explore with WASD or the joystick');
   }
   function exitInterior() {
@@ -1288,6 +1288,15 @@ async function boot() {
     if (lm.colliderAngle > 0) {
       colliders.push({ dir: lm.dir, angle: lm.colliderAngle + 0.032 });
     }
+  }
+  // The spawn mansion is offset behind its open plaza, not centered on it.
+  // Three spherical collision circles cover the main facade and its two wings.
+  const mansion = LANDMARKS.find(lm => lm.id === 'belvedere');
+  for (const [x, z, radius] of [[0, -4.9, 3.8], [-4.3, -4.6, 1.75], [4.3, -4.6, 1.75]]) {
+    const dir = mansion.dir.clone().multiplyScalar(PLANET_RADIUS)
+      .addScaledVector(mansion.basis.right, x)
+      .addScaledVector(mansion.basis.forward, z).normalize();
+    colliders.push({ dir, angle: radius / PLANET_RADIUS + 0.032 });
   }
   for (const pc of propColliders) {
     colliders.push({ dir: pc.dir, angle: pc.angle + 0.022 });
