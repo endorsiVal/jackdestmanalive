@@ -302,7 +302,7 @@ export const PROVIDERS = Object.freeze({
   }),
   'worker-proxy': Object.freeze({
     id: 'worker-proxy',
-    name: 'Liberator Worker Proxy',
+    name: 'FreedomAI Worker Proxy',
     shortName: 'Worker Proxy',
     badge: 'Edge Relay',
     requiresKey: false,
@@ -726,7 +726,7 @@ export const PRICING_TIERS = Object.freeze([
     features: Object.freeze([
       'Unlimited local deterministic Text Detection (< 5 ms)',
       'Zero-config Liberator Truth Engine + live primary sources',
-      '1-click OpenRouter PKCE, Gemini Free Tier & Liberator key sync',
+      '1-click OpenRouter PKCE, Gemini Free Tier & FreedomAI key sync',
       'Full 35-theorem Lean 4 Proof Vault & JSON/Markdown exports',
       'Self-hosted Chrome Extension, Userscript, MCP Server & JS SDK',
     ]),

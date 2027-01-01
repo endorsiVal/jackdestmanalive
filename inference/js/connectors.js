@@ -1,5 +1,5 @@
 /**
- * Liberator v4 — Frontier Privacy-First External Connectors Hub (`js/connectors.js`).
+ * Freedom AI v4 — Frontier Privacy-First External Connectors Hub (`js/connectors.js`).
  *
  * Pure zero-dependency ES module (Node 22+ & modern browser ESM compatible).
  * Strictly zero raw HTML and zero bank/brokerage password harvesting:
@@ -43,8 +43,8 @@ export const CONNECTOR_CATALOG = deepFreeze([
       'Connect GitHub with a least-privilege, read-only Fine-Grained Personal Access Token encrypted inside your local Quantum Vault (AES-256-GCM). Requests go directly from your browser to https://api.github.com.',
     setupSteps: [
       'Open GitHub Fine-Grained Personal Access Tokens settings.',
-      'Select only the repositories you want Liberator to inspect and grant Read-only permissions.',
-      'Paste the generated token into Liberator to encrypt it locally in Quantum Vault and verify with Test Connection.',
+      'Select only the repositories you want Freedom AI to inspect and grant Read-only permissions.',
+      'Paste the generated token into Freedom AI to encrypt it locally in Quantum Vault and verify with Test Connection.',
     ],
     privacyNote:
       'Your token is encrypted locally with AES-256-GCM and only transmitted directly to https://api.github.com over TLS. Never grant write or admin scopes unless you explicitly require them.',
@@ -88,13 +88,13 @@ export const CONNECTOR_CATALOG = deepFreeze([
     supportsLocalParser: true,
     acceptedFileTypes: ['.csv'],
     securityWarning:
-      'SECURITY WARNING: NEVER enter your bank username, password, PIN, or 2FA codes into any AI app. Liberator will NEVER ask for your Capital One login. Export a CSV transaction statement directly from Capital One and analyze it 100% locally in browser RAM.',
+      'SECURITY WARNING: NEVER enter your bank username, password, PIN, or 2FA codes into any AI app. Freedom AI will NEVER ask for your Capital One login. Export a CSV transaction statement directly from Capital One and analyze it 100% locally in browser RAM.',
     description:
       'Drag-and-drop Capital One CSV Statement Parser running 100% locally in browser RAM. Automatically masks all card digits (****), totals spending and credits, flags potential fees or interest charges, and detects recurring subscriptions.',
     setupSteps: [
       'Sign in directly on https://myaccounts.capitalone.com/ in your own browser tab.',
       'Open your card or account transactions and choose Download Transactions -> CSV.',
-      'Drop or paste the CSV into Liberator for 100% local in-RAM analysis with automatic card masking (****).',
+      'Drop or paste the CSV into Freedom AI for 100% local in-RAM analysis with automatic card masking (****).',
     ],
     privacyNote:
       'Zero bank passwords, zero third-party data aggregators, zero network uploads. Card digits are replaced with **** in browser memory before any summary is generated.',
@@ -113,13 +113,13 @@ export const CONNECTOR_CATALOG = deepFreeze([
     supportsLocalParser: true,
     acceptedFileTypes: ['.csv'],
     securityWarning:
-      'SECURITY WARNING: NEVER enter your brokerage username, password, or security codes into any AI app. Liberator will NEVER ask for your Vanguard login. Export your Vanguard holdings or transactions CSV directly from Vanguard and analyze it 100% locally in browser RAM.',
+      'SECURITY WARNING: NEVER enter your brokerage username, password, or security codes into any AI app. Freedom AI will NEVER ask for your Vanguard login. Export your Vanguard holdings or transactions CSV directly from Vanguard and analyze it 100% locally in browser RAM.',
     description:
       'Drag-and-drop Vanguard Holdings/Transactions CSV Parser running 100% locally in browser RAM. Automatically masks account numbers (****), computes portfolio value, holding weights (%), estimated asset mix, and expense ratio fee checks.',
     setupSteps: [
       'Sign in directly on https://investor.vanguard.com/ in your own browser tab.',
       'Go to My Accounts -> Download Center -> Spreadsheet-compatible CSV (OfxDownload.csv or Holdings CSV).',
-      'Drop or paste the CSV into Liberator for 100% local in-RAM portfolio and fee analysis with account numbers masked (****).',
+      'Drop or paste the CSV into Freedom AI for 100% local in-RAM portfolio and fee analysis with account numbers masked (****).',
     ],
     privacyNote:
       'Zero brokerage passwords, zero credential scraping, zero network uploads. Account numbers are replaced with **** in browser memory before generating any summary.',
@@ -1001,7 +1001,7 @@ export function parseVanguardCsv(csvText) {
   let feeAssessment;
   if (!hasFeeData) {
     feeAssessment =
-      'No Expense Ratio column was included in this CSV. Add an Expense Ratio column or ask Liberator to review expense ratios by ticker symbol.';
+      'No Expense Ratio column was included in this CSV. Add an Expense Ratio column or ask Freedom AI to review expense ratios by ticker symbol.';
   } else if (highFeeHoldings.length > 0) {
     feeAssessment = `${highFeeHoldings.length} holding(s) have an expense ratio >= 0.40%. Weighted ER is ${weightedExpenseRatioPct.toFixed(2)}% (~${formatUsd(estimatedAnnualFeeDollars)}/yr on covered holdings).`;
   } else if (weightedExpenseRatioPct <= 0.12) {

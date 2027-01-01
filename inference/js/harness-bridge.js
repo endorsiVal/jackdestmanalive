@@ -1,10 +1,10 @@
 /**
- * Liberator — Zero-API "Use Your Own Subscription" (BYOS) Harness Bridge.
+ * Freedom AI — Zero-API "Use Your Own Subscription" (BYOS) Harness Bridge.
  *
  * Lets users who already pay for OpenAI ChatGPT Pro / Codex Pro, Anthropic
  * Claude Max / Claude Code, Google Gemini AI Ultra / Antigravity, or GitHub
  * Copilot / GitHub Models execute full coding, financial audit, and shopping
- * workflows inside Liberator's local sandbox — with $0 extra API cost and
+ * workflows inside Freedom AI's local sandbox — with $0 extra API cost and
  * zero credential scraping or ToS violations.
  */
 
@@ -226,7 +226,7 @@ export function buildHarnessContextPacket({
   const cleanProvider = String(providerName || 'your AI subscription').trim();
   const cleanTestSummary = String(lastTestSummary || '').trim();
   const filesMap = workspace && typeof workspace.files === 'object' && workspace.files ? workspace.files : {};
-  const projectName = workspace?.projectName || 'Liberator Workspace';
+  const projectName = workspace?.projectName || 'Freedom AI Workspace';
   const allPaths = Object.keys(filesMap).sort();
 
   // Order files by Verve WASM relevance first when a goal is provided.
@@ -261,10 +261,10 @@ export function buildHarnessContextPacket({
     : ['- (workspace is currently empty)'];
 
   const headerParts = [
-    `# Liberator Code Studio — Context Packet`,
+    `# Freedom AI Code Studio — Context Packet`,
     '',
     `You are helping me edit **${projectName}** via **${cleanProvider}**.`,
-    `I will paste your reply straight back into Liberator's local Code Studio, which auto-applies your file edits with an atomic Undo checkpoint and runs unit tests in an isolated Web Worker sandbox.`,
+    `I will paste your reply straight back into Freedom AI's local Code Studio, which auto-applies your file edits with an atomic Undo checkpoint and runs unit tests in an isolated Web Worker sandbox.`,
     '',
     '## Task Goal',
     cleanGoal,
@@ -709,7 +709,7 @@ function getWorkflowGuidance(workflowType, hasFiles) {
  * OpenAI ChatGPT Pro / Codex Pro, Anthropic Claude Max / Claude Code, Google
  * Gemini AI Ultra / Antigravity, or GitHub Copilot subscribers can run coding,
  * finance, or shopping workflows at $0 extra API cost and paste replies right
- * back into Liberator.
+ * back into Freedom AI.
  *
  * @param {object} opts
  * @param {string} [opts.providerId]
@@ -727,7 +727,7 @@ export function buildWorkflowSubscriptionPacket({
   workflowType = 'general',
 } = {}) {
   const provider = resolveHarnessProvider(providerId);
-  const cleanGoal = String(userGoal || '').trim() || 'Help me complete the active Liberator workflow safely.';
+  const cleanGoal = String(userGoal || '').trim() || 'Help me complete the active Freedom AI workflow safely.';
   const cleanTurnContext = String(turnContext || '').trim();
   const rawFiles =
     workspaceFiles && typeof workspaceFiles === 'object'
@@ -748,11 +748,11 @@ export function buildWorkflowSubscriptionPacket({
   const hasFiles = validPaths.length > 0;
 
   const headerParts = [
-    `# Liberator — BYOS Workflow Packet ($0 Extra API Cost)`,
+    `# Freedom AI — BYOS Workflow Packet ($0 Extra API Cost)`,
     '',
     `- **Subscription Provider:** ${provider.label}${provider.url ? ` (${provider.url})` : ''}`,
     `- **Workflow Mode:** \`${wf}\``,
-    '- **Return Loop:** Copy your reply straight back into Liberator to apply, verify, and run locally.',
+    '- **Return Loop:** Copy your reply straight back into Freedom AI to apply, verify, and run locally.',
     '',
     '## User Goal',
     cleanGoal,
@@ -771,17 +771,17 @@ export function buildWorkflowSubscriptionPacket({
 
   const footer = hasFiles || wf === 'coding'
     ? [
-        '## Reply Format (Paste Back into Liberator for 1-Click Auto-Apply)',
+        '## Reply Format (Paste Back into Freedom AI for 1-Click Auto-Apply)',
         'Return file updates using `<tool name="patch_file" path="app.js">{"find":"...","replace":"..."}</tool>`, `<tool name="write_file" path="app.js"><![CDATA[...]]></tool>`, or fenced blocks labeled with `file="app.js"`.',
         'Keep edits minimal, tested, and free of placeholder TODOs.',
       ].join('\n')
     : [
-        '## Reply Format (Paste Back into Liberator)',
+        '## Reply Format (Paste Back into Freedom AI)',
         wf === 'finance'
           ? 'Return: (1) Monthly Summary Table (Income, Bills, Leaks, Surplus, 12-Month Cancel Savings), (2) Safe Bill-Pay Checklist with verified `https://` domains only, and (3) Ready-to-use Cancellation Script.'
           : wf === 'shopping'
             ? 'Return: (1) 3-Tier Comparison Table (`Best Value`, `Best Overall`, `Buy-It-For-Life`) vs Budget Cap, (2) 1-Year Ownership Cost & Honest Trade-offs, and (3) Verified `https://` Retailer Links.'
-            : 'Return a structured, concise Markdown response I can paste straight back into Liberator.',
+            : 'Return a structured, concise Markdown response I can paste straight back into Freedom AI.',
       ].join('\n');
 
   if (!hasFiles) {

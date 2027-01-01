@@ -1,5 +1,5 @@
 /**
- * Liberator — Main Application Controller (`jackdestmanalive.com/inference`)
+ * Freedom AI — Main Application Controller (`jackdestmanalive.com/inference`)
  *
  * Local-first 0 ms UX combining:
  *   - Verve WASM (`verve_core.wasm`, 7.1 KB) for formally verified two-bucket metering,
@@ -1398,7 +1398,7 @@ class PipVerveApp {
     this.hideSlashMenu();
     const prevTitle = document.title;
     const safeTitle = String(th.title || 'Conversation').replace(/\s+/g, ' ').trim().slice(0, 80);
-    document.title = `Liberator — ${safeTitle}`;
+    document.title = `Freedom AI — ${safeTitle}`;
     try {
       if (typeof window !== 'undefined' && typeof window.print === 'function') {
         window.print();
@@ -1670,7 +1670,7 @@ class PipVerveApp {
       return false;
     }
     this.sharedPreview = {
-      title: decoded.payload.title || 'Shared Liberator Thread',
+      title: decoded.payload.title || 'Shared Freedom AI Thread',
       messages: decoded.payload.messages.map((m) => ({
         role: m.role,
         content: m.content,
@@ -1685,7 +1685,7 @@ class PipVerveApp {
     $('share-banner').hidden = false;
     $('share-banner-text').textContent = this.sharedPreview.truncated
       ? `"${this.sharedPreview.title}" (truncated to 24 KB limit). Fork to keep & continue locally.`
-      : `"${this.sharedPreview.title}". Read-only until you click Fork into My Liberator.`;
+      : `"${this.sharedPreview.title}". Read-only until you click Fork into My Freedom AI.`;
     this.updateThreadActionsBar();
     this.renderMessages(this.sharedPreview, { readOnly: true, scrollForce: true });
     this.pip.setState('idle', 'Previewing a shared thread safely (read-only).');
@@ -2085,7 +2085,7 @@ class PipVerveApp {
       const meta = document.createElement('div');
       meta.className = 'msg-meta-bar';
       meta.innerHTML = `
-        <span class="msg-telemetry msg-meta-info">${escHtml(msg.metaText || 'Liberator · Ready')}</span>
+        <span class="msg-telemetry msg-meta-info">${escHtml(msg.metaText || 'Freedom AI · Ready')}</span>
         <span class="msg-actions">
           <button type="button" class="msg-act-btn" data-copy-msg="${idx}" aria-label="Copy answer" title="Copy answer">${MSG_ACT_ICONS.copy}<span class="meta-btn-label">Copy</span></button>
           ${bookmarkBtnHtml}
@@ -4119,8 +4119,8 @@ class PipVerveApp {
 
       if (agentDetect.shouldRun && (agentDetect.isInteractiveApp || !hasCloudCreds)) {
         // SOTA End-to-End Skill-Driven Agentic Pipeline (coding, finance audit/pay & shopping research/buy)
-        let lastMeta = hasCloudCreds ? `${model.name} · Agent Skills` : 'Liberator · Verified Skills (Free)';
-        if (!hasCloudCreds) usedModelName = 'Liberator Verified Skills';
+        let lastMeta = hasCloudCreds ? `${model.name} · Agent Skills` : 'Freedom AI · Verified Skills (Free)';
+        if (!hasCloudCreds) usedModelName = 'Freedom AI Verified Skills';
         const agentRes = await harnessMod.runEndToEndAgentTask({
           userGoal: text,
           historyMessages: effectiveHistory.slice(0, -1),
@@ -6145,7 +6145,7 @@ class PipVerveApp {
       const name = window.prompt('New file name (e.g. helper.js or note.html):', 'helper.js');
       if (!name || !name.trim()) return;
       try {
-        this.workspace.writeFile(name.trim(), '// Created in Liberator Code Studio\n', `Create ${name.trim()}`);
+        this.workspace.writeFile(name.trim(), '// Created in Freedom AI Code Studio\n', `Create ${name.trim()}`);
         await this.workspace.persist();
         this.renderStudio();
       } catch (err) {

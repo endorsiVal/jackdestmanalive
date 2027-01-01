@@ -1,5 +1,5 @@
 /**
- * Liberator — Lazy Interactive Lean 4 Constitutional Rights Proof & Telemetry Modal.
+ * Freedom AI — Lazy Interactive Lean 4 Constitutional Rights Proof & Telemetry Modal.
  *
  * Loaded strictly on-demand when the user clicks the "Rights Proof" badge on any
  * assistant message or opens "Rights Proof (Lean 4)" from Tools / Mobile Menu.

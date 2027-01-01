@@ -629,8 +629,8 @@ export async function streamCloudCompletion({
     }
     if (creds.mode === 'openrouter') {
       headers['HTTP-Referer'] = 'https://jackdestmanalive.com/inference/';
-      headers['X-Title'] = 'Liberator (Verve)';
-      headers['X-OpenRouter-Title'] = 'Liberator';
+      headers['X-Title'] = 'Freedom AI (Verve)';
+      headers['X-OpenRouter-Title'] = 'Freedom AI';
       headers['X-OpenRouter-Categories'] = 'general-chat,programming-app';
     }
     bodyObj = {

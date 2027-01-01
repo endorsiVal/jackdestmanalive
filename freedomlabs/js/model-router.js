@@ -8,7 +8,7 @@
  * - 6-Provider Anti-429 Free Cloud Pool (Cerebras -> Groq -> GitHub Models -> Mistral -> Gemini Flash -> HF -> OpenRouter Free)
  * - Frontier & Uncensored Direct Providers (OpenAI, Gemini AI Studio & OAuth Bearer, Anthropic Direct CORS, xAI Grok, DeepSeek, OpenRouter)
  * - Local OpenAI-Compatible Bridges (Codex/ChatGPT CLI Proxy :8317, LiteLLM :4000, Ollama :11434, LM Studio :1234, vLLM :8000)
- * - Optional Liberator / Liberator Cloudflare Worker Proxy (`/v1/chat/completions`)
+ * - Optional Liberator / FreedomAI Cloudflare Worker Proxy (`/v1/chat/completions`)
  */
 
 import * as Constants from './constants.js';

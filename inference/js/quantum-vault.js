@@ -1,5 +1,5 @@
 /**
- * Liberator v4 — Quantum-Resilient Local Encrypted Vault (`js/quantum-vault.js`).
+ * Freedom AI v4 — Quantum-Resilient Local Encrypted Vault (`js/quantum-vault.js`).
  *
  * Pure ES module built exclusively on the standard Web Crypto API (`globalThis.crypto.subtle`),
  * compatible with modern browsers (Secure Context) and Node.js 22+ ESM.
@@ -86,7 +86,7 @@ function getCryptoApi() {
   const c = globalThis.crypto;
   if (!c || !c.subtle || typeof c.getRandomValues !== 'function') {
     throw new Error(
-      'Web Crypto API (crypto.subtle) is unavailable. Open Liberator over HTTPS or localhost.'
+      'Web Crypto API (crypto.subtle) is unavailable. Open Freedom AI over HTTPS or localhost.'
     );
   }
   return c;

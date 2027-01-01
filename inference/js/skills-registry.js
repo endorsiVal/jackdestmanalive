@@ -1,5 +1,5 @@
 /**
- * Liberator v5 — Agentic Skills Registry, Multi-Template Interactive App & Workflow Compiler,
+ * Freedom AI v5 — Agentic Skills Registry, Multi-Template Interactive App & Workflow Compiler,
  * Static Contract Validator & Automated Self-Healing Repair Engine (`js/skills-registry.js`).
  *
  * Dynamically imported on demand by `agent-harness.js` (0 bytes on initial page cold load).

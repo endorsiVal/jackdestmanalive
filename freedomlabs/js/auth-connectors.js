@@ -655,7 +655,7 @@ export async function handleOpenRouterCallback(
 
 /**
  * Generates a Google OAuth 2.0 S256 PKCE authorization URL (for use with an optional
- * Liberator / Liberator Cloudflare Worker `/api/oauth/google/exchange` endpoint).
+ * Liberator / FreedomAI Cloudflare Worker `/api/oauth/google/exchange` endpoint).
  */
 export async function buildGoogleOAuthPKCEUrl({
   clientId,
@@ -885,7 +885,7 @@ export async function handleGoogleOAuthCallback({
       expiresIn: 0,
       expiresAt: 0,
       error:
-        'A Liberator / Liberator Cloudflare Worker URL is required to exchange a Google PKCE authorization code, or use a free Google AI Studio AIza key directly.',
+        'A Liberator / FreedomAI Cloudflare Worker URL is required to exchange a Google PKCE authorization code, or use a free Google AI Studio AIza key directly.',
     };
   }
 
@@ -1082,7 +1082,7 @@ export async function probeLocalProxy(baseUrl, apiKey = '', timeoutMs = 2200, { 
 }
 
 /**
- * Probes an optional Liberator / Liberator Cloudflare Worker via `GET /health`.
+ * Probes an optional Liberator / FreedomAI Cloudflare Worker via `GET /health`.
  */
 export async function probeCloudflareWorker(workerBaseUrl, timeoutMs = 3000, { fetchImpl = globalThis.fetch } = {}) {
   const check = isAllowedEndpointUrl(workerBaseUrl, { allowLocalHttp: true });

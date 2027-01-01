@@ -1,5 +1,5 @@
 /**
- * Liberator v4 — Living Memory, Episodic Context Graph & Nightly Dreaming /
+ * Freedom AI v4 — Living Memory, Episodic Context Graph & Nightly Dreaming /
  * Memory Consolidation System.
  *
  * Pure zero-dependency ES module (Node ESM importable, zero DOM dependencies,

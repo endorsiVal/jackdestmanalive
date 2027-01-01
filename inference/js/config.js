@@ -1,5 +1,5 @@
 /**
- * Liberator — At-Cost (0% Margin) Launch Configuration (`jackdestmanalive.com/inference`).
+ * Freedom AI — At-Cost (0% Margin) Launch Configuration (`jackdestmanalive.com/inference`).
  *
  * All open-source and closed-source frontier models are available at raw provider
  * token cost with 0% platform markup initially.
@@ -9,7 +9,7 @@
  */
 
 export const APP_BRAND = {
-  name: 'Liberator',
+  name: 'Freedom AI',
   tagline: 'Every Frontier Model · 0% Margin',
   domain: 'jackdestmanalive.com/inference',
   nonprofitName: 'Kids Will Not Starve · Children’s Food & Education Fund',

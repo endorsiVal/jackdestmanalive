@@ -1,6 +1,6 @@
 /**
  * Liberator Dashboard — Unified Connect AI Models & Accounts Modal (`js/modal-connect.js`)
- * Supports Built-in Truth Engine, Liberator One-Click Read-Only Key Import, OpenAI / ChatGPT
+ * Supports Built-in Truth Engine, FreedomAI One-Click Read-Only Key Import, OpenAI / ChatGPT
  * (API key + Local Codex Bridge + BYOS packet), Google Gemini (API key + OAuth), OpenRouter
  * (1-click S256 PKCE + manual key), Anthropic/xAI/DeepSeek, and Custom/Worker endpoints.
  */
@@ -13,7 +13,7 @@ const { el, clearEl, openModal, showToast, copyToClipboard } = UI;
 
 const TABS = [
   { id: 'builtin', label: 'Truth Engine' },
-  { id: 'freedomai', label: 'Liberator & Free Pool' },
+  { id: 'freedomai', label: 'FreedomAI & Free Pool' },
   { id: 'openai', label: 'OpenAI / ChatGPT' },
   { id: 'gemini', label: 'Google Gemini' },
   { id: 'openrouter', label: 'OpenRouter PKCE' },
@@ -142,10 +142,10 @@ export function openConnectModal(ctx, options = {}) {
           draft.customProvider = { ...draft.customProvider, ...refreshed.customProvider };
         }
         await ctx.updateSettings(draft);
-        showToast(`Imported ${res.importedCount} credential(s) from Liberator (${res.providers.join(', ')})`, 'success');
+        showToast(`Imported ${res.importedCount} credential(s) from FreedomAI (${res.providers.join(', ')})`, 'success');
         renderBody();
       } else {
-        showToast('No saved Liberator keys found on this origin yet.', 'info');
+        showToast('No saved FreedomAI keys found on this origin yet.', 'info');
       }
     } catch (err) {
       showToast(`Import failed: ${err.message}`, 'error');
@@ -156,8 +156,8 @@ export function openConnectModal(ctx, options = {}) {
     freedomAiProbe = await StoreMod.detectFreedomAICredentials();
     showToast(
       freedomAiProbe.detected
-        ? `Detected ${freedomAiProbe.providers.length} Liberator provider(s): ${freedomAiProbe.providers.join(', ')}`
-        : 'No Liberator credentials found in same-origin storage.',
+        ? `Detected ${freedomAiProbe.providers.length} FreedomAI provider(s): ${freedomAiProbe.providers.join(', ')}`
+        : 'No FreedomAI credentials found in same-origin storage.',
       freedomAiProbe.detected ? 'success' : 'info'
     );
     renderBody();
@@ -202,7 +202,7 @@ export function openConnectModal(ctx, options = {}) {
     if (!freedomAiProbe?.detected) return null;
     return el('div', { className: 'fl-freedomai-sync-banner' }, [
       el('div', {}, [
-        el('strong', { style: { fontSize: '0.84375rem', color: 'var(--fl-freedom-ink)' }, textContent: 'Liberator Credentials Detected on This Origin' }),
+        el('strong', { style: { fontSize: '0.84375rem', color: 'var(--fl-freedom-ink)' }, textContent: 'FreedomAI Credentials Detected on This Origin' }),
         el('p', {
           style: { fontSize: '0.75rem', color: 'var(--fl-ink-secondary)', marginTop: '2px' },
           textContent: `Found ${freedomAiProbe.providers.length} provider(s) (${freedomAiProbe.providers.join(', ')}) in read-only ${freedomAiProbe.source}. Import cleanly without modifying /inference.`
@@ -211,7 +211,7 @@ export function openConnectModal(ctx, options = {}) {
       el('button', {
         type: 'button',
         className: 'fl-btn fl-btn-forest fl-btn-sm',
-        textContent: '1-Click Import Liberator Keys',
+        textContent: '1-Click Import FreedomAI Keys',
         onClick: handleFreedomAiImport
       })
     ]);
@@ -282,7 +282,7 @@ export function openConnectModal(ctx, options = {}) {
       return el('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } }, [
         el('div', { className: 'fl-provider-card' }, [
           el('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' } }, [
-            el('strong', { textContent: 'Liberator (/inference) Same-Origin Key Sync' }),
+            el('strong', { textContent: 'FreedomAI (/inference) Same-Origin Key Sync' }),
             el('div', { style: { display: 'flex', gap: '6px' } }, [
               el('button', {
                 type: 'button',
@@ -293,14 +293,14 @@ export function openConnectModal(ctx, options = {}) {
               el('button', {
                 type: 'button',
                 className: 'fl-btn fl-btn-forest fl-btn-sm',
-                textContent: 'Import Liberator Keys',
+                textContent: 'Import FreedomAI Keys',
                 onClick: handleFreedomAiImport
               })
             ])
           ]),
           el('p', {
             style: { fontSize: '0.78125rem', color: 'var(--fl-ink-secondary)' },
-            textContent: 'Strictly read-only import from same-origin Liberator (PipVerveChatDB_v1 / pip_kv_settings). Never alters Liberator data.'
+            textContent: 'Strictly read-only import from same-origin FreedomAI (PipVerveChatDB_v1 / pip_kv_settings). Never alters FreedomAI data.'
           })
         ]),
         el('div', { className: 'fl-provider-card' }, [
@@ -611,7 +611,7 @@ export function openConnectModal(ctx, options = {}) {
           : null
       ]),
       el('div', { className: 'fl-provider-card' }, [
-        el('strong', { textContent: 'Optional Liberator / Liberator Cloudflare Worker Proxy' }),
+        el('strong', { textContent: 'Optional Liberator / FreedomAI Cloudflare Worker Proxy' }),
         el('div', { className: 'fl-key-input-group' }, [
           workerUrlIn,
           el('button', {
@@ -690,13 +690,13 @@ export function openConnectModal(ctx, options = {}) {
 
   modalHandle = openModal({
     title: 'Connect AI Accounts & Model Router',
-    subtitle: 'Use the zero-config Built-in Truth Engine, import Liberator keys, or attach OpenRouter, Gemini, OpenAI, Claude, or Local Bridges.',
+    subtitle: 'Use the zero-config Built-in Truth Engine, import FreedomAI keys, or attach OpenRouter, Gemini, OpenAI, Claude, or Local Bridges.',
     bodyNode: bodyRoot,
     footerNode,
     size: 'lg'
   });
 
-  // Refresh Liberator probe asynchronously in case user just connected /inference in another tab
+  // Refresh FreedomAI probe asynchronously in case user just connected /inference in another tab
   StoreMod.detectFreedomAICredentials().then((probe) => {
     if (probe?.detected && !freedomAiProbe?.detected) {
       freedomAiProbe = probe;

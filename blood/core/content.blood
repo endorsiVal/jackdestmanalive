@@ -310,12 +310,12 @@ pub struct ProjectSpec {
 pub fn projects() -> Vec<ProjectSpec> {
     [
         ProjectSpec {
-            title: "Liberator",
+            title: "Freedom AI",
             href: .Some("https://jackdestmanalive.com/inference/"),
             external: false,
-            aria_label: "Open Liberator",
+            aria_label: "Open Freedom AI",
             img_src: "inference/og-card.png",
-            img_alt: "Liberator — Every Frontier Model. Zero Markup.",
+            img_alt: "Freedom AI — Every Frontier Model. Zero Markup.",
             media_class: "project-media project-media--og",
             badge: "Live · AI",
             is_featured: true,

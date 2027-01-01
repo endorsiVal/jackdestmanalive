@@ -1,5 +1,5 @@
 /**
- * Liberator — Side-by-Side Arena Compare & Local Win-Rate Leaderboard.
+ * Freedom AI — Side-by-Side Arena Compare & Local Win-Rate Leaderboard.
  *
  * Runs two selected models concurrently against the exact same prompt using
  * `Promise.allSettled` so one side failing (e.g., missing BYOK key or network

@@ -1,5 +1,5 @@
 /**
- * Liberator — Cross-Origin Isolation & Static Shell Stale-While-Revalidate Service Worker.
+ * Freedom AI — Cross-Origin Isolation & Static Shell Stale-While-Revalidate Service Worker.
  * 1. Applies COOP: same-origin + COEP: credentialless to ALL same-origin responses so
  *    SharedArrayBuffer + Atomics WASM SIMD threads work on static hosts like GitHub Pages.
  * 2. Caches static app-shell assets (HTML, CSS, JS, fonts, icons, WASM, manifest) in

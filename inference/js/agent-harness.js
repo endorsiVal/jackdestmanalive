@@ -1,5 +1,5 @@
 /**
- * Liberator v5 — Lean Frontier Universal Multi-Tool Agentic Harness (`js/agent-harness.js`).
+ * Freedom AI v5 — Lean Frontier Universal Multi-Tool Agentic Harness (`js/agent-harness.js`).
  *
  * Plan -> Turn Context -> Recall/Research/Audit Tools -> Lookup Skill -> Write/Patch ->
  * Contract Validate -> Isolated Worker Tests -> Quality Gate -> Self-Repair across ALL
@@ -373,7 +373,7 @@ export async function runCodingAgentLoop({
 }
 
 /**
- * Liberator v5 Universal End-to-End Agent Orchestrator (Coding, Finance & Shopping).
+ * Freedom AI v5 Universal End-to-End Agent Orchestrator (Coding, Finance & Shopping).
  * Dynamically imports `./context-engine.js`, `./skills-registry.js`, `./web-search.js`,
  * and `./dream-memory.js` on demand so initial page cold load incurs ZERO extra bytes.
  */

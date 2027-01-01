@@ -1398,13 +1398,13 @@ async function bootDashboard() {
     // Ignore
   }
 
-  // Gentle notification if same-origin Liberator credentials can be 1-click imported
+  // Gentle notification if same-origin FreedomAI credentials can be 1-click imported
   const bootCloudProviders = Array.isArray(providerStatus.cloudProviders)
     ? providerStatus.cloudProviders
     : (providerStatus.connectedProviders || []).filter((p) => p !== 'freedomlabs-truth');
   const hasOwnKeys = bootCloudProviders.length > 0;
   if (freedomAiInterop?.detected && !hasOwnKeys && !settings.freedomAiInteropDismissed && !settings.freedomAiAutoSyncedAt) {
-    showToast(`Detected ${freedomAiInterop.providers.length} saved Liberator provider key(s) — click Connect AI to 1-click import!`, 'info', 5200);
+    showToast(`Detected ${freedomAiInterop.providers.length} saved FreedomAI provider key(s) — click Connect AI to 1-click import!`, 'info', 5200);
   }
 }
 
