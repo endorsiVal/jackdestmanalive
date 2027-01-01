@@ -272,7 +272,7 @@ export const LANDMARKS = [
     content: {
       kicker: 'V · Correspondence & Villa Atluri',
       title: 'Correspondence',
-      heroImage: './textures/titan-portrait.webp',
+      heroImage: '../images/intro-dog.jpg',
       heroCaption: 'Titan sunbathing in window-pane shadows — loyal guardian of Villa Atluri',
       contacts: [
         { label: 'Email', value: 'aaryaatluri@utexas.edu', href: 'mailto:aaryaatluri@utexas.edu', copy: 'aaryaatluri@utexas.edu' },
@@ -311,10 +311,8 @@ export const LANDMARKS = [
       kicker: 'VI · Education',
       title: 'Longhorn Amphitheater',
       lead: '',
-      heroImage: '../images/IMG.JPG',
-      heroCaption: 'Late-night road trips & memories outside the lab',
-      additionalImage: './textures/longhorn-outdoors.webp',
-      additionalImageAlt: 'A longhorn in a sunlit clearing',
+      heroImage: './textures/longhorn-outdoors.webp',
+      heroCaption: '',
       stats: [
         { label: 'Education', value: 'UT Austin · Electrical & Computer Engineering' }
       ],
