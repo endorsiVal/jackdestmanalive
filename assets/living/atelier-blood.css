@@ -2273,3 +2273,28 @@ html:not(.js) .loupes { display: none; }
   #intro .gallery-plate { overflow: visible; border: 0; background: transparent; box-shadow: none; }
   #intro .plate-caption { position: static; display: table; margin: 8px 0 0 auto; }
 }
+
+/* The wishlist uses normal document scrolling, with a native horizontal card rail. */
+.js body.wishlist-open { height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; }
+.js body.wishlist-open .atelier { position: relative; inset: auto; height: auto; min-height: 100dvh; overflow: visible; }
+.js body.wishlist-open .stage { position: fixed; inset: 0; }
+.js body.wishlist-open .folio-shell,
+.js body.wishlist-open .folio-shell.is-expanded,
+.js body.wishlist-open .folio-shell.is-tall {
+  position: relative; left: auto; right: auto; top: auto; bottom: auto;
+  width: min(1120px, calc(100% - 20px)); height: auto; min-height: 0;
+  margin: 20px auto 100px; transform: none; overflow: visible;
+}
+.js body.wishlist-open .folio-scroll { flex: none; min-height: 0; overflow: visible; touch-action: auto; overscroll-behavior: auto; }
+#wishlist .wishlist-grid, .folio-shell.is-expanded #wishlist .wishlist-grid {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 280px);
+  grid-template-columns: none; grid-template-rows: auto; gap: 15px;
+  overflow-x: auto; overflow-y: hidden; max-width: 100%;
+  padding: 4px 2px 20px; -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y; overscroll-behavior: auto;
+}
+@media (max-width: 600px) {
+  .js body.wishlist-open .folio-shell, .js body.wishlist-open .folio-shell.is-expanded, .js body.wishlist-open .folio-shell.is-tall { margin-top: 64px; }
+  #wishlist .wishlist-grid, .folio-shell.is-expanded #wishlist .wishlist-grid { grid-auto-columns: minmax(220px, 75%); }
+}
+.js body.wishlist-open #wishlist { box-sizing: border-box; min-height: calc(100dvh + 240px); }

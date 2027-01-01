@@ -328,6 +328,7 @@
       stage.classList.toggle('is-pannable', !portrait && panRangeX > 24 && activeCh < 0);
 
       const activeSlug = activeCh >= 0 ? readMetaStr(0, activeCh >>> 0) : '';
+      document.body.classList.toggle('wishlist-open', activeSlug === 'wishlist');
       const chapterChanged = activeCh !== lastChapterDom;
       sections.forEach((s) => {
         const match = activeCh >= 0 && s.id === activeSlug;
