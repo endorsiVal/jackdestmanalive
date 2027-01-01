@@ -17,7 +17,7 @@ import { createAaryaCharacter, createTitanCompanion } from './characters.js?v=20
 import { buildAllLandmarksAndCollectibles } from './landmarks.js?v=23';
 import { AstrolabeMinimap } from './minimap.js?v=20270103';
 import { SoundEngine } from './audio.js';
-import { buildInterior } from './interiors.js?v=27';
+import { buildInterior } from './interiors.js?v=29';
 
 function createHeartGeometry() {
   const s = new THREE.Shape();
@@ -586,7 +586,7 @@ async function boot() {
       `).join('')}</div>`);
     }
 
-    if (['climbing','belvedere','youtube'].includes(lm.id)) parts.unshift(`<div class="folio-actions"><button type="button" class="folio-cta" id="enter-interior">Enter ${lm.id === 'climbing' ? 'Gregory Gymnasium' : lm.id === 'youtube' ? 'YouTube Office' : 'Mansion'} →</button></div>`);
+    if (['climbing','belvedere','youtube','home'].includes(lm.id)) parts.unshift(`<div class="folio-actions"><button type="button" class="folio-cta" id="enter-interior">Enter ${lm.id === 'climbing' ? 'Gregory Gymnasium' : lm.id === 'youtube' ? 'YouTube Office' : lm.id === 'home' ? 'Home' : 'Mansion'} →</button></div>`);
     folioBody.innerHTML = parts.join('');
     const enter = folioBody.querySelector('#enter-interior');
     if (enter) enter.addEventListener('click', () => enterInterior(lm.id));
@@ -607,6 +607,7 @@ async function boot() {
 
   // Outdoor state stays frozen while the player explores a room.
   let interior = null, savedOutdoor = null, climb = null, availableRoute = null;
+  let indoorJump=0, indoorJumpVel=0;
   const roomCache = new Map();
   const indoorHud = document.createElement('div');
   indoorHud.className = 'interior-hud'; indoorHud.hidden = true;
@@ -614,26 +615,40 @@ async function boot() {
   document.body.appendChild(indoorHud);
   const indoorHint = indoorHud.querySelector('#interior-hint');
   const climbAction = indoorHud.querySelector('#climb-action');
+  function moveInterior(p, dx, dz) {
+    const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.12));
+    const blocked=(x,z) => interior.colliders.some(b => {
+      if ((b.ladder || (b.loft && p.y>2.5)) && interior.kind==='studio' && x > -5.15 && x < -4.45) return false;
+      if (b.max.y <= p.y + indoorJump + .20 || b.min.y >= p.y + indoorJump + 1.8) return false;
+      return x + .36 > b.min.x && x - .36 < b.max.x && z + .36 > b.min.z && z - .36 < b.max.z;
+    });
+    for(let i=0;i<steps;i++) {
+      let x=p.x+dx/steps;
+      if(!blocked(x,p.z)) p.x=x;
+      let z=p.z+dz/steps;
+      if(!blocked(p.x,z)) p.z=z;
+    }
+  }
   function enterInterior(id) {
     if (interior) return;
     savedOutdoor = { position:aarya.root.position.clone(), yaw:cameraYaw, pitch:cameraPitch, dist:cameraDist, ty:targetCameraYaw, tp:targetCameraPitch, td:targetCameraDist, background:scene.background, heading:headingYaw, velX, velZ, jumpHeight, jumpVel, isGrounded, hasDoubleJumped, jumpHeld, coyoteTimer, jumpBufferTimer, spinTimer, skidTimer, sunIntensity:sunLight.intensity, sunShadow:sunLight.castShadow, hemiIntensity:hemiLight.intensity };
     closeLandmarkFolio(); closePlacesSheet(); collapseAstrolabe();
     autopilot=null; velX=0; velZ=0; keys.clear(); joyX=0; joyY=0;
-    const kind=id==='climbing'?'gym':id==='youtube'?'office':'mansion';
+    const kind=id==='climbing'?'gym':id==='youtube'?'office':'studio';
     if (!roomCache.has(kind)) { const room=buildInterior(kind,mats); room.kind=kind; roomCache.set(kind,room); scene.add(room.group); }
     interior=roomCache.get(kind); interior.group.visible=true;
-    if(kind==='mansion') { sunLight.intensity=1.5; hemiLight.intensity=1.2; }
+    if(kind==='studio') { sunLight.intensity=1.5; hemiLight.intensity=1.2; }
     planetRoot.visible=false; backdrop.group.visible=false; halo.mesh.visible=false; scene.background=new THREE.Color('#8097a4');
-    aarya.root.position.set(0,0,interior.depth/2-2.7);
-    headingYaw=Math.PI; cameraYaw=0; targetCameraYaw=0; cameraPitch=.32; targetCameraPitch=.32; cameraDist=12; targetCameraDist=12;
-    jumpHeight=0; jumpVel=0; isGrounded=true;
+    aarya.root.position.set(kind==='studio'?7:0,0,kind==='studio'?7:interior.depth/2-2.7);
+    headingYaw=Math.PI; cameraYaw=0; targetCameraYaw=0; cameraPitch=.55; targetCameraPitch=.55; cameraDist=12; targetCameraDist=12;
+    jumpHeight=0; jumpVel=0; indoorJump=0; indoorJumpVel=0; isGrounded=true;
     document.body.classList.add('in-interior'); indoorHud.hidden=false; if(touchJumpBtn && kind==='gym') { touchJumpBtn.setAttribute('aria-label','Drop from climbing wall'); touchJumpBtn.querySelector('.touch-orb-label').textContent='Drop'; }
-    zoneNameEl.textContent=kind==='gym'?'Gregory Gymnasium':kind==='office'?'YouTube Office':'San Francisco Mansion';
+    zoneNameEl.textContent=kind==='gym'?'Gregory Gymnasium':kind==='office'?'YouTube Office':kind==='studio'?'Apartment':'San Francisco Mansion';
     showToast('Explore with WASD or the joystick');
   }
   function exitInterior() {
     if(!interior) return;
-    interior.group.visible=false; interior=null; climb=null; availableRoute=null;
+    interior.group.visible=false; interior=null; climb=null; availableRoute=null; aarya.root.visible=true;
     sunLight.intensity=savedOutdoor.sunIntensity; sunLight.castShadow=savedOutdoor.sunShadow; hemiLight.intensity=savedOutdoor.hemiIntensity;
     planetRoot.visible=true; backdrop.group.visible=true; halo.mesh.visible=true; scene.background=savedOutdoor.background;
     aarya.root.position.copy(savedOutdoor.position);
@@ -997,7 +1012,7 @@ async function boot() {
   }
 
   function triggerJump() {
-    if (interior) { if (climb) { climb=null; aarya.root.position.y=0; } return; }
+    if (interior) { if (climb) { climb=null; aarya.root.position.y=0; } else if(indoorJump===0) indoorJumpVel=6; return; }
     jumpHeld = true;
     if (isGrounded || coyoteTimer > 0) {
       executeGroundJump();
@@ -1337,15 +1352,13 @@ async function boot() {
       } else {
         const c=Math.cos(cameraYaw),sn=Math.sin(cameraYaw);
         const vx=(ix*c+iz*sn)*4.3, vz=(-ix*sn+iz*c)*4.3;
-        aarya.root.position.x=THREE.MathUtils.clamp(aarya.root.position.x+vx*dt,-interior.width/2+1,interior.width/2-1);
-        aarya.root.position.z=THREE.MathUtils.clamp(aarya.root.position.z+vz*dt,-interior.depth/2+1.3,interior.depth/2-1.4);
-        if(interior.kind==='mansion') {
+        moveInterior(aarya.root.position,vx*dt,vz*dt);
+        if(interior.kind==='studio') {
           const p=aarya.root.position;
-          // Height follows the gallery stair and its landing; elsewhere the ground stays level.
-          const staircase=p.x < -6.85 && p.z < 5.45 && p.z > -6.75 && (p.z > 4.2 || p.y > .1);
-          const landing=p.z <= -6.3 && p.x < -6.85 && p.y > 2.9;
-          const upper= p.y > 2.9 && p.z <= -6.3;
-          const targetY=staircase ? THREE.MathUtils.clamp((5.45-p.z)/.9*.3,0,3.6) : (landing || upper ? 3.6 : 0);
+          // Ladder path rises to the loft; stepping away returns to the main floor.
+          const ladder=p.x > -5.8 && p.x < -3.8 && p.z < -2.4 && p.z > -4.35;
+          const loft=p.y > 3.2 && p.z <= -4.15 && p.x < 2.3;
+          const targetY=ladder ? THREE.MathUtils.clamp((-2.45-p.z)/1.7*3.9,0,3.9) : loft ? 3.9 : 0;
           p.y=THREE.MathUtils.lerp(p.y,targetY,Math.min(1,dt*12));
         }
         speed=Math.hypot(vx,vz); if(speed>.1) headingYaw+=angleDiff(headingYaw,Math.atan2(vx,vz))*Math.min(1,dt*12);
@@ -1353,10 +1366,27 @@ async function boot() {
       availableRoute=interior.routes.find(r=>Math.hypot(r.x-aarya.root.position.x,r.z-aarya.root.position.z)<1.8) || null;
       climbAction.hidden=!availableRoute || !!climb;
       indoorHint.textContent=climb?'Climbing '+climb.route.name+' · W / S to move · Space to drop':availableRoute?availableRoute.name+' route · E to climb':'Explore · WASD / joystick';
-      aarya.update(dt,{speedNorm:speed/8.5,isGrounded:!climb,isClimbing:!!climb,jumpHeight:climb?climb.height:0,jumpVel:0,isSpinning:false,headingYaw,turnRate:0});
-      const p=aarya.root.position, dist=12, cp=Math.cos(cameraPitch), sp=Math.sin(cameraPitch);
-      camera.position.set(p.x+Math.sin(cameraYaw)*cp*dist,p.y+1.2+sp*dist,p.z+Math.cos(cameraYaw)*cp*dist);
-      camera.lookAt(p.x,p.y+2.1,p.z-1.7);
+      if(!climb && (indoorJumpVel || indoorJump)) {
+        indoorJumpVel-=18*dt;
+        const next=Math.max(0,indoorJump+indoorJumpVel*dt);
+        const p=aarya.root.position;
+        if(indoorJumpVel>0 && interior.colliders.some(b=>p.x+.36>b.min.x && p.x-.36<b.max.x && p.z+.36>b.min.z && p.z-.36<b.max.z && p.y+indoorJump+1.8<=b.min.y && p.y+next+1.8>b.min.y)) indoorJumpVel=0;
+        else indoorJump=next;
+        if(indoorJump===0) indoorJumpVel=0;
+      }
+      aarya.update(dt,{speedNorm:speed/8.5,isGrounded:!climb && indoorJump===0,isClimbing:!!climb,jumpHeight:climb?climb.height:indoorJump,jumpVel:indoorJumpVel,isSpinning:false,headingYaw,turnRate:0});
+      const p=aarya.root.position, dist=THREE.MathUtils.clamp(targetCameraDist,3,12), cp=Math.cos(cameraPitch), sp=Math.sin(cameraPitch);
+      const focus=new THREE.Vector3(p.x,p.y+1.5+indoorJump,p.z);
+      const direction=new THREE.Vector3(Math.sin(cameraYaw)*cp,sp,Math.cos(cameraYaw)*cp);
+      const ray=new THREE.Ray(focus,direction); let safeDist=dist;
+      for(const bounds of interior.colliders) {
+        if(bounds.containsPoint(focus)) continue;
+        const hit=ray.intersectBox(bounds,new THREE.Vector3());
+        if(hit) safeDist=Math.min(safeDist,Math.max(.15,focus.distanceTo(hit)-.22));
+      }
+      camera.position.copy(focus).addScaledVector(direction,safeDist);
+      aarya.root.visible=safeDist>=2.3;
+      camera.lookAt(focus);
       renderer.render(scene,camera); return;
     }
 
@@ -1727,6 +1757,7 @@ async function boot() {
       interior: interior ? interior.kind : null,
       climbing: climb ? climb.route.name : null,
       interiorPosition: interior ? aarya.root.position.toArray() : null,
+      indoorJump, cameraPosition: camera.position.toArray(), avatarVisible:aarya.root.visible, colliderCount:interior ? interior.colliders.length : 0,
       atmosphere: atmosphereKeys[atmosphereIdx],
       collectedLaurels,
       visited: Array.from(visitedLandmarks),

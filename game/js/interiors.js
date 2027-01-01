@@ -12,28 +12,15 @@ export function buildInterior(kind, mats) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,16),mat);
     m.position.set(x,y,z); m.castShadow = true; group.add(m); return m;
   };
-  const W=kind==='mansion'?20:18, D=kind==='mansion'?21:18;
+  const W=kind==='studio'?20:18, D=kind==='studio'?21:18;
   const matte = color => new THREE.MeshStandardMaterial({color,roughness:.9}); const steel=matte('#333943'), padding=matte('#48535b'), chalk=matte('#e9dfca'), oak=matte('#a77c50'), stone=matte('#d8c7aa'), floor=matte('#eee6d6'), green=matte('#527b58'), rug=matte('#783e37'), walnut=matte('#674836');
-  box(W,.32,D,0,-.16,0,kind==='gym'?padding:floor);
+  box(W,.32,D,0,-.16,0,kind==='gym'?padding:kind==='studio'?walnut:floor);
   box(W,8,.35,0,4,-D/2,kind==='gym'?chalk:stone);
   // Open front wall leaves a view into the room from the camera.
-  if(kind !== 'mansion') {
-    box(.35,8,D,-W/2,4,0,kind==='gym'?chalk:stone);
-    box(.35,8,D,W/2,4,0,kind==='gym'?chalk:stone);
-  } else {
-    for(const side of [-1,1]) {
-      const x=side*W/2;
-      for(const [z,d] of [[-8.25,4.5],[0,2],[8.25,4.5]]) box(.35,8,d,x,4,z,stone);
-      for(const z of [-3,3]) {
-        box(.35,2,4,x,7,z,stone);
-        box(.25,6,4,side*11.35,3,z,matte('#b4b8b4'));
-        box(1.5,.18,4,side*10.65,.02,z,floor);
-        box(1.5,.22,4,side*10.65,6.05,z,stone).castShadow=false;
-        for(const dz of [-2,2]) box(1.5,6,.24,side*10.65,3,z+dz,stone);
-      }
-    }
-  }
-  if (kind === 'mansion') { for (const x of [-W/2+.5,W/2-.5]) for (const z of [-D/2+1,0]) { cylinder(.20,7.1,x,3.55,z,mats.marbleFluted); box(.7,.18,.7,x,7.1,z,mats.goldLeaf); } }
+  box(.35,8,D,-W/2,4,0,kind==='gym'?chalk:stone);
+  box(.35,8,D,W/2,4,0,kind==='gym'?chalk:stone);
+  box(W,8,.35,0,4,D/2,kind==='gym'?chalk:stone);
+  box(W,.25,D,0,8.125,0,kind==='gym'?chalk:stone);
   const routes=[];
   if(kind==='gym') {
     // Climbing faces and individual color-coded hold paths on a continuous padded floor.
@@ -85,91 +72,54 @@ export function buildInterior(kind, mats) {
     }
     for(let z=-6;z<8;z+=3) box(W-.4,.035,.035,0,.025,z,steel); for(const x of [-8.5,8.5]) for(const z of [-7,0,7]) box(.22,7,.22,x,3.5,z,steel); for(const z of [-6,0,6]) { box(W-.4,.20,.22,0,7.45,z,steel); for(const x of [-5,0,5]) {cylinder(.06,.6,x,7.1,z,steel); cylinder(.30,.12,x,6.75,z,steel);} }
     for(const x of [-6,6]) {box(2,.25,.7,x,.55,6,oak); for(const a of [-.75,.75]) box(.12,.5,.55,x+a,.25,6,mats.antiqueBronze);}
-  } else if(kind==='mansion') {
-    // A shallow upper gallery and wide side stair extend the walkable gallery.
-    box(W-1.1,.3,3.8,0,3.45,-D/2+2.3,stone);
-    box(W-1.1,.12,.12,0,4.55,-D/2+4.18,mats.goldLeaf);
-    for(let x=-9;x<=9;x+=1.5) box(.09,.85,.09,x,4.08,-D/2+4.18,mats.goldLeaf);
-    // Closed limestone risers and solid stringers give the stair architectural mass.
-    for(let i=0;i<12;i++) {
-      const z=5-i*.9, y=(i+1)*.3;
-      box(2.25,y,.91,-8,y/2,z,stone);
-      box(2.32,.06,.94,-8,y+.03,z,floor);
-      if(i%2===0) {
-        box(.13,.9,.13,-6.88,y+.45,z,mats.antiqueBronze);
-        box(.23,.1,.23,-6.88,y+.92,z,mats.antiqueBronze);
-      }
-    }
-    const rail=box(.16,.16,11.4,-6.88,2.72,.05,walnut); rail.rotation.x=.32;
-    const stringer=box(.22,.35,11.4,-6.82,1.85,.05,stone); stringer.rotation.x=.32;
-    // Heavy fascia, pilasters and shallow side bays imply a larger house beyond.
-    box(W-1.1,.48,.3,0,3.49,-D/2+4.14,stone);
-    box(W-1.1,.12,.38,0,3.22,-D/2+4.14,mats.marbleBright);
-    for(const x of [-9.7,9.7]) for(const z of [-4,2,7]) {
-      box(.4,6.4,.48,x,3.2,z,stone);
-      box(.7,.25,.8,x,6.5,z,mats.marbleBright);
-      box(.68,.22,.8,x,.12,z,mats.marbleBright);
-    }
-    for(const x of [-9.6,9.6]) {
-      box(.45,.38,D-.4,x,7.15,0,stone);
-      box(.55,.15,D-.4,x,7.45,0,mats.marbleBright);
-    }
-    // Deep limestone returns and cool recesses behind the open bays.
-    for(const side of [-1,1]) for(const z of [-3,3]) {
-      for(const dz of [-2.05,2.05]) {
-        box(.55,6.1,.42,side*9.78,3.05,z+dz,stone);
-        box(.75,.25,.65,side*9.72,6.1,z+dz,mats.marbleBright);
-      }
-      box(.65,.44,4.5,side*9.76,6.3,z,stone);
-      box(.78,.12,4.65,side*9.72,6.55,z,mats.marbleBright);
-    }
-    // A thicker balustrade and cornice make the upper level read as masonry.
-    box(W-1.1,.18,.36,0,4.58,-D/2+4.18,stone);
-    box(W-1.1,.13,.48,0,7.02,-D/2+.58,mats.marbleBright);
-    box(W-1.1,.28,.34,0,6.8,-D/2+.48,stone);
-    const ceilingInset=new THREE.MeshStandardMaterial({color:'#eee6d6',roughness:.95,emissive:'#ad9d82',emissiveIntensity:.34});
-    // Roof panels leave a central skylight and conceal the open-box ceiling.
-    for(const x of [-7,7]) box(5.5,.24,D-.4,x,7.85,0,ceilingInset).castShadow=false;
-    for(const z of [-8,8]) box(8.5,.24,4.5,0,7.85,z,ceilingInset).castShadow=false;
-    for(const x of [-4.2,4.2]) box(.35,.22,11.5,x,7.75,0,mats.marbleBright).castShadow=false;
-    // Recessed coffer beams and warm pools under the skylight.
-
-    for(const x of [-7,7]) for(const z of [-6,-2,2,6]) {
-      box(3.9,.08,3.3,x,7.70,z,ceilingInset).castShadow=false;
-      for(const dz of [-1.55,1.55]) box(4.0,.12,.10,x,7.61,z+dz,mats.marbleBright).castShadow=false;
-    }
-    for(const x of [-6,6]) { const lamp=new THREE.PointLight('#ffd69b',1.4,12,2); lamp.position.set(x,5.8,-2); group.add(lamp); }
-    // Deep gilt frames surround paintings already shipped with the portfolio.
-    const imgs=['../assets/living/colonnade.webp','./textures/capitol-fresco.webp','../assets/living/portrait.webp'];
-    const loader=new THREE.TextureLoader();
-    imgs.forEach((url,i)=>{
-      const tex=loader.load(url); tex.colorSpace=THREE.SRGBColorSpace;
-      const m=new THREE.MeshStandardMaterial({map:tex,roughness:.8});
-      const x=[-6,0,6][i], z=-D/2+.24, w=i===1?4.4:2.65, h=i===1?2.5:2.15;
-      box(w+.3,h+.3,.18,x,5.75,z,walnut); box(w+.12,h+.12,.12,x,5.75,z+.1,mats.goldLeaf);
-      box(w,h,.08,x,5.75,z+.19,m); box(.7,.12,.07,x,5.75-h/2-.18,z+.16,mats.goldLeaf);
-    });
-    // Lower-level gallery canvases face inward; brass picture bars mark their frames.
-    for(const side of [-1,1]) for(const [j,z] of [-3,3].entries()) {
-      const tex=loader.load(imgs[(j+(side===1?1:0))%imgs.length]); tex.colorSpace=THREE.SRGBColorSpace;
-      const art=new THREE.MeshStandardMaterial({map:tex,roughness:.8,side:THREE.DoubleSide});
-      const x=side*10.12;
-      box(.14,2.18,2.82,x,3.3,z,walnut);
-      box(.12,2.03,2.66,x-side*.09,3.3,z,mats.goldLeaf);
-      const canvas=new THREE.Mesh(new THREE.PlaneGeometry(2.5,1.88),art);
-      canvas.position.set(x-side*.17,3.3,z); canvas.rotation.y=-side*Math.PI/2; group.add(canvas);
-      box(.18,.12,1.05,x-side*.24,4.55,z,mats.goldLeaf).castShadow=false;
-      box(.14,.12,.45,x-side*.23,2.08,z,mats.goldLeaf).castShadow=false;
-    }
-    for(const x of [-9.55,9.55]) { for(const z of [-6,0,6]) box(.18,7,.38,x,3.5,z,mats.marbleBright); box(.3,.3,D,x,7.4,0,mats.marbleBright); box(.25,.3,D,x,.15,0,mats.marbleBright); } for(const x of [-6,0,6]) box(1.3,.11,.22,x,7.18,-D/2+.55,mats.goldLeaf).castShadow=false;
-    for(const x of [-6,6]) {
-      box(3.2,.28,1.15,x,.55,3,walnut); box(2.8,.12,1,x,.75,3,rug);
-      box(.18,.48,.8,x-1.5,.24,3,mats.antiqueBronze);
-      box(.18,.48,.8,x+1.5,.24,3,mats.antiqueBronze);
-      for(const z of [-5,1]) { cylinder(.28,5.8,x,2.9,z,mats.marbleFluted); cylinder(.42,.16,x,.08,z,mats.marbleBright); cylinder(.42,.16,x,5.85,z,mats.marbleBright); }
-    }
-    box(5.2,.07,12.2,0,.04,0,walnut); box(5,.07,12,0,.09,0,rug); for(const x of [-9,9]) box(.12,.03,D-2,x,.02,0,mats.goldLeaf); for(const z of [-D/2+1,D/2-1]) box(W-2,.03,.12,0,.02,z,mats.goldLeaf); box(1.1,1.1,1.1,7,.55,-4,stone); cylinder(.3,.8,7,1.5,-4,mats.marbleBright);
-    for(const x of [-9,-5,5,9]) {box(.3,7.2,.25,x,3.6,-D/2+.3,mats.marble); box(.65,.22,.4,x,7.1,-D/2+.3,mats.marbleBright);} for(let x=-8;x<=8;x+=4) box(.12,.12,D-.5,x,7.7,0,mats.marbleBright).castShadow=false;
+  } else if(kind==='studio') {
+    // One lofted studio, modeled from the supplied reference photographs.
+    const cream=matte('#eee9d9'), white=matte('#f5f3eb'), dark=matte('#17191d'), metal=new THREE.MeshStandardMaterial({color:'#a4a7a5',metalness:.75,roughness:.35}), orange=matte('#bd5b16'), navy=matte('#182640'), pink=new THREE.MeshStandardMaterial({color:'#fd008b',emissive:'#bb006a',emissiveIntensity:.55}), turquoise=new THREE.MeshStandardMaterial({color:'#75ffff',emissive:'#37e5ee',emissiveIntensity:1}), wood=matte('#79502e');
+    // Dark wood planks, individual seams.
+    for(let x=-9.5;x<10;x+=.7) box(.025,.015,D,x,.012,0,matte('#3b281c')).userData.decal=true;
+    for(let z=-9;z<10;z+=3) for(let x=-9;x<9;x+=1.4) box(.7,.016,.025,x,.032,z,matte('#4a3020')).userData.decal=true;
+    // Loft and under-loft entry, open to the living area.
+    box(12,.3,6.2,-3.7,3.75,-7.3,white).userData.loft=true;
+    box(11.98,.35,.35,-3.7,3.77,-4.18,white).userData.loft=true;
+    for(let x=-9.3;x<2.3;x+=1.4) box(.09,1.15,.09,x,4.45,-4.2,metal).userData.loft=true;
+    for(let y=4.05;y<=5.2;y+=.3) box(11.5,.055,.055,-3.65,y,-4.2,metal).userData.loft=true;
+    box(4.8,.22,3.1,-1,4.02,-8.1,dark); box(4.5,.32,2.8,-1,4.27,-8.1,matte('#303640')); box(1.2,.18,.55,-2.3,4.53,-9,cream);
+    box(.6,.7,.6,1.2,4.25,-9,metal); box(.4,.35,.4,1.2,4.65,-9,cream);
+    // Ladder leans up to loft; the narrow ramp is navigable.
+    for(const x of [-5.5,-4.1]) { const rail=box(.14,4.6,.14,x,2.15,-3.4,wood); rail.rotation.x=-.36; rail.userData.ladder=true; }
+    for(let i=0;i<9;i++) box(1.4,.12,.28,-4.8,.34+i*.43,-2.63-i*.16,wood).userData.ladder=true;
+    box(2.1,3.5,.12,-1.5,1.75,-10.25,orange); cylinder(.09,.12,-.7,1.65,-10.12,metal).rotation.x=Math.PI/2;
+    const mirror=box(1.3,3.5,.12,-3.0,1.75,-4.0,metal); mirror.rotation.z=.05; box(1.15,3.3,.04,-3,1.75,-3.92,matte('#9aaeb0')).rotation.z=.05;
+    // Kitchen run, black cabinets, stainless range and refrigerator.
+    box(1.5,3.3,1.5,-9.0,1.65,4.6,metal); box(.07,2.8,.08,-8.19,1.6,4.6,dark);
+    box(1.4,1.55,6.2,-9.1,.785,.4,dark); box(1.49,.16,6.3,-9.05,1.63,.4,white);
+    box(1.36,1.5,1.4,-9.04,.78,-.3,metal); box(1.3,.08,1.35,-9.04,1.61,-.3,dark);
+    box(.04,.6,.65,-8.32,.8,-.3,dark); box(.05,.4,.45,-8.27,1.15,.05,matte('#73a856'));
+    box(1.2,1.4,4.5,-9.25,5.6,.1,dark); box(1.3,.2,1.6,-9.05,4.55,-.3,metal);
+    // Window and wall AC at the opposite end.
+    box(6.2,3.6,.08,0,4.1,10.28,white); box(5.8,3.25,.05,0,4.1,10.21,matte('#526572'));
+    box(.12,3.23,.06,0,4.1,10.17,white); box(5.9,.12,.08,0,4.1,10.15,white); box(5.9,.32,.12,0,5.83,10.15,white);
+    box(2.5,.75,.4,2.0,2.1,10.0,white); for(let y=1.85;y<2.4;y+=.1) box(2.3,.025,.03,2,y,9.78,metal);
+    // Desk alcove, pink screen, glass-sided RGB PC and white chair.
+    box(4.4,.18,1.55,5.3,1.45,-7.8,white); for(const x of [3.5,7.1]) box(.13,1.4,1.2,x,.7,-7.8,dark);
+    box(1.8,1.15,.12,4.8,2.37,-8.3,dark); box(1.67,1.02,.05,4.8,2.37,-8.22,pink); box(.16,.35,.16,4.8,1.73,-8.2,metal);
+    box(.95,1.1,.85,6.7,2.08,-8.1,white); box(.04,.81,.7,6.2,2.12,-8.05,matte('#4b666e'));
+    for(const z of [-8.34,-7.84]) {const fan=cylinder(.24,.04,6.17,2.15,z,turquoise);fan.rotation.z=Math.PI/2;}
+    box(1,.07,.35,4.8,1.57,-7.35,white); box(.25,.07,.35,5.7,1.57,-7.3,cream); box(.45,.18,.4,3.7,1.6,-7.8,dark);
+    box(1.05,.25,.9,5.0,.9,-6.25,white); box(1.03,1.3,.22,5,1.55,-6.62,white); box(.9,.95,.12,5,1.64,-6.49,navy); cylinder(.12,.8,5,.45,-6.25,metal);
+    // Open closet, colorful hanging clothes and shoes.
+    box(1.78,3.88,.14,2,1.95,-10.16,dark); box(1.8,.1,.8,2,.65,-9.75,white); box(1.8,.1,.8,2,1.15,-9.75,white);
+    for(let i=0;i<5;i++) box(.3,1.5,.22,1.3+i*.35,2.8,-9.8,matte(['#d7b82a','#161719','#585b5d','#e8e0ca','#262730'][i]));
+    for(let i=0;i<5;i++) for(const y of [.2,.75,1.25]) box(.24,.15,.42,1.3+i*.32,y,-9.5,i%2?white:dark);
+    // Big TV, central rug and beanbag with draped textiles.
+    box(.2,2.45,5.3,9.65,1.45,1,dark); box(.09,2.2,5.0,9.52,1.45,1,matte('#090b10'));
+    box(5.7,.07,7,3,.045,1,navy); box(5.45,.03,6.75,3,.099,1,matte('#cf9a69'));
+    box(5.15,.03,6.45,3,.134,1,navy);
+    for(let x=.9;x<5.2;x+=.65) for(let z=-1.6;z<4;z+=.7) { const flower=new THREE.Mesh(new THREE.CircleGeometry(.16,6),matte((Math.floor((x+z)*10)%2)?'#db9479':'#e2bd87')); flower.rotation.x=-Math.PI/2;flower.position.set(x,.153,z);group.add(flower); }
+    const bean=new THREE.Mesh(new THREE.SphereGeometry(1.35,24,16),dark);bean.scale.set(1,.68,1.1);bean.position.set(-1,.75,2);group.add(bean);
+    const blanket=box(1.6,.18,1.25,-1,1.6,1.9,cream);blanket.rotation.z=.13;box(.8,.14,1.5,-.6,1.67,2,matte('#a5a5a0')).rotation.z=-.14;
+    // Warm recessed lighting; open ceiling keeps the overhead game camera usable.
+    for(const x of [-6,0,6]) for(const z of [-7,0,7]) {cylinder(.24,.08,x,7.8,z,white); const light=new THREE.PointLight('#ffd7a2',.45,9,2);light.position.set(x,7.3,z);group.add(light);}
   } else {
     // Inspired by the published San Bruno lobby, not a replica of private workspaces.
     // Architectural interpretation: a daylit atrium with a sheltered reception axis.
@@ -203,6 +153,14 @@ export function buildInterior(kind, mats) {
     }
     for(const x of [-8,8]) for(const z of [-7,0,7]) box(.25,7.4,.25,x,3.7,z,steel); for(const z of [-6,0,6]) box(W-.4,.2,.2,0,7.5,z,steel); for(let x=-8;x<-4;x+=.65) for(let y=1;y<5;y+=.65) { const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(.38,1),green); bush.position.set(x,y,-D/2+.6); group.add(bush); } for(const x of [-4,0,4]) box(.2,.2,D-1,x,7.6,0,steel);
   }
-  group.traverse(o => { if(o.isMesh && o.position.y>7) o.castShadow=false; });
-  return {group,routes,width:W,depth:D};
+  group.traverse(o => { if(!o.isMesh) return; if(o.position.y>7) o.castShadow=false; if(o.userData.decal && o.material) { o.material.polygonOffset=true; o.material.polygonOffsetFactor=-1; o.material.polygonOffsetUnits=-1; } });
+  group.updateMatrixWorld(true);
+  const colliders=[];
+  group.traverse(mesh => {
+    if(!mesh.isMesh || !mesh.geometry) return;
+    mesh.geometry.computeBoundingBox();
+    const bounds=mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
+    if(!bounds.isEmpty()) { bounds.ladder=!!mesh.userData.ladder; bounds.loft=!!mesh.userData.loft; colliders.push(bounds); }
+  });
+  return {group,routes,width:W,depth:D,colliders};
 }
