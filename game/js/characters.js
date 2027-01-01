@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { PLANET_RADIUS, getSurfaceRadius } from './data.js?v=21';
+import { PLANET_RADIUS, getSurfaceRadius } from './data.js?v=22';
 import { applyVelvetRim, applyRefractiveGlass } from './materials.js';
 
 function createContactShadowMaterial() {

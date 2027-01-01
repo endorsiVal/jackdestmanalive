@@ -268,7 +268,7 @@ export const LANDMARKS = [
     triggerOffset: [0, 3.85],
     autoPopup: true,
     icon: 'home',
-    summary: 'Reach Aarya directly via email, phone, GitHub, LinkedIn, Twitter/X, or Instagram — and visit Titan’s plush monkey on the terrace.',
+    summary: 'Reach Aarya directly via email, phone, LinkedIn, or Instagram — and visit Titan’s plush monkey on the terrace.',
     content: {
       kicker: 'V · Correspondence & Villa Atluri',
       title: 'Correspondence',
@@ -280,9 +280,7 @@ export const LANDMARKS = [
       ],
       socials: [
         { label: 'LinkedIn', handle: '/in/jackdestmanalive', href: 'https://www.linkedin.com/in/jackdestmanalive' },
-        { label: 'X / Twitter', handle: '@EndorsiVal', href: 'https://twitter.com/EndorsiVal' },
         { label: 'Instagram', handle: '@aarya_atluri', href: 'https://www.instagram.com/aarya_atluri/' },
-        { label: 'GitHub', handle: '@EndorsiVal', href: 'https://github.com/EndorsiVal' }
       ],
       quote: {
         label: 'Current Fav Quote',

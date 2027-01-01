@@ -5,17 +5,17 @@ import {
   ATMOSPHERES,
   getTerrainInfo,
   getSurfaceRadius
-} from './data.js?v=21';
+} from './data.js?v=22';
 import { createMaterialLibrary } from './materials.js';
 import {
   buildPlanetCore,
   buildAtmosphereHalo,
   buildCelestialBackdrop,
   buildPlanetFloraAndProps
-} from './planet.js?v=20270101';
-import { createAaryaCharacter, createTitanCompanion } from './characters.js?v=20270101';
-import { buildAllLandmarksAndCollectibles } from './landmarks.js?v=21';
-import { AstrolabeMinimap } from './minimap.js?v=20270101';
+} from './planet.js?v=20270102';
+import { createAaryaCharacter, createTitanCompanion } from './characters.js?v=20270102';
+import { buildAllLandmarksAndCollectibles } from './landmarks.js?v=22';
+import { AstrolabeMinimap } from './minimap.js?v=20270102';
 import { SoundEngine } from './audio.js';
 import { buildInterior } from './interiors.js?v=27';
 
@@ -511,16 +511,18 @@ async function boot() {
       `).join('')}</div>`);
     }
 
+    const isPortfolioLink = (href) => { try { return [location.hostname, 'jackdestmanalive.com', 'www.jackdestmanalive.com'].includes(new URL(href, window.location.href).hostname); } catch { return false; } };
     if (c.projects && c.projects.length) {
       parts.push(`<div class="mini-project-grid">${c.projects.map((pr) => {
-        const tag = pr.href ? 'a' : 'div';
-        const attrs = pr.href ? `href="${escapeHtml(pr.href)}" target="_blank" rel="noopener noreferrer"` : '';
+        const linked = pr.href && !isPortfolioLink(pr.href);
+        const tag = linked ? 'a' : 'div';
+        const attrs = linked ? `href="${escapeHtml(pr.href)}" target="_blank" rel="noopener noreferrer"` : '';
         return `
           <${tag} class="mini-project-card" ${attrs}>
             <img src="${escapeHtml(pr.image)}" alt="${escapeHtml(pr.name)}" loading="lazy">
             <div>
               <span class="mini-project-badge">${escapeHtml(pr.badge)}</span>
-              <h4>${escapeHtml(pr.name)}${pr.href ? ' ↗' : ''}</h4>
+              <h4>${escapeHtml(pr.name)}${linked ? ' ↗' : ''}</h4>
               <p>${escapeHtml(pr.detail)}</p>
             </div>
           </${tag}>
@@ -529,14 +531,15 @@ async function boot() {
     }
 
     if (c.grails && c.grails.length) {
-      parts.push(`<div class="mini-project-grid">${c.grails.map((gr) => `
-        <a class="mini-project-card" href="${escapeHtml(gr.href)}" target="_blank" rel="noopener noreferrer">
+      parts.push(`<div class="mini-project-grid">${c.grails.map((gr) => {
+        const linked = gr.href && !isPortfolioLink(gr.href);
+        const tag = linked ? 'a' : 'div';
+        const attrs = linked ? `href="${escapeHtml(gr.href)}" target="_blank" rel="noopener noreferrer"` : '';
+        return `<${tag} class="mini-project-card" ${attrs}>
           <img src="${escapeHtml(gr.image)}" alt="${escapeHtml(gr.name)}" loading="lazy">
-          <div>
-            <h4>${escapeHtml(gr.name)} ↗</h4>
-          </div>
-        </a>
-      `).join('')}</div>`);
+          <div><h4>${escapeHtml(gr.name)}${linked ? ' ↗' : ''}</h4></div>
+        </${tag}>`;
+      }).join('')}</div>`);
     }
 
     if (c.contacts && c.contacts.length) {
@@ -574,8 +577,9 @@ async function boot() {
       parts.push(`<ul class="highlight-list">${c.highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join('')}</ul>`);
     }
 
-    if (c.actions && c.actions.length) {
-      parts.push(`<div class="folio-actions">${c.actions.map((act, idx) => `
+    const visibleActions = (c.actions || []).filter(act => !isPortfolioLink(act.href));
+    if (visibleActions.length) {
+      parts.push(`<div class="folio-actions">${visibleActions.map((act, idx) => `
         <a class="folio-cta${idx > 0 ? ' folio-cta--secondary' : ''}" href="${escapeHtml(act.href)}" ${act.external ? 'target="_blank" rel="noopener noreferrer"' : ''}>
           ${escapeHtml(act.label)}
         </a>
