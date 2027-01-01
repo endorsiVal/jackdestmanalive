@@ -157,6 +157,9 @@ export const LANDMARKS = [
         { label: 'Gym', value: 'Benchmark Climbing · Van Ness, San Francisco' }
       ],
       achievements: [
+        { badge: 'Climbing', title: 'Gyms', detail: 'Benchmark Climbing on Van Ness in San Francisco and Nova Boulders.' },
+        { badge: 'Outdoors', title: 'Hueco Tanks', detail: 'Climbs Hueco Tanks on El Paso trips.' },
+        { badge: 'Recovery', title: 'Yoga', detail: 'Heated vinyasa for recovery.' },
         { badge: 'Lifting · Apr 2025', title: 'Weighted Pullup', detail: '+205 lbs' },
         { badge: 'Lifting · Jan 2025', title: 'Weighted One Arm Pullup', detail: '+30 lbs' },
         { badge: 'Lifting · Jun 2023', title: 'One Armed Deadlift (2 hands is too easy)', detail: '325 lbs' },

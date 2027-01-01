@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { LANDMARKS, ROAD_SEGMENTS } from './data.js?v=20';
+import { LANDMARKS, ROAD_SEGMENTS } from './data.js?v=21';
 
 /**
  * Classical Roman Brass & Liquid Glass Astrolabe Orthographic Globe Minimap.

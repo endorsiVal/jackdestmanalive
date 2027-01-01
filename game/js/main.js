@@ -5,17 +5,17 @@ import {
   ATMOSPHERES,
   getTerrainInfo,
   getSurfaceRadius
-} from './data.js?v=20';
+} from './data.js?v=21';
 import { createMaterialLibrary } from './materials.js';
 import {
   buildPlanetCore,
   buildAtmosphereHalo,
   buildCelestialBackdrop,
   buildPlanetFloraAndProps
-} from './planet.js?v=20261231b';
-import { createAaryaCharacter, createTitanCompanion } from './characters.js?v=20261231b';
-import { buildAllLandmarksAndCollectibles } from './landmarks.js?v=20';
-import { AstrolabeMinimap } from './minimap.js?v=20261231b';
+} from './planet.js?v=20270101';
+import { createAaryaCharacter, createTitanCompanion } from './characters.js?v=20270101';
+import { buildAllLandmarksAndCollectibles } from './landmarks.js?v=21';
+import { AstrolabeMinimap } from './minimap.js?v=20270101';
 import { SoundEngine } from './audio.js';
 import { buildInterior } from './interiors.js?v=27';
 
