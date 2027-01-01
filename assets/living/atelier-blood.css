@@ -2266,3 +2266,10 @@ html:not(.js) .loupes { display: none; }
 .wish-card, .wish-body { min-width: 0; }
 .wish-card h3 { margin: 0; overflow-wrap: anywhere; }
 .goonsahur-download { margin-top: 14px; }
+
+/* Full, undistorted photographs in the desktop intro. */
+@media (min-width: 1025px) {
+  #intro .gallery-plate img { display: block; width: auto; height: auto; max-width: 100%; max-height: min(55dvh, 600px); margin: 0 auto; object-fit: contain; transform: none; border-radius: 0; }
+  #intro .gallery-plate { overflow: visible; border: 0; background: transparent; box-shadow: none; }
+  #intro .plate-caption { position: static; display: table; margin: 8px 0 0 auto; }
+}

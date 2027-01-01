@@ -4,6 +4,13 @@
   const dock = document.getElementById('nav-dock');
   const frame = document.getElementById('game-view');
   const tabs = [...dock.querySelectorAll('.dock-tab')];
+  // Only show the badge when the first visit can be remembered.
+  try {
+    if (!localStorage.getItem('game-dot-seen-v1')) {
+      localStorage.setItem('game-dot-seen-v1', '1');
+      toggle.classList.add('has-new-dot');
+    }
+  } catch (_) { /* The game remains usable when storage is unavailable. */ }
   let gameMode = false;
   let seen = false;
   try { seen = localStorage.getItem('game-toggle-invited') === '1'; } catch (_) {}
@@ -23,7 +30,7 @@
     frame.tabIndex = on ? 0 : -1;
   }
   toggle.addEventListener('click', () => {
-    toggle.classList.remove('is-inviting');
+    toggle.classList.remove('is-inviting', 'has-new-dot');
     try { localStorage.setItem('game-toggle-invited', '1'); } catch (_) {}
     setMode(!gameMode);
   });

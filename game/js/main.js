@@ -5,17 +5,17 @@ import {
   ATMOSPHERES,
   getTerrainInfo,
   getSurfaceRadius
-} from './data.js?v=18';
+} from './data.js?v=19';
 import { createMaterialLibrary } from './materials.js';
 import {
   buildPlanetCore,
   buildAtmosphereHalo,
   buildCelestialBackdrop,
   buildPlanetFloraAndProps
-} from './planet.js';
-import { createAaryaCharacter, createTitanCompanion } from './characters.js?v=19';
+} from './planet.js?v=20261231';
+import { createAaryaCharacter, createTitanCompanion } from './characters.js?v=20261231';
 import { buildAllLandmarksAndCollectibles } from './landmarks.js?v=18';
-import { AstrolabeMinimap } from './minimap.js';
+import { AstrolabeMinimap } from './minimap.js?v=20261231';
 import { SoundEngine } from './audio.js';
 import { buildInterior } from './interiors.js?v=27';
 
@@ -464,7 +464,7 @@ async function boot() {
 
     const parts = [];
     parts.push(`<h2 class="folio-title">${escapeHtml(c.title)}</h2>`);
-    parts.push(`<p class="folio-lead">${escapeHtml(c.lead)}</p>`);
+    if (c.lead) parts.push(`<p class="folio-lead">${escapeHtml(c.lead)}</p>`);
 
     if (c.heroImage) {
       parts.push(`
@@ -473,6 +473,10 @@ async function boot() {
           ${c.heroCaption ? `<figcaption>${escapeHtml(c.heroCaption)}</figcaption>` : ''}
         </figure>
       `);
+    }
+
+    if (c.additionalImage) {
+      parts.push(`<figure class="folio-hero"><img src="${escapeHtml(c.additionalImage)}" alt="${escapeHtml(c.additionalImageAlt || c.title)}" loading="lazy"></figure>`);
     }
 
     if (c.stats && c.stats.length) {

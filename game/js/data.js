@@ -172,9 +172,9 @@ export const LANDMARKS = [
   {
     id: 'lab',
     roman: 'IV',
-    shortName: 'Research Lab',
-    name: 'Redacted Sanctum',
-    subtitle: 'AI Research Lab · Projects & Systems',
+    shortName: 'Projects of Curiosity',
+    name: 'Projects of Curiosity',
+    subtitle: 'Projects & Systems',
     category: 'Projects',
     accent: '#235a8c',
     lat: -10,
@@ -186,10 +186,10 @@ export const LANDMARKS = [
     triggerOffset: [0, 3.85],
     autoPopup: true,
     icon: 'lab',
-    summary: 'Home of Redacted AI Lab — explore LIFE, Freedom AI, Perception, GoonSahur, Iverson ML Model, DisCollectibles, and ServiceIQ.',
+    summary: 'Explore LIFE, Freedom AI, Perception, GoonSahur, Iverson ML Model, DisCollectibles, and ServiceIQ.',
     content: {
-      kicker: 'IV · Redacted AI Lab & Selected Works',
-      title: 'The Research Lab',
+      kicker: 'IV · Selected Works',
+      title: 'Projects of Curiosity',
       lead: 'An observatory of frontier AI engineering, WebGPU/WASM runtimes, neural simulation, and systems built from first principles.',
       stats: [
         { label: 'Selected Works', value: '9 Selected Works' }
@@ -296,7 +296,7 @@ export const LANDMARKS = [
     roman: 'VI',
     shortName: 'Amphitheater',
     name: 'Longhorn Amphitheater',
-    subtitle: 'About · UT Austin, Hoops & Music',
+    subtitle: 'Education · UT Austin',
     category: 'About',
     accent: '#bf6522',
     lat: 16,
@@ -308,22 +308,20 @@ export const LANDMARKS = [
     triggerOffset: [0, 3.8],
     autoPopup: true,
     icon: 'arena',
-    summary: 'UT Austin Electrical & Computer Engineering, favorite music rotation, and unapologetic basketball takes.',
+    summary: 'Education · UT Austin',
     content: {
-      kicker: 'VI · About & Cultural Arena',
+      kicker: 'VI · Education',
       title: 'Longhorn Amphitheater',
-      lead: "My name is Aarya Atluri and I am an engineer at YouTube. I really enjoy rock climbing, playing video games, reading, and listening to music. I love most music, some of my favorite artists are Kanye West, Lana Del Rey, Ludwin Goransson, Dominic Fike, Shawn Mendes, and Frank Ocean. I also love watching basketball and my favorite players are Kobe, Rose, Luka, and Lebron(MJ is terrible btw). Also, if you think Ja Morant is good, please just block me on platforms.",
+      lead: '',
       heroImage: '../images/IMG.JPG',
       heroCaption: 'Late-night road trips & memories outside the lab',
+      additionalImage: './textures/longhorn-outdoors.webp',
+      additionalImageAlt: 'A longhorn in a sunlit clearing',
       stats: [
         { label: 'Education', value: 'UT Austin · Electrical & Computer Engineering' }
       ],
       highlights: [
         'Planning to complete ECE 313 beginning Spring 2027.'
-      ],
-      actions: [
-        { label: 'Read Full Bio', href: '../#intro', external: false },
-        { label: 'Read Dispatch I', href: '../post1.html', external: false }
       ]
     }
   },

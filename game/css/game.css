@@ -1549,3 +1549,8 @@ body.in-interior .proximity-pill, body.in-interior .onboard-pill, body.in-interi
 .interior-hud[hidden], .interior-hud button[hidden] { display:none; }
 .interior-hud .folio-cta { cursor:pointer; border:0; white-space:nowrap; }
 @media(max-width:760px) { .interior-hud { top:max(85px,env(safe-area-inset-top)); bottom:auto; font-size:11px; } }
+
+/* Show each landmark photo in full, without cropping its edges. */
+.folio-hero img { display: block; width: 100%; height: auto; max-height: none; object-fit: contain; }
+.folio-hero { border-radius: 0; }
+.mini-project-card img { object-fit: contain; }

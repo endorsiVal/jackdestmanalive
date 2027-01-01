@@ -6,7 +6,7 @@ import {
   FLOWER_GARDENS,
   getTerrainInfo,
   getFlowerGardenInfo
-} from './data.js';
+} from './data.js?v=19';
 
 function mulberry32(seed) {
   let a = seed >>> 0;
