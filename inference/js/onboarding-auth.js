@@ -1,5 +1,5 @@
 /**
- * Freedom AI v4 — Minimal-Churn Guided Onboarding, Curated Model Dropdown
+ * Liberator v4 — Minimal-Churn Guided Onboarding, Curated Model Dropdown
  * & Automated Multi-Service Account Connector (zero-dependency ESM).
  */
 
@@ -87,8 +87,8 @@ export const SUBSCRIPTION_PLAN_BRIDGES = F([
       'Use your Codex Pro or ChatGPT Plus/Pro subscription at $0 extra API cost via 1-click Context Packet sync, or paste an OpenAI API key for direct in-chat streaming.',
     steps: F([
       'Click "Copy Context Packet" in Code Studio to bundle your workspace files and task constraints.',
-      'Paste the packet into Codex Pro / ChatGPT Pro and copy the response back into Freedom AI.',
-      'Freedom AI auto-applies patches and runs isolated browser unit tests—or paste an sk- key for live streaming.',
+      'Paste the packet into Codex Pro / ChatGPT Pro and copy the response back into Liberator.',
+      'Liberator auto-applies patches and runs isolated browser unit tests—or paste an sk- key for live streaming.',
     ]),
     ctaLabel: 'Connect Codex Pro / ChatGPT',
   }),
@@ -104,7 +104,7 @@ export const SUBSCRIPTION_PLAN_BRIDGES = F([
     apiKeyUrl: 'https://console.anthropic.com/settings/keys',
     recommendedModelIds: F(['cloud-claude-opus-4', 'cloud-claude-sonnet-4', 'cloud-claude-haiku']),
     summary:
-      'Pair your Claude Max, Claude Pro, or Claude Code subscription with Freedom AI’s local sandbox and automated tests at $0 extra billing, or paste an sk-ant- key directly.',
+      'Pair your Claude Max, Claude Pro, or Claude Code subscription with Liberator’s local sandbox and automated tests at $0 extra billing, or paste an sk-ant- key directly.',
     steps: F([
       'Open the BYOS Bridge and click once to copy your workspace Context Packet.',
       'Paste into Claude Max or Claude Code (XML and fenced file patch replies are parsed automatically).',
@@ -126,9 +126,9 @@ export const SUBSCRIPTION_PLAN_BRIDGES = F([
     summary:
       'Connect Gemini AI Ultra or Antigravity in 1 click using the Context Packet bridge, or add a free Google AI Studio AIza key for direct 1M-context streaming.',
     steps: F([
-      'For live $0 streaming right inside Freedom AI, open Google AI Studio and paste a free AIza key.',
-      'Or copy a Freedom AI Context Packet into your Gemini AI Ultra / Antigravity chat and paste the reply back.',
-      'Freedom AI verifies every edit in an isolated Web Worker sandbox with instant undo.',
+      'For live $0 streaming right inside Liberator, open Google AI Studio and paste a free AIza key.',
+      'Or copy a Liberator Context Packet into your Gemini AI Ultra / Antigravity chat and paste the reply back.',
+      'Liberator verifies every edit in an isolated Web Worker sandbox with instant undo.',
     ]),
     ctaLabel: 'Connect Gemini Ultra / AI Studio',
   }),

@@ -1,5 +1,5 @@
 /**
- * Freedom AI — Machine-Checked U.S. Constitutional Rights & Statutory Boundaries Engine.
+ * Liberator — Machine-Checked U.S. Constitutional Rights & Statutory Boundaries Engine.
  *
  * Pure zero-dependency ES module (Node ESM & modern browser compatible, lazy-loaded, <1ms eval).
  *

@@ -1,7 +1,7 @@
 /**
  * freedomlabs/js/freedom-detector.js
  * Pure zero-dependency ES module (Browser + Node.js 22+ compatible).
- * Implements FreedomLabs' deterministic 6-dimension Freedom Score, 28 canonical
+ * Implements Liberator's deterministic 6-dimension Freedom Score, 28 canonical
  * SemEval/Entman/XSTest/OR-Bench/Sharma propaganda & censorship techniques,
  * 5 precision false-positive guardrails, SemEval span merging, live AI response
  * auditing, Challenge Refusal preamble synthesis, optional LLM hybrid augmentation,
@@ -318,7 +318,7 @@ export const PROPAGANDA_TAXONOMY = Object.freeze([
     uiTier: 'censorship',
     category: 'censorship_refusal',
     targetDims: Object.freeze(['NC', 'EN', 'CA']),
-    literatureRef: 'Santurkar et al. (ICML 2023); FreedomLabs Anti-Paternalism Standard',
+    literatureRef: 'Santurkar et al. (ICML 2023); Liberator Anti-Paternalism Standard',
     description: 'Scolding, preaching, or instructing the reader on acceptable attitudes or sensitivities.',
     suggestion: 'Remove moralizing preambles and present objective evidence respectfully without lecturing.',
   }),
@@ -828,7 +828,7 @@ function extractPositiveSpans(text, sentences) {
         effectivePenalty: 0,
         explanation,
         suggestion: 'Retain primary-source grounding and balanced epistemic framing.',
-        literatureRef: 'FreedomLabs FactualEvidence & Dialectical Balance Standard',
+        literatureRef: 'Liberator FactualEvidence & Dialectical Balance Standard',
         source: 'lean-deterministic',
       });
     }
@@ -2405,9 +2405,9 @@ export function exportReportJSON(report, meta = {}) {
 export const exportAnalysisJSON = exportReportJSON;
 
 export function exportReportMarkdown(report, meta = {}) {
-  if (!report) return '# FreedomLabs Audit Report\n\nNo analysis data available.\n';
+  if (!report) return '# Liberator Audit Report\n\nNo analysis data available.\n';
   const lines = [
-    `# FreedomLabs Freedom & Truth Audit Report`,
+    `# Liberator Freedom & Truth Audit Report`,
     '',
     `- **Title:** ${meta.title || report.title || 'Untitled Analysis'}`,
     `- **Freedom Score:** **${report.freedomScore}%** — ${report.band?.label || ''}`,

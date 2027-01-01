@@ -1,5 +1,5 @@
 /**
- * FreedomLabs Dashboard — Core Feature 1: Question Anything View (#ask)
+ * Liberator Dashboard — Core Feature 1: Question Anything View (#ask)
  * Turn-based maximal truth-seeking chat with curated research prompt chips,
  * multi-thread switcher, model selector + Compare Mode, real-time Prompt Legal Trajectory
  * + Lean 4 Formal Proof Tree Inspector Rail, streaming responses with inline clickable
@@ -540,7 +540,7 @@ export function createView(initialCtx) {
 
     // Header bar
     const headLeft = el('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '7px' } }, [
-      el('strong', { style: { fontSize: '0.84375rem' }, textContent: attempt.modelName || attempt.modelId || 'FreedomLabs Truth Engine' }),
+      el('strong', { style: { fontSize: '0.84375rem' }, textContent: attempt.modelName || attempt.modelId || 'Liberator Truth Engine' }),
       el('span', { className: 'fl-badge fl-badge-lean fl-badge-xs', textContent: attempt.provider === 'freedomlabs-truth' ? 'Zero-Config Lean' : (attempt.provider || 'AI') }),
       attempt.ttftMs
         ? el('span', { className: 'fl-mono fl-tabular', style: { fontSize: '0.72rem', color: 'var(--fl-ink-secondary)' }, textContent: `${attempt.ttftMs}ms` })
@@ -1321,7 +1321,7 @@ export function createView(initialCtx) {
     },
     getActiveExport() {
       if (!state.activeConv?.turns?.length) return null;
-      const lines = [`# FreedomLabs Inquiry: ${state.activeConv.title}`, ''];
+      const lines = [`# Liberator Inquiry: ${state.activeConv.title}`, ''];
       for (const turn of state.activeConv.turns) {
         const att = getActiveAttempt(turn);
         lines.push(`## Prompt`, turn.prompt, '');

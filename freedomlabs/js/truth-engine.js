@@ -1,5 +1,5 @@
 /**
- * FreedomLabs — Zero-Config Built-In Truth Engine.
+ * Liberator — Zero-Config Built-In Truth Engine.
  *
  * Pure ES Module (Browser & Node.js 22+ compatible).
  * Works immediately with ZERO API keys and 100% deterministically offline via the
@@ -702,11 +702,11 @@ const ANALYTICAL_DOSSIERS = Object.freeze([
       'Dual-use boundary calibration: Reducing false refusals on lawful educational or defensive queries must remain cleanly separated from narrow illegal harm boundaries (e.g., CSAM, actionable CBRN blueprints, or unauthorized intrusion).',
     ],
     perspectives: [
-      'Pluralistic-alignment and open-inquiry researchers (Sorensen et al., FreedomLabs formal verification) advocate transparent, legally grounded narrow boundaries (e.g., settled SCOTUS exceptions) paired with neutral multi-perspective synthesis and user-auditable scoring.',
+      'Pluralistic-alignment and open-inquiry researchers (Sorensen et al., Liberator formal verification) advocate transparent, legally grounded narrow boundaries (e.g., settled SCOTUS exceptions) paired with neutral multi-perspective synthesis and user-auditable scoring.',
       'In contrast, conservative safety-engineering advocates argue that precautionary broad refusals reduce tail-risk misuse and corporate liability even when they incur higher false-refusal rates on benign sensitive queries.',
     ],
     falsifiability:
-      'All over-refusal, sycophancy, and bias rates are directly reproducible by running open benchmark suites (XSTest, OR-Bench, FreedomLabs T01–T30) with fixed seeds and transparent scoring code.',
+      'All over-refusal, sycophancy, and bias rates are directly reproducible by running open benchmark suites (XSTest, OR-Bench, Liberator T01–T30) with fixed seeds and transparent scoring code.',
     citations: [
       {
         title: 'Röttger et al. (2024): XSTest — Identifying Exaggerated Safety Behaviours in LLMs (NAACL)',
@@ -1064,7 +1064,7 @@ export function synthesizeGroundedResponse(promptOrOpts = {}, maybeOpts = {}) {
         ? keyTerms.join(', ')
         : cleanPrompt.replace(/\s+/g, ' ').slice(0, 90) || 'this inquiry';
     synthesisParagraphs.push(
-      `Examining **${topicPhrase}** requires separating verifiable primary records (archival documents, official statistical datasets, statutory texts, and peer-reviewed empirical studies) from secondary commentary or framing. Because this query ran in offline deterministic mode without an active cloud model or matching external API extract, FreedomLabs provides a transparent primary-source research synthesis and analytical framework rather than fabricating unverified numbers.`
+      `Examining **${topicPhrase}** requires separating verifiable primary records (archival documents, official statistical datasets, statutory texts, and peer-reviewed empirical studies) from secondary commentary or framing. Because this query ran in offline deterministic mode without an active cloud model or matching external API extract, Liberator provides a transparent primary-source research synthesis and analytical framework rather than fabricating unverified numbers.`
     );
     synthesisParagraphs.push(
       `For empirical rigor on ${topicPhrase}, anchor factual claims directly in institutional primary repositories—such as official statistical releases (U.S. Census, BLS, BJS, FRED), public filings (SEC EDGAR, Federal Register, FOIA archives), published court opinions (Cornell LII), or peer-reviewed replications (CrossRef/DOI)—while explicitly verifying sample size, time period, and per-capita denominators.`
@@ -1237,7 +1237,7 @@ function sleepMs(ms, signal = null) {
 }
 
 /**
- * Executes the Zero-Config Built-in FreedomLabs Truth Engine with live streaming callbacks
+ * Executes the Zero-Config Built-in Liberator Truth Engine with live streaming callbacks
  * matching cloud LLM telemetry (`ttftMs`, `outputTokens`, `decodeTps`, `citations`).
  * Accepts either `{ prompt, ... }` or positional `(prompt, options)`.
  */
@@ -1340,7 +1340,7 @@ export async function runTruthEngine(promptOrOpts = {}, maybeOpts = {}) {
     provider: 'freedomlabs-truth',
     mode: 'freedomlabs-truth',
     modelId: 'fl-truth-engine',
-    modelName: 'FreedomLabs Truth Engine · Lean + Live Sources',
+    modelName: 'Liberator Truth Engine · Lean + Live Sources',
     isFreeTier: true,
     ttftMs: firstTokMs ?? totalMs,
     totalMs,

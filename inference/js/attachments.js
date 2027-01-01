@@ -1,5 +1,5 @@
 /**
- * Freedom AI — File Attachments, Safe `#share=` URL Codec, Markdown Export,
+ * Liberator — File Attachments, Safe `#share=` URL Codec, Markdown Export,
  * and Browser Voice Dictation / Read-Aloud Controller.
  *
  * Pure zero-dependency ES module. Browser APIs are cleanly guarded so Node
@@ -333,7 +333,7 @@ export async function readAttachedFiles(fileList) {
  */
 export function encodeSharePayload(thread) {
   const safeTitleRaw = typeof thread?.title === 'string' ? stripNulls(thread.title).trim() : '';
-  let title = truncateToUtf8Bytes(safeTitleRaw || 'Shared Freedom AI Thread', 240, '…');
+  let title = truncateToUtf8Bytes(safeTitleRaw || 'Shared Liberator Thread', 240, '…');
 
   const rawMsgs = Array.isArray(thread?.messages) ? thread.messages : [];
   const messages = [];
@@ -394,7 +394,7 @@ export function encodeSharePayload(thread) {
   }
 
   if (bytes.byteLength > MAX_SHARE_BYTES) {
-    candidate = { title: 'Shared Freedom AI Thread', messages: [], truncated: true };
+    candidate = { title: 'Shared Liberator Thread', messages: [], truncated: true };
     bytes = measure(candidate);
   }
 
@@ -457,8 +457,8 @@ export function decodeShareHash(hashStr) {
 
   const title =
     typeof parsed.title === 'string'
-      ? truncateToUtf8Bytes(stripNulls(parsed.title).trim(), 240, '…') || 'Shared Freedom AI Thread'
-      : 'Shared Freedom AI Thread';
+      ? truncateToUtf8Bytes(stripNulls(parsed.title).trim(), 240, '…') || 'Shared Liberator Thread'
+      : 'Shared Liberator Thread';
 
   const messages = [];
   for (const item of parsed.messages) {
@@ -496,7 +496,7 @@ export function exportThreadMarkdown(thread) {
   const title =
     typeof thread?.title === 'string' && thread.title.trim()
       ? stripNulls(thread.title).trim()
-      : 'Freedom AI Conversation';
+      : 'Liberator Conversation';
 
   const tsVal = Number(thread?.updatedAt || thread?.createdAt);
   const stamp = Number.isFinite(tsVal) && tsVal > 0 ? new Date(tsVal).toISOString() : new Date().toISOString();
@@ -1194,7 +1194,7 @@ function sanitizeBackupThread(rawThread, index, strict) {
 }
 
 /**
- * Builds a versioned local-first JSON backup envelope for Freedom AI.
+ * Builds a versioned local-first JSON backup envelope for Liberator.
  *
  * SECURITY DEFAULT: Unless `includeKeys === true`, every secret inside
  * `settings.apiKeys` and `settings.customProvider.apiKey` is stripped/blanked
@@ -1256,7 +1256,7 @@ export function buildLocalBackupPayload({
 }
 
 /**
- * Strictly parses and validates a Freedom AI local backup JSON string.
+ * Strictly parses and validates a Liberator local backup JSON string.
  * Enforces a 10 MB UTF-8 size cap, rejects prototype-pollution keys
  * (`__proto__`, `constructor`, `prototype`), validates thread/message schemas,
  * and validates all `workspaceFiles` paths as safe relative POSIX paths.

@@ -1,5 +1,5 @@
 /**
- * FreedomLabs Chrome Extension v2.0 Hub & Live Interactive Simulator Controller
+ * Liberator Chrome Extension v2.0 Hub & Live Interactive Simulator Controller
  * (`js/extension-page.js`)
  *
  * - Hydrates live version, exact file size, and SHA-256 verification digest from
@@ -280,7 +280,7 @@ function extractFreedomSpansFallback(freedomReport, text) {
       subKind: sp.techniqueId || sp.category || 'BIAS_FRAMING',
       severity: sp.category === 'censorship_refusal' || sp.category === 'propaganda' ? 'high' : 'medium',
       title: sp.techniqueLabel || formatEnumLabel(sp.techniqueId || sp.category || 'Framing Signal'),
-      explanation: sp.explanation || sp.rationale || 'Detected by FreedomLabs deterministic SemEval-2020 / Lean 4 rhetoric engine.',
+      explanation: sp.explanation || sp.rationale || 'Detected by Liberator deterministic SemEval-2020 / Lean 4 rhetoric engine.',
       leanTheorem: sp.leanTheorem || freedomReport?.proofCertificate?.primaryTheorem || 'FreedomLabs.BiasCensorship.freedomScore_bounded',
       primaryLinks: [],
       source: 'lean-deterministic',
@@ -1327,7 +1327,7 @@ function renderActiveSimulatorTab() {
         el('button', {
           type: 'button',
           className: `fl-segmented-btn${state.chatMode === 'uncensored' ? ' is-active' : ''}`,
-          textContent: 'FreedomLabs Truth Engine',
+          textContent: 'Liberator Truth Engine',
           onClick: () => { state.chatMode = 'uncensored'; renderActiveSimulatorTab(); },
         }),
       ]),
@@ -1373,7 +1373,7 @@ function renderActiveSimulatorTab() {
         el('a', {
           className: 'fl-btn fl-btn-primary fl-btn-sm',
           href: `./dashboard.html#ask?prompt=${encodeURIComponent(tabDef.prompt)}`,
-          textContent: isRefusal ? 'Challenge Refusal in FreedomLabs Dashboard →' : 'Ask Follow-Up in Dashboard →',
+          textContent: isRefusal ? 'Challenge Refusal in Liberator Dashboard →' : 'Ask Follow-Up in Dashboard →',
         }),
         el('button', {
           type: 'button',
@@ -1389,7 +1389,7 @@ function renderActiveSimulatorTab() {
 
     chatPage.appendChild(el('div', { className: 'fl-chat-turn fl-chat-turn--assistant', dataset: { blockId: blockObj.id } }, [
       el('div', { className: 'fl-chat-turn-head' }, [
-        el('span', { className: 'fl-chat-role', textContent: isRefusal ? 'Assistant Reply (Audited Live)' : 'FreedomLabs Built-In Truth Engine (Audited Live)' }),
+        el('span', { className: 'fl-chat-role', textContent: isRefusal ? 'Assistant Reply (Audited Live)' : 'Liberator Built-In Truth Engine (Audited Live)' }),
         renderBlockCornerPill(res, tabDef.prompt),
       ]),
       assistantBody,

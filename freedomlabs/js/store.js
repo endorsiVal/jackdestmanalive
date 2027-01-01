@@ -1,15 +1,15 @@
 /**
- * FreedomLabs — Isolated Local-First Persistence Layer & Non-Destructive FreedomAI Interop.
+ * Liberator — Isolated Local-First Persistence Layer & Non-Destructive Liberator Interop.
  *
  * Storage Architecture:
  * - Primary: IndexedDB `FreedomLabsDB_v1` with stores `kv`, `conversations`, `scans`.
  * - Fallback 1: Isolated `localStorage` keys prefixed `freedomlabs_v1_*`.
  * - Fallback 2: In-memory Map (for headless Node.js unit tests or restricted browser contexts).
- * - Multi-tab sync: `BroadcastChannel('freedomlabs_sync_v1')` (never posts to FreedomAI's channel).
+ * - Multi-tab sync: `BroadcastChannel('freedomlabs_sync_v1')` (never posts to Liberator's channel).
  *
- * FreedomAI Interop (Same-Origin Read-Only):
+ * Liberator Interop (Same-Origin Read-Only):
  * - Safely inspects `PipVerveChatDB_v1` (`kv['settings']`) and `localStorage['pip_kv_settings']`
- *   WITHOUT ever creating, upgrading, or mutating FreedomAI's database or keys.
+ *   WITHOUT ever creating, upgrading, or mutating Liberator's database or keys.
  */
 
 export const FREEDOMLABS_DB_NAME = 'FreedomLabsDB_v1';
@@ -88,7 +88,7 @@ function getSafeLocalStorage() {
 }
 
 /**
- * Returns the canonical FreedomLabs UserSettings object (schemaVersion: 1).
+ * Returns the canonical Liberator UserSettings object (schemaVersion: 1).
  */
 export function createDefaultSettings() {
   return {
@@ -222,7 +222,7 @@ function extractSanitizedFreedomAiPayload(rawSettings) {
     const cleanUrl = sanitizeHttpUrlOrEmpty(rawCustom.baseUrl);
     if (cleanUrl) {
       customProvider = {
-        label: typeof rawCustom.label === 'string' ? rawCustom.label.trim() : 'FreedomAI Custom Endpoint',
+        label: typeof rawCustom.label === 'string' ? rawCustom.label.trim() : 'Liberator Custom Endpoint',
         baseUrl: cleanUrl,
         apiKey: typeof rawCustom.apiKey === 'string' ? rawCustom.apiKey.trim() : '',
         modelId: typeof rawCustom.modelId === 'string' ? rawCustom.modelId.trim() : '',
@@ -344,9 +344,9 @@ function readFreedomAiFromLocalStorage() {
 }
 
 /**
- * Strictly read-only probe for same-origin FreedomAI credentials (`PipVerveChatDB_v1`
+ * Strictly read-only probe for same-origin Liberator credentials (`PipVerveChatDB_v1`
  * `kv['settings']` and `localStorage['pip_kv_settings']`).
- * Never creates, upgrades, or mutates FreedomAI storage.
+ * Never creates, upgrades, or mutates Liberator storage.
  */
 export async function probeFreedomAiCredentials() {
   const lsSettings = readFreedomAiFromLocalStorage();
@@ -386,7 +386,7 @@ export async function probeFreedomAiCredentials() {
 export const detectFreedomAICredentials = probeFreedomAiCredentials;
 
 /**
- * Standalone helper to import read-only FreedomAI credentials into a FreedomLabsStore instance.
+ * Standalone helper to import read-only Liberator credentials into a FreedomLabsStore instance.
  */
 export async function importFreedomAICredentials(store = null, options = {}) {
   if (store && typeof store.importFreedomAiKeys === 'function') {
@@ -398,7 +398,7 @@ export async function importFreedomAICredentials(store = null, options = {}) {
 }
 
 /**
- * Isolated FreedomLabs Local-First Store (`FreedomLabsDB_v1`).
+ * Isolated Liberator Local-First Store (`FreedomLabsDB_v1`).
  */
 export class FreedomLabsStore {
   constructor() {
@@ -598,7 +598,7 @@ export class FreedomLabsStore {
     let nextCustom = { ...current.customProvider };
     if (probe.customProvider && (overwriteExisting || !current.customProvider.baseUrl)) {
       nextCustom = {
-        label: probe.customProvider.label || 'FreedomAI Custom Endpoint',
+        label: probe.customProvider.label || 'Liberator Custom Endpoint',
         baseUrl: probe.customProvider.baseUrl,
         apiKey: probe.customProvider.apiKey || '',
         modelId: probe.customProvider.modelId || '',
@@ -910,7 +910,7 @@ export class FreedomLabsStore {
   async importWorkspaceBackup(jsonStr) {
     const parsed = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
     if (!parsed || typeof parsed !== 'object') {
-      throw new Error('Invalid FreedomLabs backup JSON.');
+      throw new Error('Invalid Liberator backup JSON.');
     }
     let importedConversations = 0;
     let importedScans = 0;

@@ -1,5 +1,5 @@
 /**
- * Freedom AI v4 — SOTA Hierarchical Context Management, Prefix-Cache Optimization
+ * Liberator v4 — SOTA Hierarchical Context Management, Prefix-Cache Optimization
  * & Local Inference Server Auto-Discovery (`js/context-engine.js`).
  *
  * Pure zero-dependency ES module (Node 22+ & modern browser ESM compatible).

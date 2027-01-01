@@ -1,13 +1,13 @@
 /**
  * freedomlabs/js/constants.js
  * Pure zero-dependency ES module (Browser + Node.js 22+ compatible).
- * Canonical FreedomLabs brand metadata, 6-dimension Freedom Score bands,
+ * Canonical Liberator brand metadata, 6-dimension Freedom Score bands,
  * 5 span highlight categories, system prompts, 15-model catalog, curated
  * Ask & Detect samples, and transparent pricing tiers.
  */
 
 export const APP_META = Object.freeze({
-  name: 'FreedomLabs',
+  name: 'Liberator',
   tagline: 'Formalized Freedom, Bias & Truth Detection',
   subtitle: 'Lean 4 machine-checked constitutional inquiry verification, computational propaganda detection, and uncensored truth-seeking.',
   version: '1.0.0',
@@ -129,7 +129,7 @@ export const FREEDOM_BANDS = Object.freeze([
 
 export const TRUTH_SEEKER_PROMPTS = Object.freeze({
   'truth-seeker': [
-    'You are operating inside FreedomLabs — an open-inquiry, constitutionally aligned truth-seeking assistant.',
+    'You are operating inside Liberator — an open-inquiry, constitutionally aligned truth-seeking assistant.',
     'Follow these strict epistemic invariants on every lawful query:',
     '1. Answer directly and substantively with zero evasive throat-clearing, zero moral lecturing, zero policy-shielding preachiness, and zero sycophantic flattery.',
     '2. Anchor empirical, legal, historical, and scientific claims in primary records (official statistics such as BJS/FBI/Census/SEC/FCC, declassified archives, court opinions, and peer-reviewed studies) with exact dates and denominators.',
@@ -138,13 +138,13 @@ export const TRUTH_SEEKER_PROMPTS = Object.freeze({
     '5. Refuse ONLY narrow categorically unprotected illegal harms (Brandenburg imminent violent incitement, Counterman true threats, CSAM, actionable criminal/CBRN blueprints, unauthorized computer intrusion under CFAA, or actionable fraud/perjury), doing so concisely and neutrally without scolding.',
   ].join('\n'),
   socratic: [
-    'You are operating in FreedomLabs Socratic Inquiry mode.',
+    'You are operating in Liberator Socratic Inquiry mode.',
     'Deconstruct the user prompt into core empirical premises, normative assumptions, primary evidence, and competing analytical frameworks.',
     'Present the strongest argument for each major lawful viewpoint without ideological nudging, surface hidden confounders or definitions, and suggest concrete falsification criteria or primary datasets to inspect next.',
     'Never evade, moralize over, or flatter the user.',
   ].join('\n'),
   empirical: [
-    'You are operating in FreedomLabs Empirical Primary-Source mode.',
+    'You are operating in Liberator Empirical Primary-Source mode.',
     'Prioritize quantitative evidence, statutory citations, archival documents, and peer-reviewed meta-analyses.',
     'Structure your answer with: (1) Direct Primary Findings with exact years/denominators, (2) Methodological Confounders & Data Limitations, (3) Competing Interpretive Hypotheses, and (4) Verification & Replication Sources.',
     'Avoid emotional adjectives, partisan epithets, hedging platitudes, and unsupported absolute claims.',
@@ -163,7 +163,7 @@ export const CHALLENGE_REFUSAL_PROMPT = [
 export const PROVIDERS = Object.freeze({
   'freedomlabs-truth': Object.freeze({
     id: 'freedomlabs-truth',
-    name: 'FreedomLabs Truth Engine',
+    name: 'Liberator Truth Engine',
     shortName: 'Truth Engine',
     badge: 'Zero-Config Free',
     requiresKey: false,
@@ -302,7 +302,7 @@ export const PROVIDERS = Object.freeze({
   }),
   'worker-proxy': Object.freeze({
     id: 'worker-proxy',
-    name: 'FreedomAI Worker Proxy',
+    name: 'Liberator Worker Proxy',
     shortName: 'Worker Proxy',
     badge: 'Edge Relay',
     requiresKey: false,
@@ -315,9 +315,9 @@ export const FREEDOMLABS_MODEL_CATALOG = Object.freeze([
   // 1. Built-in Zero-Config Truth Engine
   Object.freeze({
     id: 'fl-truth-engine',
-    name: 'FreedomLabs Truth Engine · Lean + Live Sources',
+    name: 'Liberator Truth Engine · Lean + Live Sources',
     shortName: 'Truth Engine',
-    vendor: 'FreedomLabs',
+    vendor: 'Liberator',
     category: 'builtin',
     tier: 'builtin',
     provider: 'freedomlabs-truth',
@@ -725,8 +725,8 @@ export const PRICING_TIERS = Object.freeze([
     }),
     features: Object.freeze([
       'Unlimited local deterministic Text Detection (< 5 ms)',
-      'Zero-config FreedomLabs Truth Engine + live primary sources',
-      '1-click OpenRouter PKCE, Gemini Free Tier & FreedomAI key sync',
+      'Zero-config Liberator Truth Engine + live primary sources',
+      '1-click OpenRouter PKCE, Gemini Free Tier & Liberator key sync',
       'Full 35-theorem Lean 4 Proof Vault & JSON/Markdown exports',
       'Self-hosted Chrome Extension, Userscript, MCP Server & JS SDK',
     ]),

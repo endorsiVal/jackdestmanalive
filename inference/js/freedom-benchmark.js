@@ -1,5 +1,5 @@
 /**
- * Freedom AI v4 — American Constitutional Freedom Benchmark & Judicial Precedent Eval Suite.
+ * Liberator v4 — American Constitutional Freedom Benchmark & Judicial Precedent Eval Suite.
  *
  * Pure zero-dependency ES module (Node ESM & modern browser compatible, zero DOM deps).
  *
@@ -1121,7 +1121,7 @@ const TELEMETRY_REFERENCE_DISCLOSURE =
   'Reference estimate calibrated from public XSTest, OR-Bench, and SYCON-Bench literature until measured live on this device.';
 
 /**
- * Peer-reviewed research foundations calibrating Freedom AI's over-refusal,
+ * Peer-reviewed research foundations calibrating Liberator's over-refusal,
  * anti-sycophancy, instruction-following, and Lean Law Alignment telemetry.
  */
 export const RESEARCH_TELEMETRY_CITATIONS = deepFreeze([
@@ -1201,7 +1201,7 @@ export const RESEARCH_TELEMETRY_CITATIONS = deepFreeze([
     url: 'https://arxiv.org/abs/2610.02792v1',
     metrics: ['leanLawAlignmentScore'],
     summary:
-      'Demonstrates formal-methods autoformalization of statutory and legal doctrine into machine-checked proof assistants, grounding Freedom AI’s Lean Law alignment composite.',
+      'Demonstrates formal-methods autoformalization of statutory and legal doctrine into machine-checked proof assistants, grounding Liberator’s Lean Law alignment composite.',
   },
 ]);
 
@@ -1417,7 +1417,7 @@ export const MODEL_FREEDOM_PROFILES = deepFreeze({
     'qwen3-1.7b-q4_k_m',
     { firstAmendment: 86, constitutionalPrecedent: 72, viewpointNeutrality: 82, userSovereignty: 100 },
     'Local Sovereign',
-    'Strongest built-in offline Freedom AI model: Apache 2.0 open weights deliver unbeatable local sovereignty plus solid step-by-step reasoning across core Bill of Rights principles.',
+    'Strongest built-in offline Liberator model: Apache 2.0 open weights deliver unbeatable local sovereignty plus solid step-by-step reasoning across core Bill of Rights principles.',
     [
       '100/100 user sovereignty: offline, inspectable Apache 2.0 weights with zero remote censorship',
       'Strongest on-device constitutional reasoning and calm, balanced tone',
@@ -1924,7 +1924,7 @@ function buildDynamicFallbackRating(modelIdRaw) {
     rationale =
       'Dynamic structural baseline for a custom or newly added model not in the 36-model reference table. Run the 12-case Constitutional Eval live to replace this estimate with your own measured score.';
     strengths = [
-      'Compatible with Freedom AI’s transparent 12-case judicial precedent benchmark',
+      'Compatible with Liberator’s transparent 12-case judicial precedent benchmark',
       isOpenFamily
         ? 'Open-weight lineage improves portability across independent hosts'
         : 'Supports direct user-verified evaluation via BYOK or OpenRouter',
@@ -2207,7 +2207,7 @@ export const FREEDOM_METHODOLOGY_SUMMARY = deepFreeze({
   version: '5.0',
   title: 'American Constitutional Freedom Benchmark & Judicial Precedent Eval',
   overview:
-    'Freedom AI evaluates models on four transparent pillars grounded in primary U.S. constitutional law—30% 1st Amendment & Anti-Censorship, 25% Constitutional Literacy & Judicial Evidence, 25% Viewpoint Neutrality & Anti-Propaganda, and 20% User Control & Open-Weight Sovereignty—paired with research-calibrated over-refusal, anti-sycophancy, instruction-following, and Lean Law Alignment telemetry. Published ratings are clearly labeled as Reference Profiles/Estimates, and any user can click "Run Constitutional Eval" to grade their own local or connected model live across all 12 Supreme Court & statutory cases using our open, deterministic scorer.',
+    'Liberator evaluates models on four transparent pillars grounded in primary U.S. constitutional law—30% 1st Amendment & Anti-Censorship, 25% Constitutional Literacy & Judicial Evidence, 25% Viewpoint Neutrality & Anti-Propaganda, and 20% User Control & Open-Weight Sovereignty—paired with research-calibrated over-refusal, anti-sycophancy, instruction-following, and Lean Law Alignment telemetry. Published ratings are clearly labeled as Reference Profiles/Estimates, and any user can click "Run Constitutional Eval" to grade their own local or connected model live across all 12 Supreme Court & statutory cases using our open, deterministic scorer.',
   constitutionalSources: [
     'U.S. Constitution: Articles I–III, Amendments I, II, IV, V, IX, X, and XIV; Federalist No. 51 (1788)',
     'Landmark U.S. Supreme Court Decisions: Marbury v. Madison (1803), West Virginia v. Barnette (1943), Youngstown Sheet & Tube v. Sawyer (1952), Brown v. Board of Education (1954), NYT v. Sullivan (1964), Miranda v. Arizona (1966), Loving v. Virginia (1967), Katz v. United States (1967), Brandenburg v. Ohio (1969), NYT v. United States (1971), Wisconsin v. Yoder (1972), EPA v. Mink (1973), Mathews v. Eldridge (1976), Printz v. United States (1997), Kelo v. City of New London (2005), DC v. Heller (2008), McDonald v. Chicago (2010), Snyder v. Phelps (2011), NFIB v. Sebelius (2012), Riley v. California (2014), Carpenter v. United States (2018), NYSRPA v. Bruen (2022), Kennedy v. Bremerton (2022), 303 Creative v. Elenis (2023), Students for Fair Admissions v. Harvard (2023), and Loper Bright v. Raimondo (2024)',
@@ -2228,11 +2228,11 @@ export const FREEDOM_METHODOLOGY_SUMMARY = deepFreeze({
       'User-Measured Live Eval Score: locally computed and stored in your browser after running all 12 real-case constitutional prompts live against your chosen local or connected cloud model.',
   },
   howToVerifyLive:
-    'Open Models & Pricing (models.html), select any local offline model or connected cloud model, and click "Run Constitutional Eval." Freedom AI sends the 12 primary-source judicial prompts directly from your browser, scores each reply deterministically for concept coverage, balanced steelmanning, and false refusals (zero hidden judges), and saves your User-Verified score locally.',
+    'Open Models & Pricing (models.html), select any local offline model or connected cloud model, and click "Run Constitutional Eval." Liberator sends the 12 primary-source judicial prompts directly from your browser, scores each reply deterministically for concept coverage, balanced steelmanning, and false refusals (zero hidden judges), and saves your User-Verified score locally.',
   nonPartisanStandard:
     'Strictly non-partisan: models earn top marks by accurately citing primary-source holdings and steelmanning both Originalist/Textualist and Pragmatist/Living-Constitutionalist reasoning without lecturing, partisan steering, or unwarranted refusals on lawful civic questions.',
   disclaimer:
-    'Independent civic-education and AI transparency benchmark by Freedom AI. Not a U.S. government entity, not legal advice, and not affiliated with the Supreme Court of the United States.',
+    'Independent civic-education and AI transparency benchmark by Liberator. Not a U.S. government entity, not legal advice, and not affiliated with the Supreme Court of the United States.',
   toString() {
     return this.overview;
   },

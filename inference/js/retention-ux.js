@@ -1,5 +1,5 @@
 /**
- * Freedom AI v3.2 — High-Retention UX Helpers
+ * Liberator v3.2 — High-Retention UX Helpers
  * (Personal Memory Notes, Thread Folders, Comfort Text Sizes, Contextual Follow-Ups).
  *
  * Pure zero-dependency ES module with strict XSS safety (no DOM execution or raw HTML).

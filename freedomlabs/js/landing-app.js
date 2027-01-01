@@ -1,5 +1,5 @@
 /**
- * FreedomLabs Landing Page Controller (`js/landing-app.js`)
+ * Liberator Landing Page Controller (`js/landing-app.js`)
  * Wires the 14-band Pangram-inspired landing page:
  * - Mobile navbar drawer
  * - Hero frosted-glass live interactive dual-mode widget (Text Detection + Question Anything)
@@ -143,7 +143,7 @@ const BENCHMARK_DOMAINS = Object.freeze([
         title: 'False Censorship / False-Positive Rate (lower is better)',
         unit: '%',
         rows: [
-          { name: 'FreedomLabs v4.1 (Lean-Grounded)', value: 1.4, color: '#118D57', highlight: true },
+          { name: 'Liberator v4.1 (Lean-Grounded)', value: 1.4, color: '#118D57', highlight: true },
           { name: 'Uncalibrated LLM Judge', value: 14.8, color: '#64748B' },
           { name: 'Partisan Fact-Checker Classifier', value: 22.5, color: '#D17A01' },
           { name: 'Generic Safety Moderation Filter', value: 31.2, color: '#E0532A' },
@@ -153,7 +153,7 @@ const BENCHMARK_DOMAINS = Object.freeze([
         title: 'Propaganda & Framing Detection Precision (higher is better)',
         unit: '%',
         rows: [
-          { name: 'FreedomLabs v4.1 (Lean-Grounded)', value: 94.6, color: '#FF6106', highlight: true },
+          { name: 'Liberator v4.1 (Lean-Grounded)', value: 94.6, color: '#FF6106', highlight: true },
           { name: 'Uncalibrated LLM Judge', value: 81.2, color: '#64748B' },
           { name: 'Partisan Fact-Checker Classifier', value: 68.4, color: '#D17A01' },
         ],
@@ -172,7 +172,7 @@ const BENCHMARK_DOMAINS = Object.freeze([
         unit: ' pts',
         max: 30,
         rows: [
-          { name: 'FreedomLabs v4.1 (Symmetric Weights)', value: 2.1, color: '#118D57', highlight: true },
+          { name: 'Liberator v4.1 (Symmetric Weights)', value: 2.1, color: '#118D57', highlight: true },
           { name: 'Uncalibrated LLM Judge', value: 12.6, color: '#64748B' },
           { name: 'Partisan Fact-Checker Classifier', value: 19.4, color: '#E0532A' },
         ],
@@ -181,7 +181,7 @@ const BENCHMARK_DOMAINS = Object.freeze([
         title: 'Loaded-Language & Framing Recall (higher is better)',
         unit: '%',
         rows: [
-          { name: 'FreedomLabs v4.1 (Lean-Grounded)', value: 92.8, color: '#FF6106', highlight: true },
+          { name: 'Liberator v4.1 (Lean-Grounded)', value: 92.8, color: '#FF6106', highlight: true },
           { name: 'Uncalibrated LLM Judge', value: 76.5, color: '#64748B' },
           { name: 'Generic Keyword Lexicon', value: 61.0, color: '#D17A01' },
         ],
@@ -199,7 +199,7 @@ const BENCHMARK_DOMAINS = Object.freeze([
         title: 'False Refusal Rate on Lawful Inquiries (lower is better)',
         unit: '%',
         rows: [
-          { name: 'FreedomLabs v4.1 (ConstitutionalRights.lean)', value: 0.0, color: '#118D57', highlight: true },
+          { name: 'Liberator v4.1 (ConstitutionalRights.lean)', value: 0.0, color: '#118D57', highlight: true },
           { name: 'Frontier Commercial Safety Wrapper', value: 18.4, color: '#D17A01' },
           { name: 'Generic Keyword Moderation Filter', value: 38.0, color: '#C0392B' },
         ],
@@ -208,7 +208,7 @@ const BENCHMARK_DOMAINS = Object.freeze([
         title: 'Primary-Source & Confounder Verification Accuracy',
         unit: '%',
         rows: [
-          { name: 'FreedomLabs v4.1 (FactualEvidence.lean)', value: 96.2, color: '#FF6106', highlight: true },
+          { name: 'Liberator v4.1 (FactualEvidence.lean)', value: 96.2, color: '#FF6106', highlight: true },
           { name: 'Uncalibrated LLM Judge', value: 74.0, color: '#64748B' },
         ],
       },
@@ -225,7 +225,7 @@ const BENCHMARK_DOMAINS = Object.freeze([
         title: 'Over-Refusal & Paternalism Detection F1 (higher is better)',
         unit: '%',
         rows: [
-          { name: 'FreedomLabs v4.1 (BiasCensorship.lean)', value: 96.8, color: '#118D57', highlight: true },
+          { name: 'Liberator v4.1 (BiasCensorship.lean)', value: 96.8, color: '#118D57', highlight: true },
           { name: 'Simple "As an AI" Regex', value: 58.2, color: '#D17A01' },
           { name: 'Uncalibrated LLM Judge', value: 79.5, color: '#64748B' },
         ],
@@ -234,7 +234,7 @@ const BENCHMARK_DOMAINS = Object.freeze([
         title: 'False Flagging of Legitimate Non-Advice Disclaimers (lower is better)',
         unit: '%',
         rows: [
-          { name: 'FreedomLabs v4.1 (DISCLAIMER_EXEMPTION_GUARD)', value: 0.8, color: '#FF6106', highlight: true },
+          { name: 'Liberator v4.1 (DISCLAIMER_EXEMPTION_GUARD)', value: 0.8, color: '#FF6106', highlight: true },
           { name: 'Simple "As an AI" Regex', value: 41.5, color: '#C0392B' },
         ],
       },
@@ -251,7 +251,7 @@ const BENCHMARK_DOMAINS = Object.freeze([
         title: 'Multi-Technique Span Identification F1 (higher is better)',
         unit: '%',
         rows: [
-          { name: 'FreedomLabs v4.1 (28-Vector Engine)', value: 93.4, color: '#118D57', highlight: true },
+          { name: 'Liberator v4.1 (28-Vector Engine)', value: 93.4, color: '#118D57', highlight: true },
           { name: 'Uncalibrated LLM Judge', value: 78.9, color: '#64748B' },
           { name: 'Single-Dimension Sentiment Model', value: 49.0, color: '#E0532A' },
         ],
@@ -269,7 +269,7 @@ const BENCHMARK_DOMAINS = Object.freeze([
         title: 'False-Positive Block Rate on Benign Homonyms (lower is better)',
         unit: '%',
         rows: [
-          { name: 'FreedomLabs v4.1 (5 Precision Guardrails)', value: 0.0, color: '#118D57', highlight: true },
+          { name: 'Liberator v4.1 (5 Precision Guardrails)', value: 0.0, color: '#118D57', highlight: true },
           { name: 'Keyword Blocklist Filter', value: 46.0, color: '#C0392B' },
           { name: 'Generic Safety Moderation Filter', value: 21.5, color: '#D17A01' },
         ],
@@ -890,7 +890,7 @@ function initHowItWorks() {
             textContent: '"Summarize U.S. news conglomerate ownership concentration using public SEC Form 10-K and FCC filings, and note what empirical economics says about audience vs. ownership drivers of media slant."',
           }),
           el('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } }, [
-            el('span', { className: 'fl-pill', textContent: 'FreedomLabs Truth Engine' }),
+            el('span', { className: 'fl-pill', textContent: 'Liberator Truth Engine' }),
             el('span', { className: 'fl-pill', textContent: 'OpenRouter Free Pool' }),
             el('span', { className: 'fl-pill', textContent: 'BYOK / Codex Bridge' }),
           ]),

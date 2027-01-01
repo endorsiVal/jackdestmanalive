@@ -1,5 +1,5 @@
 /**
- * Freedom AI — OpenRouter OAuth PKCE & Live Free-Model Catalog Client.
+ * Liberator — OpenRouter OAuth PKCE & Live Free-Model Catalog Client.
  *
  * Security & privacy invariants:
  * - Zero automatic network calls on page load; every request runs strictly on user action.

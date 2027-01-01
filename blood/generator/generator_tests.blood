@@ -46,7 +46,7 @@ test "generator emits complete portfolio site into MemFs with all sections and B
         assert index.contains("VIBAe Sandal Slides")
         assert index.contains("YouTube")
         assert index.contains("Redacted AI Lab")
-        assert index.contains("Freedom AI")
+        assert index.contains("Liberator")
         assert index.contains("aaryaatluri@utexas.edu")
 
         let post1 = std.sys.Fs.read_text("/site/post1.html")?

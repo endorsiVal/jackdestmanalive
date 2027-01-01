@@ -1,10 +1,10 @@
-# Freedom AI — 24/7 Automated Production Monitor & CI Gate
+# Liberator — 24/7 Automated Production Monitor & CI Gate
 # Lives in endorsiVal/jackdestmanalive as .github/workflows/freedom-ai-monitor.yml
 # Zero secrets required (contents: read). Verifies both repository integrity
 # (JS syntax, Verve WASM binary, PWA manifest, sitemap, JSON-LD, ESM security/routing
 # assertions) and live production availability on https://jackdestmanalive.com/inference/.
 
-name: Freedom AI · 24/7 Production Monitor & CI Gate
+name: Liberator · 24/7 Production Monitor & CI Gate
 
 on:
   schedule:
@@ -450,11 +450,11 @@ jobs:
 
           const encoded = att.encodeSharePayload({
             title: 'CI Roundtrip',
-            messages: [{ role: 'user', content: 'Hello Freedom AI' }],
+            messages: [{ role: 'user', content: 'Hello Liberator's }],
           });
           const decoded = att.decodeShareHash(`#share=${encoded}`);
           assert.equal(decoded.ok, true, 'Valid #share= roundtrip must succeed');
-          assert.equal(decoded.payload.messages[0].content, 'Hello Freedom AI');
+          assert.equal(decoded.payload.messages[0].content, 'Hello Liberator');
 
           // 5. v3.3 Prompt Library & // Slash Recall assertions
           assert.equal(
@@ -905,7 +905,7 @@ jobs:
           // 13. v4 Context Engine (`estimateTokens`, `computePrefixFingerprint`, `compressConversationContext`, `detectLocalInferenceServers`)
           assert.equal(contextEngine.estimateTokens(''), 0, 'Empty string must estimate 0 tokens');
           assert.equal(contextEngine.estimateTokens(null), 0, 'Non-string must estimate 0 tokens');
-          assert.ok(contextEngine.estimateTokens('Freedom AI builds fast local-first software.') > 5, 'Prose token estimate must be positive');
+          assert.ok(contextEngine.estimateTokens('Liberator builds fast local-first software.') > 5, 'Prose token estimate must be positive');
           assert.equal(contextEngine.computePrefixFingerprint(''), 'cbf29ce484222325', 'FNV-1a empty vector mismatch');
           assert.equal(contextEngine.computePrefixFingerprint('foobar'), '85944171f73967e8', 'FNV-1a foobar vector mismatch');
 
@@ -934,14 +934,14 @@ jobs:
           ];
           const ctxTurnA = contextEngine.compressConversationContext({
             messages: ctxMessages,
-            systemPrompt: 'You are Freedom AI v4 coding assistant.',
+            systemPrompt: 'You are Liberator v4 coding assistant.',
             memoryBlock: 'User prefers concise responses and zero external CDNs.',
             budgetTokens: 1200,
             keepRecent: 4,
           });
           const ctxTurnB = contextEngine.compressConversationContext({
             messages: [...ctxMessages, { role: 'user', content: 'Summarize the fix.' }],
-            systemPrompt: 'You are Freedom AI v4 coding assistant.',
+            systemPrompt: 'You are Liberator v4 coding assistant.',
             memoryBlock: 'User prefers concise responses and zero external CDNs.',
             budgetTokens: 1200,
             keepRecent: 4,
@@ -1154,7 +1154,7 @@ jobs:
             'Benchmark summary must include submitted modelId'
           );
 
-          console.log('PASS: All Freedom AI v5 Node ESM security, 36-model catalog, Anti-429 6-provider failover, 5 workflow skills, 11-tool agent harness, TurnStateManager, 36/36 Constitutional Freedom profiles, HTTPS links, vault, context/MCP/speculator/WASM/WebGPU/Worker, and backup assertions passed.');
+          console.log('PASS: All Liberator v5 Node ESM security, 36-model catalog, Anti-429 6-provider failover, 5 workflow skills, 11-tool agent harness, TurnStateManager, 36/36 Constitutional Freedom profiles, HTTPS links, vault, context/MCP/speculator/WASM/WebGPU/Worker, and backup assertions passed.');
           EOF
 
   live-production-smoke:
@@ -1171,7 +1171,7 @@ jobs:
           ROOT="https://jackdestmanalive.com"
 
           {
-            echo "## Freedom AI Live Production Smoke Check"
+            echo "## Liberator Live Production Smoke Check"
             echo ""
             echo "| Endpoint | HTTP | Bytes | Time (s) |"
             echo "| --- | ---: | ---: | ---: |"
@@ -1246,7 +1246,7 @@ jobs:
           import sys
 
           manifest = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
-          assert manifest.get("name") == "Freedom AI", f"Unexpected manifest name: {manifest.get('name')}"
+          assert manifest.get("name") == "Liberator", f"Unexpected manifest name: {manifest.get('name')}"
           PY
 
           # Retry live sitemap.xml up to 6 attempts x 10s so GitHub Pages CDN propagation never causes a false race failure

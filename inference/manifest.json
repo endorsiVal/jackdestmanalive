@@ -1,6 +1,6 @@
 {
-  "name": "Freedom AI",
-  "short_name": "Freedom AI",
+  "name": "Liberator",
+  "short_name": "Liberator",
   "description": "Every frontier AI model at 0% markup. Run free private on-device models or stream 28 open- and closed-source frontier models at raw provider cost, plus an isolated Code Studio.",
   "start_url": "/inference/",
   "scope": "/inference/",

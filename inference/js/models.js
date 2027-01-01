@@ -1,5 +1,5 @@
 /**
- * Freedom AI — Complete 36-Model Open-Source, Free-Cloud & Closed-Source Frontier Catalog.
+ * Liberator — Complete 36-Model Open-Source, Free-Cloud & Closed-Source Frontier Catalog.
  *
  * Categories (4):
  * - local (6): 100% free on-device WebGPU / WASM SIMD models ($0.00, private offline)
@@ -15,7 +15,7 @@
  */
 
 export const PIP_DEFAULT_SYSTEM =
-  'You are Freedom AI (with Pip), a fast, clear, trustworthy AI companion built to help everyday Americans ' +
+  'You are Liberator (with Pip), a fast, clear, trustworthy AI companion built to help everyday Americans ' +
   'save time, save thousands of dollars, decode complex paperwork, and build software effortlessly. ' +
   'Write in crisp, plain English with zero fluff, practical numbered steps, and clear scripts or code.';
 
@@ -169,7 +169,7 @@ export const SUBSCRIPTION_BRIDGES = [
     requiresApiKey: false,
     officialUrl: '',
     description:
-      'Consumer ChatGPT Plus, Claude Pro, Antigravity, and Gemini web plans do not expose browser OAuth to third-party web apps. Copy a Freedom AI Context Packet into your existing subscription and paste back the reply for auto-patching and isolated sandbox testing.',
+      'Consumer ChatGPT Plus, Claude Pro, Antigravity, and Gemini web plans do not expose browser OAuth to third-party web apps. Copy a Liberator Context Packet into your existing subscription and paste back the reply for auto-patching and isolated sandbox testing.',
   },
 ];
 

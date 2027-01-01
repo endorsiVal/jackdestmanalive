@@ -1,6 +1,6 @@
 {
-  "name": "FreedomLabs — Freedom & Truth Detection",
-  "short_name": "FreedomLabs",
+  "name": "Liberator — Freedom & Truth Detection",
+  "short_name": "Liberator",
   "description": "Detect propaganda, media bias, and AI censorship with formalized Lean 4 constitutional proofs — or ask any lawful question across uncensored and frontier models.",
   "start_url": "/freedomlabs/dashboard.html",
   "scope": "/freedomlabs/",

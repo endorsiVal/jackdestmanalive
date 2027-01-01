@@ -1,5 +1,5 @@
 /**
- * Freedom AI American Heritage Flag Emblem & Sculpted Shield Crest.
+ * Liberator American Heritage Flag Emblem & Sculpted Shield Crest.
  *
  * Palette (Modern American Heritage):
  * - Union Navy (Canton):      #1B2E4B -> #243B61

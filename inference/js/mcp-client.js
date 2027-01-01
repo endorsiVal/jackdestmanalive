@@ -1,5 +1,5 @@
 /**
- * Freedom AI v4 — Standards-Compliant MCP (Model Context Protocol) Streamable HTTP /
+ * Liberator v4 — Standards-Compliant MCP (Model Context Protocol) Streamable HTTP /
  * JSON-RPC 2.0 Client + Zero-Trust Permission Gate + Common Tool Pack (`js/mcp-client.js`).
  *
  * Pure zero-dependency ES module (Node 22+ & modern browser ESM compatible).
@@ -206,7 +206,7 @@ export const COMMON_MCP_TOOLS = deepFreeze([
     name: 'living_memory_retrieve',
     title: 'Living Memory Retrieve',
     description:
-      'Retrieve relevant distilled user insights and episodic anchors from Freedom AI local Living Memory (read-only, strictly skips Temp Chats).',
+      'Retrieve relevant distilled user insights and episodic anchors from Liberator local Living Memory (read-only, strictly skips Temp Chats).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -323,7 +323,7 @@ function matchesAnyPrefix(name, actionSeg, prefixes) {
 }
 
 /**
- * Classifies an MCP or built-in tool call under Freedom AI's Zero-Trust Permission Gate.
+ * Classifies an MCP or built-in tool call under Liberator's Zero-Trust Permission Gate.
  *
  * @param {string} toolName
  * @param {object} [toolMeta={}]
@@ -378,12 +378,12 @@ export function classifyToolRisk(toolName, toolMeta = {}) {
     };
   }
 
-  // 4. Built-in Freedom AI read-only tools.
+  // 4. Built-in Liberator read-only tools.
   if (BUILTIN_READ_ONLY_TOOLS.has(lower)) {
     return {
       risk: 'read-only',
       requiresApproval: false,
-      reason: `Built-in read-only Freedom AI tool "${rawName}".`,
+      reason: `Built-in read-only Liberator tool "${rawName}".`,
     };
   }
 

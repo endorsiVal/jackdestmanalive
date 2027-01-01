@@ -1,5 +1,5 @@
 /**
- * FreedomLabs Dashboard — Plugins, Chrome Extension v2 Telemetry, MCP Server, SDK Playground & Pricing View (#plugins)
+ * Liberator Dashboard — Plugins, Chrome Extension v2 Telemetry, MCP Server, SDK Playground & Pricing View (#plugins)
  * Installable Chrome Extension v2.0 (.zip + SHA-256 manifest hydration + Live Simulator),
  * Browser Extension Telemetry Importer & Live Domain Reputation Ledger, Tampermonkey Userscript (.user.js),
  * Node 22 MCP Server (.mjs), JS SDK + live Playground, and 4-tier pricing.
@@ -45,7 +45,7 @@ const EXT_TELEMETRY_EVENT = 'freedomlabs:ext-telemetry-updated';
 
 const EXT_MANIFEST_FALLBACK = Object.freeze({
   schemaVersion: '2.0',
-  name: 'FreedomLabs Chrome Extension',
+  name: 'Liberator Chrome Extension',
   version: '2.0.0',
   releaseDate: '2026-12-21',
   minimumChromeVersion: '116',
@@ -681,7 +681,7 @@ export function createView(initialCtx) {
 
     return el('div', { className: 'fl-code-block' }, [
       el('div', { className: 'fl-code-header' }, [
-        el('span', { className: 'fl-mono', style: { whiteSpace: 'nowrap' }, title: `FreedomLabs SDK v${SDK_VERSION || '1.0.0'}`, textContent: 'Response JSON' }),
+        el('span', { className: 'fl-mono', style: { whiteSpace: 'nowrap' }, title: `Liberator SDK v${SDK_VERSION || '1.0.0'}`, textContent: 'Response JSON' }),
         el('div', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' } }, [
           ...headerBadges,
           el('button', {
@@ -772,7 +772,7 @@ export function createView(initialCtx) {
     const steps = [
       'Download and unzip freedomlabs-chrome-extension.zip (zero external dependencies).',
       'Open chrome://extensions (or brave://extensions / edge://extensions) and enable Developer Mode in the top-right.',
-      'Click "Load unpacked", select the extracted folder, and pin FreedomLabs — browse X, News, Wikipedia, or ChatGPT with live inline highlights & Telemetry HUD.'
+      'Click "Load unpacked", select the extracted folder, and pin Liberator — browse X, News, Wikipedia, or ChatGPT with live inline highlights & Telemetry HUD.'
     ];
 
     const leftCol = el('div', {
@@ -995,7 +995,7 @@ export function createView(initialCtx) {
         id: 'mcp',
         badge: 'Node 22+ · Stdio JSON-RPC',
         badgeCls: 'fl-badge-lean',
-        title: 'FreedomLabs MCP Server',
+        title: 'Liberator MCP Server',
         desc: 'Give Claude Code, Cursor, and Antigravity 4 read-only Lean-verified tools: freedomlabs_trace_prompt_legality, freedomlabs_analyze_text, freedomlabs_audit_model_response, and freedomlabs_lookup_lean_evidence.',
         primaryHref: './plugins/mcp/freedomlabs-mcp.mjs',
         primaryDownload: 'freedomlabs-mcp.mjs',
@@ -1578,7 +1578,7 @@ export function createView(initialCtx) {
           el('h4', { className: 'fl-serif', style: { fontSize: '1.35rem' }, textContent: 'No Chrome Extension Telemetry Synced Yet' }),
           el('p', {
             style: { maxWidth: '580px', fontSize: '0.84375rem', color: 'var(--fl-ink-secondary)', lineHeight: '1.55' },
-            textContent: 'Browse with FreedomLabs Chrome Extension v2 and click "Sync to FreedomLabs Dashboard" in the popup, HUD, or Side Panel — or import any exported freedomlabs-telemetry-*.json bundle offline.'
+            textContent: 'Browse with Liberator Chrome Extension v2 and click "Sync to Liberator Dashboard" in the popup, HUD, or Side Panel — or import any exported freedomlabs-telemetry-*.json bundle offline.'
           }),
           el('div', { style: { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px', marginTop: '4px' } }, [
             el('button', {
@@ -1797,7 +1797,7 @@ export function createView(initialCtx) {
             disabled: isCurrent,
             onClick: () => {
               if (tier.id === 'enterprise') {
-                copyToClipboard('Enterprise Inquiry: FreedomLabs VPC / Custom Lean 4 Formalization', 'Copied enterprise template');
+                copyToClipboard('Enterprise Inquiry: Liberator VPC / Custom Lean 4 Formalization', 'Copied enterprise template');
               } else {
                 activateLicense(tier.id, tier.id === 'free' ? '' : `FL-${tier.id.toUpperCase()}-DEMO-2026`);
               }
@@ -1841,7 +1841,7 @@ export function createView(initialCtx) {
         el('div', { className: 'fl-view-header' }, [
           el('div', {}, [
             el('h2', { className: 'fl-view-title', textContent: 'Plugins, Chrome Extension v2 & Developer SDK' }),
-            el('p', { className: 'fl-view-subtitle', textContent: 'Install self-contained zero-dependency FreedomLabs tools everywhere you read, prompt, or build.' })
+            el('p', { className: 'fl-view-subtitle', textContent: 'Install self-contained zero-dependency Liberator tools everywhere you read, prompt, or build.' })
           ]),
           el('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' } }, [
             el('span', { className: `fl-badge ${tier === 'FREE' ? 'fl-badge-lean' : 'fl-badge-orange'}`, textContent: `Plan: ${tier}` }),

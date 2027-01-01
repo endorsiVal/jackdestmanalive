@@ -1,5 +1,5 @@
 /**
- * Freedom AI v3.3 — Saved Answers, Personal Prompt Library & `//` Slash Prompt Recall.
+ * Liberator v3.3 — Saved Answers, Personal Prompt Library & `//` Slash Prompt Recall.
  *
  * Pure zero-dependency ES module, Node ESM importable with zero DOM dependencies
  * and strict XSS & prototype-pollution safety (plain validated strings only).

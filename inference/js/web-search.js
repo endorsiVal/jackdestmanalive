@@ -1,5 +1,5 @@
 /**
- * Freedom AI — Multi-Source Public Web Search & Verified Merchant/Biller Links.
+ * Liberator — Multi-Source Public Web Search & Verified Merchant/Biller Links.
  *
  * Queries CORS-friendly public endpoints (Wikipedia REST API, DuckDuckGo Instant
  * Answer API, and Hacker News Algolia Search API) in parallel with short timeouts

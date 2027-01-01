@@ -1,5 +1,5 @@
 /**
- * FreedomLabs Dashboard — Lean 4 Proof Vault View (#proofs)
+ * Liberator Dashboard — Lean 4 Proof Vault View (#proofs)
  * Displays live SHA-256 verification status of proof-manifest.json, searchable theorems across
  * ConstitutionalRights.lean, BiasCensorship.lean, FactualEvidence.lean, FreedomLabs.lean,
  * interactive syntax-highlighted Lean code viewer, Factual Evidence primary-source vault browser,

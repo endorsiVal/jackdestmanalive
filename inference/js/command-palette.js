@@ -1,5 +1,5 @@
 /**
- * Freedom AI — Keyboard-First Command Palette (`Cmd/Ctrl + K`).
+ * Liberator — Keyboard-First Command Palette (`Cmd/Ctrl + K`).
  *
  * Fuzzy/substring search across Quick Actions, All Models (showing category
  * badge and cost label), and Saved Threads. Fully accessible (`role="dialog"`,

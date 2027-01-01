@@ -1,5 +1,5 @@
 /**
- * FreedomLabs Dashboard — History View (#history)
+ * Liberator Dashboard — History View (#history)
  * Searchable, filterable archive of Text Detection scans & Question Anything threads
  * styled identically to Pangram's History table, with Collections, reopen-in-view,
  * delete, and JSON/CSV export.

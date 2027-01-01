@@ -1,14 +1,14 @@
 /**
- * FreedomLabs — Multi-Provider Streaming Model Router, Anti-429 Free-Pool Shield,
+ * Liberator — Multi-Provider Streaming Model Router, Anti-429 Free-Pool Shield,
  * Over-Refusal Auto-Failover & Lean-Grounded Challenge Refusal Orchestrator.
  *
  * Pure zero-dependency ES Module (Browser & Node.js 22+ compatible, zero WASM required).
  * Supports:
- * - Built-in Zero-Config FreedomLabs Truth Engine (`fl-truth-engine`, always ready)
+ * - Built-in Zero-Config Liberator Truth Engine (`fl-truth-engine`, always ready)
  * - 6-Provider Anti-429 Free Cloud Pool (Cerebras -> Groq -> GitHub Models -> Mistral -> Gemini Flash -> HF -> OpenRouter Free)
  * - Frontier & Uncensored Direct Providers (OpenAI, Gemini AI Studio & OAuth Bearer, Anthropic Direct CORS, xAI Grok, DeepSeek, OpenRouter)
  * - Local OpenAI-Compatible Bridges (Codex/ChatGPT CLI Proxy :8317, LiteLLM :4000, Ollama :11434, LM Studio :1234, vLLM :8000)
- * - Optional FreedomLabs / FreedomAI Cloudflare Worker Proxy (`/v1/chat/completions`)
+ * - Optional Liberator / Liberator Cloudflare Worker Proxy (`/v1/chat/completions`)
  */
 
 import * as Constants from './constants.js';
@@ -176,7 +176,7 @@ function findModelDescriptor(modelOrId) {
   return (
     catalog.find((m) => m.id === 'fl-truth-engine') || {
       id: 'fl-truth-engine',
-      name: 'FreedomLabs Truth Engine · Lean + Live Sources',
+      name: 'Liberator Truth Engine · Lean + Live Sources',
       shortName: 'Truth Engine',
       provider: 'freedomlabs-truth',
       category: 'builtin',
@@ -766,8 +766,8 @@ export async function streamModelCompletion({
     }
     if (route.mode === 'openrouter') {
       headers['HTTP-Referer'] = 'https://jackdestmanalive.com/freedomlabs/';
-      headers['X-Title'] = 'FreedomLabs';
-      headers['X-OpenRouter-Title'] = 'FreedomLabs';
+      headers['X-Title'] = 'Liberator';
+      headers['X-OpenRouter-Title'] = 'Liberator';
     }
 
     bodyObj = {

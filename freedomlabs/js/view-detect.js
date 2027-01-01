@@ -1,5 +1,5 @@
 /**
- * FreedomLabs Dashboard — Text Detection View (#detect)
+ * Liberator Dashboard — Text Detection View (#detect)
  * Pangram 4.0 split-pane workspace: Input Composer + File Upload + 5 Presets <->
  * Annotated Document View (line-height: 2.0, 5 semantic highlight categories, #14201E hover tooltips)
  * + Right #F8F7F5 Inspector Tray (Overview with 270° Horseshoe Gauge, Signal Step-Chart, 6-Dim Bars;
@@ -88,7 +88,7 @@ function exportJsonString(report, meta) {
 function exportMdString(report, meta) {
   if (typeof Detector.exportReportMarkdown === 'function') return Detector.exportReportMarkdown(report, meta);
   if (typeof Detector.exportAnalysisMarkdown === 'function') return Detector.exportAnalysisMarkdown(report, meta);
-  return `# FreedomLabs Audit Report\n\n- **Freedom Score:** ${report.freedomScore}%\n- **Summary:** ${report.summary || ''}\n`;
+  return `# Liberator Audit Report\n\n- **Freedom Score:** ${report.freedomScore}%\n- **Summary:** ${report.summary || ''}\n`;
 }
 
 export function createView(initialCtx) {
@@ -274,14 +274,14 @@ export function createView(initialCtx) {
       llmAugmentation: state.llmAugmentation
     });
     downloadFile(`freedomlabs-report-${Date.now()}.json`, content, 'application/json;charset=utf-8');
-    showToast('Downloaded FreedomLabs JSON report & Lean certificate', 'success');
+    showToast('Downloaded Liberator JSON report & Lean certificate', 'success');
   }
 
   function handleExportMarkdown() {
     if (!state.report) return;
     const content = exportMdString(state.report, { title: state.inputTitle });
     downloadFile(`freedomlabs-report-${Date.now()}.md`, content, 'text/markdown;charset=utf-8');
-    showToast('Downloaded FreedomLabs Markdown report', 'success');
+    showToast('Downloaded Liberator Markdown report', 'success');
   }
 
   function handleCopyReport() {
@@ -345,7 +345,7 @@ export function createView(initialCtx) {
         el('h2', { className: 'fl-canvas-heading' }, [
           'Detect propaganda & bias ',
           el('em', {}, 'in text'),
-          ' with FreedomLabs.'
+          ' with Liberator.'
         ]),
         el('div', { className: 'fl-detect-card' }, [
           el('div', { className: 'fl-detect-toolbar' }, [
@@ -709,7 +709,7 @@ export function createView(initialCtx) {
     const evidenceChecks = Array.isArray(report.evidenceCrossChecks) ? report.evidenceCrossChecks : [];
 
     const leanSnippet = [
-      `-- FreedomLabs Deterministic Proof Witness`,
+      `-- Liberator Deterministic Proof Witness`,
       `-- Module: ${scoreProof.module || 'BiasCensorship.lean'}`,
       `-- Theorem: ${theoremName}`,
       `-- Freedom Score: ${report.freedomScore} ∈ [0, 100] (sorryCount = 0)`,

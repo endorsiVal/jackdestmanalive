@@ -1,5 +1,5 @@
 /**
- * FreedomLabs Shared UI Primitives (`js/ui-shared.js`)
+ * Liberator Shared UI Primitives (`js/ui-shared.js`)
  * Zero untrusted innerHTML — 100% safe DOM & SVG construction.
  * Exports all spec-architecture.md §4.8 symbols + Pangram 4.0 visual widgets
  * (270° segmented horseshoe gauge, document signal step-chart, span highlighter,
